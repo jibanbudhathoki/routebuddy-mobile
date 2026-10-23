@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import {
   KeyboardStickyView,
   useKeyboardState,
@@ -51,14 +51,8 @@ interface ChatDetailScreenProps {
   respondingOffer?: RespondingItem;
   respondingOrder?: RespondingItem;
   isConfirmingDelivery?: boolean;
-  onOfferAction?: (
-    offerUid: string,
-    action: RequestAction,
-  ) => Promise<void>;
-  onOrderAction?: (
-    orderUid: string,
-    action: RequestAction,
-  ) => Promise<void>;
+  onOfferAction?: (offerUid: string, action: RequestAction) => Promise<void>;
+  onOrderAction?: (orderUid: string, action: RequestAction) => Promise<void>;
   onConfirmDelivery?: (requestUid: string) => Promise<void>;
   onDeliveryConfirmed?: () => void;
 }
@@ -80,6 +74,8 @@ export function ChatDetailScreen({
 }: ChatDetailScreenProps = {}) {
   const insets = useSafeAreaInsets();
   const isKeyboardVisible = useKeyboardState((state) => state.isVisible);
+  const keyboardHeight = useKeyboardState((state) => state.height);
+  const isKeyboardActive = isKeyboardVisible && Math.abs(keyboardHeight) > 0;
   const router = useRouter();
   const { id: routeId, recipientName: routeRecipientName } =
     useLocalSearchParams<{ id?: string; recipientName?: string }>();
@@ -135,9 +131,9 @@ export function ChatDetailScreen({
     };
   }, [interactions.setError]);
 
-  const conversation = inbox.find(
-    (item) => item.msgId === conversationId,
-  ) as InboxMessage | undefined;
+  const conversation = inbox.find((item) => item.msgId === conversationId) as
+    | InboxMessage
+    | undefined;
   const otherParticipantMessage = messages.find(
     (message) =>
       message.senderId &&
@@ -199,10 +195,7 @@ export function ChatDetailScreen({
 
   return (
     <View
-      style={[
-        styles.screen,
-        { paddingTop: getTopSafeAreaInset(insets.top) },
-      ]}
+      style={[styles.screen, { paddingTop: getTopSafeAreaInset(insets.top) }]}
     >
       <ChatDetailHeader
         participantName={participantName}
@@ -273,7 +266,7 @@ export function ChatDetailScreen({
           error={interactions.error}
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
-          bottomPadding={isKeyboardVisible ? 8 : Math.max(insets.bottom, 8)}
+          bottomPadding={isKeyboardActive ? 8 : Math.max(insets.bottom, 8)}
           onPickImage={media.pickImage}
           onTakePhoto={media.takePhoto}
           onPickAudioFile={media.pickAudioFile}

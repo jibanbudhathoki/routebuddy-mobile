@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ActivityIndicator,
   ScrollView,
@@ -36,23 +37,27 @@ import { trackPendingTripOrder } from "../services/pendingTripOrderStorage";
 export function BuildTripOrderScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { tripUid: routeTripUid } = useLocalSearchParams<{ tripUid?: string }>();
+  const { tripUid: routeTripUid } = useLocalSearchParams<{
+    tripUid?: string;
+  }>();
   const tripUid = typeof routeTripUid === "string" ? routeTripUid : "";
   const { theme } = useUnistyles();
-  const { data: trip, error: tripError, isLoading, refetch } =
-    useTripDetails(tripUid);
+  const {
+    data: trip,
+    error: tripError,
+    isLoading,
+    refetch,
+  } = useTripDetails(tripUid);
   const {
     addresses,
     isLoading: addressesLoading,
     error: addressError,
     refetch: refetchAddresses,
   } = useAddresses();
-  const {
-    updateRequestData,
-    setTripOrderConversation,
-    setCheckoutPayment,
-  } = useRequestCreation();
+  const { updateRequestData, setTripOrderConversation, setCheckoutPayment } =
+    useRequestCreation();
   const createTripOrder = useCreateTripOrder();
+  const queryClient = useQueryClient();
 
   const [items, setItems] = useState<RequestItem[]>([]);
   const [notes, setNotes] = useState("");
@@ -111,42 +116,6 @@ export function BuildTripOrderScreen() {
     try {
       const response = await createTripOrder.mutateAsync(validation.data);
       const checkoutId = response.data.postId;
-      if (response.data.status === "open") {
-        try {
-          await requestService.cancelTripOrder(checkoutId);
-        } catch (cancelError) {
-          throw new Error(
-            `The API created this order without payment, and cancellation failed: ${
-              cancelError instanceof Error
-                ? cancelError.message
-                : "Please contact support."
-            }`,
-          );
-        }
-        throw new Error(
-          "Payment is required before a trip order can be placed. The unpaid order was cancelled. Please try again.",
-        );
-      }
-      if (response.data.status !== "pending") {
-        throw new Error(`Unsupported trip order status: ${response.data.status}.`);
-      }
-      try {
-        await trackPendingTripOrder(checkoutId);
-      } catch (storageError) {
-        try {
-          await requestService.cancelTripOrder(checkoutId);
-        } catch (cancelError) {
-          throw new Error(
-            `Unable to track or discard the unpaid order: ${
-              cancelError instanceof Error
-                ? cancelError.message
-                : "Please contact support."
-            }`,
-          );
-        }
-        throw storageError;
-      }
-
       updateRequestData({
         stores: validation.data.stores,
         deliveryAddress: selectedAddress.uid,
@@ -176,6 +145,39 @@ export function BuildTripOrderScreen() {
         deliveryCity: selectedAddress.city?.name ?? "",
         deliveryProvince: selectedAddress.province?.name ?? "",
       });
+
+      if (response.data.status === "open") {
+        setCheckoutPayment(null);
+        await queryClient.invalidateQueries({ queryKey: ["requests"] });
+        router.push({
+          pathname: "/(modals)/request/payment-success",
+          params: { orderUid: checkoutId, clearRequestDraft: "true" },
+        });
+        return;
+      }
+
+      if (response.data.status !== "pending") {
+        throw new Error(
+          `Unsupported trip order status: ${response.data.status}.`,
+        );
+      }
+      try {
+        await trackPendingTripOrder(checkoutId);
+      } catch (storageError) {
+        try {
+          await requestService.cancelTripOrder(checkoutId);
+        } catch (cancelError) {
+          throw new Error(
+            `Unable to track or discard the unpaid order: ${
+              cancelError instanceof Error
+                ? cancelError.message
+                : "Please contact support."
+            }`,
+          );
+        }
+        throw storageError;
+      }
+
       setCheckoutPayment(
         response.data.payment
           ? {
@@ -196,7 +198,8 @@ export function BuildTripOrderScreen() {
     }
   };
 
-  const tripStoreName = trip?.stores.map((store) => store.name).join(", ") ?? "";
+  const tripStoreName =
+    trip?.stores.map((store) => store.name).join(", ") ?? "";
   const storeNameParts = tripStoreName.split(/\s+/);
   const routeText = trip
     ? `${trip.originAddress.country.name}, ${trip.originAddress.province.name}, ${trip.originAddress.city.name} → ${trip.destinationAddress.country.name}, ${trip.destinationAddress.province.name}, ${trip.destinationAddress.city.name}`

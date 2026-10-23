@@ -28,11 +28,8 @@ export function OrderSummaryScreen() {
   const unreadCount = useUnreadNotificationCount();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
-  const {
-    requestData,
-    updateRequestData,
-    setCheckoutPayment,
-  } = useRequestCreation();
+  const { requestData, updateRequestData, setCheckoutPayment } =
+    useRequestCreation();
   const { createRequest, isLoading: isCreatingRequest } = useCreateRequest();
   const items = requestData.items || [];
   const estimate = calculateEstimate(items);
@@ -44,10 +41,9 @@ export function OrderSummaryScreen() {
         item: item.name,
         description: item.description ?? "",
         estimatePrice:
-          typeof item.estimatedPrice === "string" &&
-          item.estimatedPrice.trim()
-          ? Number(item.estimatedPrice)
-          : Number.NaN,
+          typeof item.estimatedPrice === "string" && item.estimatedPrice.trim()
+            ? Number(item.estimatedPrice)
+            : Number.NaN,
       })),
       deliveryAddress: requestData.deliveryAddress ?? "",
       deliveryCityUid: requestData.deliveryCityUid ?? "",
@@ -77,23 +73,17 @@ export function OrderSummaryScreen() {
           pathname: "/(modals)/request/checkout",
           params: { postId: response.data.postId, clearRequestDraft: "true" },
         });
-      } else if (response.data.status === "open") {
-        try {
-          await requestService.cancelRequest(response.data.postId);
-          await queryClient.invalidateQueries({ queryKey: ["requests"] });
-          showToast(
-            "Payment is required before your request can be published. The unpaid request was cancelled. Please try again.",
-            { title: "Payment required", variant: "error" },
-          );
-        } catch (cancelError) {
-          throw new Error(
-            `The API published this request without payment, and cancellation failed: ${
-              cancelError instanceof Error
-                ? cancelError.message
-                : "Please contact support."
-            }`,
-          );
-        }
+      } else if (response?.data?.status === "open") {
+        setCheckoutPayment(null);
+        await queryClient.invalidateQueries({ queryKey: ["requests"] });
+        router.push({
+          pathname: "/(modals)/request/payment-success",
+          params: {
+            resultType: "request-published",
+            requestUid: response.data.postId,
+            clearRequestDraft: "true",
+          },
+        });
       } else {
         showToast(response.message || "Failed to create request.");
       }
@@ -124,8 +114,14 @@ export function OrderSummaryScreen() {
   const destinationCity = cities.find(
     (city) => city.uid === requestData.deliveryCityUid,
   );
-  const originProv = typeof selectedStore?.province === "string" ? selectedStore.province : selectedStore?.province?.name;
-  const destProv = typeof destinationCity?.province === "string" ? destinationCity.province : destinationCity?.province?.name;
+  const originProv =
+    typeof selectedStore?.province === "string"
+      ? selectedStore.province
+      : selectedStore?.province?.name;
+  const destProv =
+    typeof destinationCity?.province === "string"
+      ? destinationCity.province
+      : destinationCity?.province?.name;
   const routeText = `${originCity?.name || "Origin"}${originProv ? `, ${originProv}` : ""}  →  ${destinationCity?.name || "Destination"}${destProv ? `, ${destProv}` : ""}`;
 
   return (

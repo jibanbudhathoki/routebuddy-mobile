@@ -38,9 +38,7 @@ export function AddRequestItemModal({
 
   const numericPrice = Number(price);
   const isPriceValid =
-    price.trim() !== "" &&
-    Number.isFinite(numericPrice) &&
-    numericPrice >= 0;
+    price.trim() !== "" && Number.isFinite(numericPrice) && numericPrice >= 0;
   const canAdd = Boolean(name.trim() && isPriceValid);
 
   const handleAddItem = () => {
@@ -68,10 +66,11 @@ export function AddRequestItemModal({
       transparent
       animationType="slide"
       onRequestClose={onClose}
+      statusBarTranslucent
     >
       <KeyboardAvoidingView
         style={styles.overlay}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View
           style={[

@@ -1,10 +1,20 @@
-import type { PropsWithChildren } from 'react';
-import { View } from 'react-native';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getTopSafeAreaInset } from '../utils/safeArea';
+import type { PropsWithChildren } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
+import { View } from "react-native";
+import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getTopSafeAreaInset } from "../utils/safeArea";
 
-export function AppScreen({ children }: PropsWithChildren) {
+export interface AppScreenProps extends PropsWithChildren {
+  paddingHorizontal?: number;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function AppScreen({
+  children,
+  paddingHorizontal,
+  style,
+}: AppScreenProps) {
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
 
@@ -15,7 +25,9 @@ export function AppScreen({ children }: PropsWithChildren) {
         {
           paddingTop: getTopSafeAreaInset(insets.top),
           paddingBottom: insets.bottom,
+          ...(paddingHorizontal !== undefined ? { paddingHorizontal } : {}),
         },
+        style,
       ]}
     >
       {children}
@@ -27,7 +39,6 @@ const styles = StyleSheet.create((theme) => ({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-    paddingHorizontal: theme.spacing.lg,
-    // Removed justifyContent: 'center' as it shouldn't be the default for all screens (can cause lists/forms to be centered vertically rather than top-aligned)
+    paddingHorizontal: theme.spacing.sm,
   },
 }));

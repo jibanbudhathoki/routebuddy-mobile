@@ -24,7 +24,9 @@ export function WithdrawScreen() {
 
   const [email, setEmail] = useState("");
   const [amountStr, setAmountStr] = useState(
-    balance.withdrawableBalance > 0 ? balance.withdrawableBalance.toFixed(2) : ""
+    balance.withdrawableBalance > 0
+      ? balance.withdrawableBalance.toFixed(2)
+      : "",
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -54,7 +56,7 @@ export function WithdrawScreen() {
 
     if (parsedAmount > balance.withdrawableBalance) {
       setErrorMessage(
-        `Amount cannot exceed your available balance of $${formattedWithdrawable}`
+        `Amount cannot exceed your available balance of $${formattedWithdrawable}`,
       );
       return;
     }
@@ -65,7 +67,7 @@ export function WithdrawScreen() {
     });
     if (!result.success) {
       setErrorMessage(
-        result.error.issues[0]?.message || "Please check your inputs"
+        result.error.issues[0]?.message || "Please check your inputs",
       );
       return;
     }
@@ -121,7 +123,8 @@ export function WithdrawScreen() {
           <View style={styles.headlineSection}>
             <Text style={styles.title}>Withdraw your earnings</Text>
             <Text style={styles.subtitle}>
-              Enter your payout destination email and the amount you'd like to withdraw.
+              Enter your payout destination email and the amount you'd like to
+              withdraw.
             </Text>
           </View>
 
@@ -172,14 +175,35 @@ export function WithdrawScreen() {
             </View>
 
             {/* Email input */}
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: theme.spacing.md }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginTop: theme.spacing.md,
+              }}
+            >
               <Text style={styles.inputLabel}>
                 Destination Email (Interac e-Transfer)
               </Text>
               {email ? (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                  <MaterialCommunityIcons name="check-decagram" size={14} color={theme.colors.success} />
-                  <Text style={{ fontSize: 12, fontWeight: "600", color: theme.colors.success }}>Verified Account</Text>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+                >
+                  <MaterialCommunityIcons
+                    name="check-decagram"
+                    size={14}
+                    color={theme.colors.success}
+                  />
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: "600",
+                      color: theme.colors.success,
+                    }}
+                  >
+                    Verified Account
+                  </Text>
                 </View>
               ) : null}
             </View>
@@ -211,7 +235,8 @@ export function WithdrawScreen() {
               />
             </View>
             <Text style={styles.helperText}>
-              An administrator will send the Interac e-Transfer to this registered account email.
+              An administrator will send the Interac e-Transfer to this
+              registered account email.
             </Text>
 
             {errorMessage && (
