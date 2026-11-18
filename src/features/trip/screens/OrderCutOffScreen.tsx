@@ -12,6 +12,11 @@ export function OrderCutOffScreen() {
 
   const handleContinue = (date: Date | null) => {
     if (date) {
+      if (date.getTime() <= Date.now()) {
+        showToast("Ordering cut-off must be a future date and time.");
+        return;
+      }
+
       if (
         tripData.departureAt &&
         !isTripDateOnOrBefore(date, new Date(tripData.departureAt))
@@ -26,14 +31,22 @@ export function OrderCutOffScreen() {
     router.back();
   };
 
-  const initialDate = tripData.orderCutoffAt ? new Date(tripData.orderCutoffAt) : new Date();
+  const initialDate = tripData.orderCutoffAt
+    ? new Date(tripData.orderCutoffAt)
+    : undefined;
+  const maximumDate = tripData.departureAt
+    ? new Date(tripData.departureAt)
+    : undefined;
 
   return (
     <DateSelectionScreen
       headerTitle="Order Cut-Off"
       title="Order Cut-off"
-      subtitle="Select the day you'll stop accepting orders."
+      subtitle="Choose the last date and time shoppers can place requests."
       initialDate={initialDate}
+      maximumDate={maximumDate}
+      includeTime
+      timeLabel="Cut-off time"
       onContinue={handleContinue}
       onClose={() => router.back()}
     />

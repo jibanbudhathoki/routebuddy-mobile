@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import type { CreateTripRequest } from '../types/trip';
 
 type TripDataValidation =
@@ -25,7 +27,10 @@ export function validateTripData(
     return { isValid: false, error: 'Please select at least one store.' };
   }
   if (!tripData.orderCutoffAt) {
-    return { isValid: false, error: 'Please select an Ordering Cut-off date.' };
+    return {
+      isValid: false,
+      error: 'Please select an Ordering Cut-off date and time.',
+    };
   }
   if (!tripData.departureAt) {
     return { isValid: false, error: 'Please select a Day of Departure.' };
@@ -60,6 +65,23 @@ export function validateTripData(
     Number.isNaN(deliveryDate.getTime())
   ) {
     return { isValid: false, error: 'Please select valid trip dates.' };
+  }
+
+  const cutoffDateTimeValidation = z
+    .string()
+    .datetime({ offset: true })
+    .safeParse(tripData.orderCutoffAt);
+  if (!cutoffDateTimeValidation.success) {
+    return {
+      isValid: false,
+      error: 'Please select both a valid Ordering Cut-off date and time.',
+    };
+  }
+  if (orderCutoffDate.getTime() <= Date.now()) {
+    return {
+      isValid: false,
+      error: 'Ordering Cut-off must be a future date and time.',
+    };
   }
 
   if (!isTripDateOnOrBefore(orderCutoffDate, departureDate)) {

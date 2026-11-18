@@ -24,6 +24,7 @@ type CalendarWeek = (Date | null)[];
 interface DateSelectionCalendarProps {
   currentDate: Date;
   selectedDate: Date | null;
+  maximumDate?: Date;
   onSelectDate: (date: Date) => void;
   onChangeMonth: (amount: number) => void;
   onChangeYear: (amount: number) => void;
@@ -118,10 +119,12 @@ function MonthNavigation({
 function CalendarDay({
   date,
   selectedDate,
+  maximumDate,
   onSelect,
 }: {
   date: Date | null;
   selectedDate: Date | null;
+  maximumDate?: Date;
   onSelect: (date: Date) => void;
 }) {
   const isSelected =
@@ -133,20 +136,30 @@ function CalendarDay({
   const isPast = date
     ? date.getTime() < new Date().setHours(0, 0, 0, 0)
     : false;
+  const isAfterMaximumDate =
+    date !== null &&
+    maximumDate !== undefined &&
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() >
+      new Date(
+        maximumDate.getFullYear(),
+        maximumDate.getMonth(),
+        maximumDate.getDate(),
+      ).getTime();
+  const isDisabled = !date || isPast || isAfterMaximumDate;
 
   return (
     <TouchableOpacity
       style={[
         styles.dayCell,
         isSelected && styles.dayCellSelected,
-        isPast && { opacity: 0.3 },
+        isDisabled && { opacity: 0.3 },
       ]}
       onPress={() => {
-        if (date && !isPast) {
+        if (date && !isDisabled) {
           onSelect(date);
         }
       }}
-      disabled={!date || isPast}
+      disabled={isDisabled}
     >
       {date && (
         <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>
@@ -160,6 +173,7 @@ function CalendarDay({
 export function DateSelectionCalendar({
   currentDate,
   selectedDate,
+  maximumDate,
   onSelectDate,
   onChangeMonth,
   onChangeYear,
@@ -192,6 +206,7 @@ export function DateSelectionCalendar({
                 key={dayIndex}
                 date={date}
                 selectedDate={selectedDate}
+                maximumDate={maximumDate}
                 onSelect={onSelectDate}
               />
             ))}

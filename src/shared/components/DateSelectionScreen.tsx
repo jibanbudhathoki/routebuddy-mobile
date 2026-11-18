@@ -1,19 +1,38 @@
 import React, { useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
 import { getTopSafeAreaInset } from "../utils/safeArea";
 import { DateSelectionCalendar } from "./DateSelectionCalendar";
 import { PrimaryButton } from "./PrimaryButton";
+import { TimeSelectionModal } from "./TimeSelectionModal";
+import { dateSelectionScreenStyles as styles } from "./dateSelectionScreen.styles";
 
 export interface DateSelectionScreenProps {
   headerTitle: string;
   title: string;
   subtitle?: string;
   initialDate?: Date;
+  maximumDate?: Date;
+  includeTime?: boolean;
+  timeLabel?: string;
   onContinue: (date: Date | null) => void;
   onClose: () => void;
+}
+
+function formatTime(date: Date) {
+  return date.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
 }
 
 function DateSelectionHeader({
@@ -48,12 +67,18 @@ function DateSelectionHeader({
 
 function useDateSelection(
   initialDate: Date | undefined,
+  includeTime: boolean,
   onContinue: DateSelectionScreenProps["onContinue"],
 ) {
   const [currentDate, setCurrentDate] = useState(initialDate || new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(
     initialDate || null,
   );
+  const [selectedTime, setSelectedTime] = useState<Date | null>(
+    includeTime && initialDate ? initialDate : null,
+  );
+  const [timeDraft, setTimeDraft] = useState<Date>(initialDate || new Date());
+  const [isTimePickerVisible, setTimePickerVisible] = useState(false);
 
   const changeMonth = (amount: number) => {
     setCurrentDate(
@@ -77,6 +102,22 @@ function useDateSelection(
       return;
     }
 
+    if (includeTime) {
+      if (!selectedTime) {
+        return;
+      }
+
+      const selectedDateTime = new Date(selectedDate);
+      selectedDateTime.setHours(
+        selectedTime.getHours(),
+        selectedTime.getMinutes(),
+        0,
+        0,
+      );
+      onContinue(selectedDateTime);
+      return;
+    }
+
     const now = new Date();
     onContinue(
       new Date(
@@ -94,7 +135,13 @@ function useDateSelection(
   return {
     currentDate,
     selectedDate,
+    selectedTime,
+    timeDraft,
+    isTimePickerVisible,
     setSelectedDate,
+    setSelectedTime,
+    setTimeDraft,
+    setTimePickerVisible,
     changeMonth,
     changeYear,
     continueWithSelectedDate,
@@ -106,6 +153,9 @@ export function DateSelectionScreen({
   title,
   subtitle,
   initialDate,
+  maximumDate,
+  includeTime = false,
+  timeLabel = "Time",
   onContinue,
   onClose,
 }: DateSelectionScreenProps) {
@@ -113,11 +163,22 @@ export function DateSelectionScreen({
   const {
     currentDate,
     selectedDate,
+    selectedTime,
+    timeDraft,
+    isTimePickerVisible,
     setSelectedDate,
+    setSelectedTime,
+    setTimeDraft,
+    setTimePickerVisible,
     changeMonth,
     changeYear,
     continueWithSelectedDate,
-  } = useDateSelection(initialDate, onContinue);
+  } = useDateSelection(initialDate, includeTime, onContinue);
+
+  const openTimePicker = () => {
+    setTimeDraft(selectedTime ?? new Date());
+    setTimePickerVisible(true);
+  };
 
   return (
     <View
@@ -141,63 +202,72 @@ export function DateSelectionScreen({
         <DateSelectionCalendar
           currentDate={currentDate}
           selectedDate={selectedDate}
+          maximumDate={maximumDate}
           onSelectDate={setSelectedDate}
           onChangeMonth={changeMonth}
           onChangeYear={changeYear}
         />
+        {includeTime ? (
+          <View style={styles.timeSelection}>
+            <Text style={styles.timeLabel}>{timeLabel}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                selectedTime
+                  ? `${timeLabel}: ${formatTime(selectedTime)}`
+                  : `Select ${timeLabel.toLowerCase()}`
+              }
+              onPress={openTimePicker}
+              style={({ pressed }) => [
+                styles.timeButton,
+                pressed && styles.timeButtonPressed,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="clock-outline"
+                size={20}
+                color={styles.timeIcon.color}
+              />
+              <Text
+                style={[
+                  styles.timeValue,
+                  !selectedTime && styles.timePlaceholder,
+                ]}
+              >
+                {selectedTime
+                  ? formatTime(selectedTime)
+                  : `Select ${timeLabel.toLowerCase()}`}
+              </Text>
+              <MaterialCommunityIcons
+                name="chevron-down"
+                size={20}
+                color={styles.timeIcon.color}
+              />
+            </Pressable>
+          </View>
+        ) : null}
       </ScrollView>
       <View style={styles.footer}>
         <PrimaryButton
           title="Continue"
           onPress={continueWithSelectedDate}
-          disabled={!selectedDate}
+          disabled={!selectedDate || (includeTime && !selectedTime)}
         />
       </View>
+      {includeTime ? (
+        <TimeSelectionModal
+          visible={isTimePickerVisible}
+          title={`Select ${timeLabel.toLowerCase()}`}
+          value={timeDraft}
+          onChange={setTimeDraft}
+          onCancel={() => setTimePickerVisible(false)}
+          onConfirm={(time) => {
+            setTimeDraft(time);
+            setSelectedTime(time);
+            setTimePickerVisible(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create((theme) => ({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.surface,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  headerButton: {
-    padding: theme.spacing.xs,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: theme.colors.text,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.xl,
-  },
-  titleSection: {
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.xl,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: theme.colors.text,
-    marginBottom: theme.spacing.xs,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: theme.colors.muted,
-  },
-  footer: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-    backgroundColor: theme.colors.surface,
-  },
-}));

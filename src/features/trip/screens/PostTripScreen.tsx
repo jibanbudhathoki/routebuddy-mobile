@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +15,7 @@ import { useTripCreation } from "../context/TripCreationContext";
 import { validateTripData } from "../validations/trip";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
+import { postTripScreenStyles as styles } from "./postTripScreen.styles";
 
 export function PostTripScreen() {
   const insets = useSafeAreaInsets();
@@ -41,6 +42,23 @@ export function PostTripScreen() {
     if (!dateStr) return undefined;
     return new Date(dateStr).toLocaleDateString();
   };
+
+  const formatDateTime = (dateStr?: string) => {
+    if (!dateStr) {
+      return { date: "Select date", time: "Select time" };
+    }
+
+    const date = new Date(dateStr);
+    return {
+      date: date.toLocaleDateString([], { dateStyle: "medium" }),
+      time: date.toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      }),
+    };
+  };
+  const orderCutoff = formatDateTime(tripData.orderCutoffAt);
 
   const handleContinue = () => {
     if (
@@ -134,8 +152,21 @@ export function PostTripScreen() {
           icon="clipboard-text-outline"
           title="Ordering Cut-off"
           subtitle="The last time requests can be placed"
-          rightText={formatDate(tripData.orderCutoffAt) || "Select date"}
-          rightIcon="calendar-blank-outline"
+          rightContent={
+            <View style={styles.orderCutoffValue}>
+              <View style={styles.orderCutoffText}>
+                <Text style={styles.orderCutoffDate} numberOfLines={1}>
+                  {orderCutoff.date}
+                </Text>
+                <Text style={styles.orderCutoffTime}>{orderCutoff.time}</Text>
+              </View>
+              <MaterialCommunityIcons
+                name="calendar-blank-outline"
+                size={24}
+                color={theme.colors.text}
+              />
+            </View>
+          }
           onPress={() => router.push("/(modals)/trip/order-cutoff")}
         />
 
@@ -245,82 +276,3 @@ export function PostTripScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create((theme) => ({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.surface,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  headerButton: {
-    padding: theme.spacing.xs,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: theme.colors.text,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.xl,
-  },
-  heroSection: {
-    alignItems: "center",
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.xl,
-  },
-  heroIconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: theme.colors.primarySoft,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: theme.spacing.lg,
-  },
-  heroTitle: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: theme.colors.text,
-    textAlign: "center",
-    marginBottom: theme.spacing.sm,
-    lineHeight: 32,
-  },
-  heroSubtitle: {
-    fontSize: 16,
-    color: theme.colors.muted,
-    textAlign: "center",
-  },
-
-  infoBanner: {
-    flexDirection: "row",
-    backgroundColor: theme.colors.primarySoft,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    marginTop: theme.spacing.sm,
-    marginBottom: theme.spacing.xl,
-  },
-  infoIcon: {
-    marginRight: theme.spacing.sm,
-    marginTop: 2,
-  },
-  infoText: {
-    flex: 1,
-    fontSize: 14,
-    color: theme.colors.text,
-    lineHeight: 20,
-    fontWeight: "500",
-  },
-  footer: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.md,
-    backgroundColor: theme.colors.surface,
-  },
-}));
