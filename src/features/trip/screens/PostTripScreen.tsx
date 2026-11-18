@@ -181,7 +181,7 @@ export function PostTripScreen() {
 
         <ListItem
           icon="calendar-check-outline"
-          title="Delivery Latest By"
+          title="Latest Delivery By"
           subtitle="The latest you can deliver"
           rightText={formatDate(tripData.deliveryLatestBy) || "Select date"}
           rightIcon="calendar-blank-outline"

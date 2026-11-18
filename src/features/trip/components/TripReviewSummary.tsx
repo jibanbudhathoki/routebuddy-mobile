@@ -42,7 +42,7 @@ export function TripReviewSummary({ trip }: TripReviewSummaryProps) {
         />
         <SummaryRow
           icon="calendar-check-outline"
-          label="Delivery Latest By"
+          label="Latest Delivery By"
           value={formatDate(trip.deliveryLatestBy)}
         />
 

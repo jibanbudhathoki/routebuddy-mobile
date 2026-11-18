@@ -101,7 +101,7 @@ export function PostedTripSummary({ trip }: PostedTripSummaryProps) {
         <View style={styles.divider} />
         <SummaryRow
           icon="calendar-check-outline"
-          label="Delivery Latest By"
+          label="Latest Delivery By"
           value={formatDate(trip.deliveryLatestBy)}
         />
         <View style={styles.divider} />
