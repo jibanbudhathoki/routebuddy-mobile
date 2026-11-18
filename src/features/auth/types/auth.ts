@@ -4,7 +4,7 @@ export type SignUpRequest = {
   password: string;
   confirmPassword: string;
   termsAccepted: boolean;
-  deviceToken: string;
+  deviceToken?: string;
   platform: string;
 };
 

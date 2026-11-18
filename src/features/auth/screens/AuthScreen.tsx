@@ -15,8 +15,7 @@ import { WelcomeHero } from "../components/WelcomeHero";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { authService } from "../services/auth.service";
 import {
-  getDeviceToken,
-  registerDeviceToken,
+  registerDeviceTokenIfAvailable,
   withDeviceTokenSessionLock,
 } from "../services/deviceToken";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
@@ -71,8 +70,7 @@ export function AuthScreen({
           password,
           platform: Platform.OS,
         });
-        const deviceToken = await getDeviceToken();
-        await registerDeviceToken(deviceToken, session.user.id);
+        await registerDeviceTokenIfAvailable(session.user.id);
       });
       onAuthenticated();
     } catch (error) {

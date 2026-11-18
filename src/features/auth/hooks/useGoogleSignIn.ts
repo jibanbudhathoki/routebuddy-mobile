@@ -4,8 +4,7 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 import { authService } from '../services/auth.service';
 import {
-  getDeviceToken,
-  registerDeviceToken,
+  registerDeviceTokenIfAvailable,
   withDeviceTokenSessionLock,
 } from '../services/deviceToken';
 
@@ -69,8 +68,7 @@ export function useGoogleSignIn() {
             email: response.data.user.email,
           },
         );
-        const deviceToken = await getDeviceToken();
-        await registerDeviceToken(deviceToken, session.user.id);
+        await registerDeviceTokenIfAvailable(session.user.id);
       });
       return true;
     } catch (signInError) {

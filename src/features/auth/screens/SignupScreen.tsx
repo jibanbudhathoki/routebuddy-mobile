@@ -16,7 +16,6 @@ import { EmailVerificationModal } from "../components/EmailVerificationModal";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import { authService } from "../services/auth.service";
-import { getDeviceToken } from "../services/deviceToken";
 import { signUpSchema } from "../validations/auth";
 
 type SignupScreenProps = {
@@ -78,14 +77,12 @@ export function SignupScreen({
 
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      const deviceToken = await getDeviceToken();
       await authService.signUp({
         email: normalizedEmail,
         fullName: fullName.trim(),
         password,
         confirmPassword,
         termsAccepted: acceptedTerms,
-        deviceToken,
         platform: Platform.OS,
       });
       setVerificationEmail(normalizedEmail);

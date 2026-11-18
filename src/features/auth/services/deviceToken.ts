@@ -54,12 +54,31 @@ export async function getDeviceToken(): Promise<string> {
     throw new Error('Unable to get this device’s Firebase Cloud Messaging token.');
   }
 
-  if (__DEV__) {
-    console.info(`[FCM] Registration token: ${token}`);
-  }
-
   await deviceTokenStorage.set(token);
   return token;
+}
+
+export async function registerDeviceTokenIfAvailable(
+  userId: string,
+): Promise<void> {
+  try {
+    const token = await getDeviceToken();
+    await registerDeviceToken(token, userId);
+  } catch (error) {
+    const session = await getAuthSession();
+    if (!session || session.user.id !== userId) {
+      throw new Error('Your session expired during sign-in. Please sign in again.');
+    }
+
+    const message =
+      error instanceof Error ? error.message : 'Unknown notification error.';
+    if (__DEV__) {
+      console.warn(
+        'Could not register push notifications after sign-in.',
+        message,
+      );
+    }
+  }
 }
 
 export async function registerDeviceToken(token: string, userId: string): Promise<void> {
