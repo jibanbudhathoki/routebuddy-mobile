@@ -90,11 +90,9 @@ export function ReviewTripScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.titleSection}>
-          <Text style={styles.title}>
-            Review your trip details{"\n"}before posting.
-          </Text>
+          <Text style={styles.title}>Review your trip details before posting.</Text>
           <Text style={styles.subtitle}>
-            Please review all information below.{"\n"}You can go back to edit any
+            Please review all information below. You can go back to edit any
             details.
           </Text>
         </View>

@@ -16,7 +16,7 @@ export function TripReviewSummary({ trip }: TripReviewSummaryProps) {
       <Text style={styles.sectionTitle}>Trip Summary</Text>
       <View style={styles.card}>
         <View style={styles.cardHeader}>
-          <Text style={styles.cardHeaderLocation}>
+          <Text style={styles.cardHeaderLocation} numberOfLines={2}>
             {trip.originCityName || "Not set"}
           </Text>
           <MaterialCommunityIcons
@@ -25,7 +25,10 @@ export function TripReviewSummary({ trip }: TripReviewSummaryProps) {
             color={theme.colors.muted}
             style={styles.cardHeaderIcon}
           />
-          <Text style={styles.cardHeaderLocation}>
+          <Text
+            style={[styles.cardHeaderLocation, styles.destinationLocation]}
+            numberOfLines={2}
+          >
             {trip.destinationCityName || "Not set"}
           </Text>
         </View>
@@ -78,7 +81,7 @@ export function TripReviewSummary({ trip }: TripReviewSummaryProps) {
           label="Trip Price"
           value={trip.price === undefined ? "-" : String(trip.price)}
         />
-        <View style={styles.summaryRow}>
+        <View style={styles.notesSection}>
           <View style={styles.summaryRowLeft}>
             <MaterialCommunityIcons
               name="file-document-outline"
@@ -90,7 +93,7 @@ export function TripReviewSummary({ trip }: TripReviewSummaryProps) {
               Notes to Shoppers (Optional)
             </Text>
           </View>
-          <Text style={[styles.summaryValue, styles.summaryValueMultiline]}>
+          <Text style={styles.notesValue}>
             {trip.notes || "None"}
           </Text>
         </View>
@@ -136,7 +139,7 @@ function SummaryRow({
           color={theme.colors.text}
           style={styles.summaryIcon}
         />
-        <View>
+        <View style={styles.summaryRowDetails}>
           <Text style={styles.summaryLabel}>{label}</Text>
           {sublabel ? (
             <Text style={styles.summarySublabel}>{sublabel}</Text>
@@ -149,8 +152,19 @@ function SummaryRow({
 }
 
 function formatDate(dateStr?: string) {
-  if (!dateStr) return "Not set";
-  return new Date(dateStr).toLocaleString();
+  if (!dateStr) {
+    return "Not set";
+  }
+
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) {
+    return "Not set";
+  }
+
+  return date.toLocaleString([], {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -159,6 +173,7 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "bold",
     color: theme.colors.text,
     marginBottom: theme.spacing.sm,
+    marginLeft: theme.spacing.xs,
   },
   card: {
     backgroundColor: theme.colors.surface,
@@ -172,35 +187,52 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: theme.spacing.lg,
+    paddingBottom: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
   },
   cardHeaderLocation: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 18,
     fontWeight: "bold",
     color: theme.colors.text,
+    lineHeight: 24,
+  },
+  destinationLocation: {
+    textAlign: "right",
   },
   cardHeaderIcon: {
     marginHorizontal: theme.spacing.sm,
+    flexShrink: 0,
   },
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
     marginBottom: theme.spacing.md,
   },
   summaryRowLeft: {
     flexDirection: "row",
     alignItems: "flex-start",
     flex: 1,
+    minWidth: 0,
     marginRight: theme.spacing.md,
+  },
+  summaryRowDetails: {
+    flexShrink: 1,
+    minWidth: 0,
   },
   summaryIcon: {
     marginTop: 2,
     marginRight: theme.spacing.sm,
+    flexShrink: 0,
   },
   summaryLabel: {
     fontSize: 14,
     color: theme.colors.muted,
     marginTop: 3,
+    flexShrink: 1,
   },
   summarySublabel: {
     fontSize: 12,
@@ -208,15 +240,14 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: 2,
   },
   summaryValue: {
+    flexShrink: 1,
+    maxWidth: "45%",
     fontSize: 14,
     color: theme.colors.text,
     fontWeight: "500",
     textAlign: "right",
     marginTop: 3,
-  },
-  summaryValueMultiline: {
-    flex: 1,
-    textAlign: "right",
+    lineHeight: 20,
   },
   divider: {
     height: 1,
@@ -226,16 +257,19 @@ const styles = StyleSheet.create((theme) => ({
   },
   infoBanner: {
     flexDirection: "row",
+    alignItems: "flex-start",
     backgroundColor: theme.colors.primarySoft,
     padding: theme.spacing.md,
     borderRadius: theme.radius.md,
     marginBottom: theme.spacing.xl,
+    gap: theme.spacing.sm,
   },
   infoIcon: {
-    marginRight: theme.spacing.sm,
+    marginTop: 1,
   },
   infoTextContainer: {
     flex: 1,
+    minWidth: 0,
   },
   infoTitle: {
     fontSize: 14,
@@ -247,5 +281,15 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 14,
     color: theme.colors.text,
     lineHeight: 20,
+  },
+  notesSection: {
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
+  },
+  notesValue: {
+    color: theme.colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+    paddingLeft: 28,
   },
 }));
