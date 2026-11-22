@@ -7,6 +7,7 @@ import { AppScreen } from "./AppScreen";
 
 interface SharedDetailLayoutProps extends PropsWithChildren {
   title: string;
+  accentColor?: string;
   isLoading: boolean;
   errorMessage?: string;
   onBack: () => void;
@@ -15,6 +16,7 @@ interface SharedDetailLayoutProps extends PropsWithChildren {
 
 export function SharedDetailLayout({
   title,
+  accentColor,
   isLoading,
   errorMessage,
   onBack,
@@ -36,7 +38,7 @@ export function SharedDetailLayout({
             <MaterialCommunityIcons
               name="chevron-left"
               size={25}
-              color={theme.colors.text}
+              color={accentColor ?? theme.colors.text}
             />
           </Pressable>
           <Text style={styles.headerTitle}>{title}</Text>
@@ -56,7 +58,10 @@ export function SharedDetailLayout({
                 <Pressable
                   accessibilityRole="button"
                   onPress={onRetry}
-                  style={styles.retryButton}
+                  style={[
+                    styles.retryButton,
+                    accentColor ? { backgroundColor: accentColor } : null,
+                  ]}
                 >
                   <Text style={styles.retryButtonText}>Try Again</Text>
                 </Pressable>

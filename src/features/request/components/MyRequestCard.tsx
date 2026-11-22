@@ -35,7 +35,7 @@ export function MyRequestCard({
             <MaterialCommunityIcons
               name="arrow-right"
               size={15}
-              color={theme.colors.text}
+              color={theme.colors.request}
             />
             <Text style={styles.location} numberOfLines={1}>
               {request.destination || request.deliveryCity}
@@ -45,13 +45,13 @@ export function MyRequestCard({
             <MaterialCommunityIcons
               name="calendar-blank-outline"
               size={12}
-              color={theme.colors.muted}
+              color={theme.colors.request}
             />
             <Text style={styles.dateText}>{neededDate}</Text>
             <MaterialCommunityIcons
               name="clock-outline"
               size={12}
-              color={theme.colors.muted}
+              color={theme.colors.request}
             />
             <Text style={styles.dateText}>{neededTime}</Text>
           </View>
@@ -82,7 +82,7 @@ export function MyRequestCard({
           <MaterialCommunityIcons
             name="store-outline"
             size={13}
-            color={theme.colors.text}
+            color={theme.colors.request}
           />
           <Text style={styles.metadataText}>
             {stores.length} {stores.length === 1 ? "Store" : "Stores"}
@@ -93,7 +93,7 @@ export function MyRequestCard({
           <MaterialCommunityIcons
             name="account-outline"
             size={13}
-            color={theme.colors.text}
+            color={theme.colors.request}
           />
           <Text style={styles.metadataText} numberOfLines={1}>
             {request.driver?.name ?? "Driver pending"}
@@ -104,7 +104,7 @@ export function MyRequestCard({
           <MaterialCommunityIcons
             name="calendar-clock-outline"
             size={13}
-            color={theme.colors.text}
+            color={theme.colors.request}
           />
           <Text style={styles.metadataText}>
             By {formatDate(request.latestDeliveryBy)}
@@ -159,14 +159,14 @@ function StoreLogo({ name }: { name: string }) {
 function StoreTag({ name, index }: { name: string; index: number }) {
   const { theme } = useUnistyles();
   const backgrounds = [
-    theme.colors.primarySoft,
+    theme.colors.requestSoft,
     theme.colors.secondary,
-    theme.colors.primary,
-    theme.colors.primaryRaised,
+    theme.colors.request,
+    theme.colors.request,
   ];
   const foreground =
     index % backgrounds.length < 2
-      ? theme.colors.primary
+      ? theme.colors.text
       : theme.colors.onPrimary;
 
   return (
@@ -229,7 +229,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   logo: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: 6,
     height: 54,
     justifyContent: "center",
@@ -249,7 +249,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   statusBadge: {
     alignSelf: "flex-start",
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: 4,
     color: theme.colors.onPrimary,
     fontSize: 8,
@@ -286,7 +286,7 @@ const styles = StyleSheet.create((theme) => ({
     maxWidth: 86,
   },
   costLabel: {
-    color: theme.colors.muted,
+    color: theme.colors.text,
     fontSize: 9,
   },
   costValue: {
@@ -366,7 +366,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   payButton: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: 6,
     flexDirection: "row",
     gap: theme.spacing.xs,

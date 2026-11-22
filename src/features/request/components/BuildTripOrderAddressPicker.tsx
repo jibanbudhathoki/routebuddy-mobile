@@ -138,8 +138,8 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing.md,
   },
   addressOptionSelected: {
-    backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.requestSoft,
+    borderColor: theme.colors.request,
   },
   addressDetails: {
     flex: 1,

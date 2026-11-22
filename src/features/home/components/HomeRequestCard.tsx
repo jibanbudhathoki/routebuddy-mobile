@@ -49,7 +49,7 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
             <MaterialCommunityIcons
               name="checkbox-blank-circle"
               size={9}
-              color={theme.colors.text}
+              color={theme.colors.request}
             />
             <Text style={styles.statusText}>
               {request.status.replace(/[_-]+/g, " ")}
@@ -65,7 +65,7 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
         <MaterialCommunityIcons
           name="arrow-right"
           size={16}
-          color={theme.colors.text}
+          color={theme.colors.request}
         />
         <Text style={styles.route} numberOfLines={1}>
           {request.destination}
@@ -77,7 +77,7 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
           <MaterialCommunityIcons
             name="calendar-blank-outline"
             size={12}
-            color={theme.colors.muted}
+            color={theme.colors.request}
           />
           <Text style={styles.scheduleText}>Needed {neededDate}</Text>
         </View>
@@ -85,7 +85,7 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
           <MaterialCommunityIcons
             name="clock-outline"
             size={12}
-            color={theme.colors.muted}
+            color={theme.colors.request}
           />
           <Text style={styles.scheduleText}>{neededTime}</Text>
         </View>
@@ -95,7 +95,7 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
           <MaterialCommunityIcons
             name="clock-outline"
             size={12}
-            color={theme.colors.muted}
+            color={theme.colors.request}
           />
           <Text style={styles.scheduleText}>
             Deliver by {formatRequestDate(request.latestDeliveryBy)} {latestTime}
@@ -110,7 +110,7 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
               <MaterialCommunityIcons
                 name="storefront-outline"
                 size={17}
-                color={theme.colors.text}
+                color={theme.colors.request}
               />
               <Text style={styles.storeName} numberOfLines={2}>
                 {store}
@@ -174,14 +174,14 @@ const styles = StyleSheet.create((theme) => ({
   },
   avatar: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: 19,
     height: 38,
     justifyContent: "center",
     width: 38,
   },
   avatarInitials: {
-    color: theme.colors.text,
+    color: theme.colors.request,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -200,7 +200,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 4,
   },
   statusText: {
-    color: theme.colors.muted,
+    color: theme.colors.request,
     fontSize: 11,
     textTransform: "capitalize",
   },
@@ -255,10 +255,10 @@ const styles = StyleSheet.create((theme) => ({
     textAlign: "center",
   },
   moreStoresTile: {
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
   },
   moreStoresText: {
-    color: theme.colors.text,
+    color: theme.colors.request,
     fontSize: 10,
     fontWeight: "700",
   },
@@ -269,7 +269,7 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: theme.spacing.sm,
   },
   totalCost: {
-    color: theme.colors.text,
+    color: theme.colors.request,
     flex: 1,
     fontSize: 13,
     fontWeight: "800",
@@ -277,7 +277,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   detailsButton: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: theme.radius.sm,
     flexDirection: "row",
     gap: theme.spacing.xs,

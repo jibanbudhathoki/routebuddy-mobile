@@ -47,7 +47,7 @@ export function RequestOrderModeDropdown({
         <MaterialCommunityIcons
           name={isExpanded ? "chevron-up" : "chevron-down"}
           size={18}
-          color={theme.colors.text}
+          color={theme.colors.request}
         />
       </Pressable>
       {isExpanded

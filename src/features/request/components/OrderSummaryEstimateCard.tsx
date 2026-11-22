@@ -180,7 +180,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   disclaimerBanner: {
     alignItems: "flex-start",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: theme.radius.sm,
     flexDirection: "row",
     padding: theme.spacing.md,

@@ -168,6 +168,7 @@ export function BuildShoppingListScreen() {
             title="Continue"
             onPress={handleContinue}
             disabled={items.length === 0}
+            style={styles.primaryButton}
           />
         </View>
       )}
@@ -187,6 +188,9 @@ const styles = StyleSheet.create((theme) => ({
   container: {
     flex: 1,
     backgroundColor: theme.colors.surface,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
   },
   header: {
     flexDirection: "row",

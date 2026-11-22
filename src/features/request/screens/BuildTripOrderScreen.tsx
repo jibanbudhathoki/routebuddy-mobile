@@ -200,6 +200,7 @@ export function BuildTripOrderScreen() {
           ) : null}
           <PrimaryButton
             title="Continue to Payment"
+            style={{ backgroundColor: theme.colors.request }}
             loading={isSubmitting}
             disabled={
               isSubmitting ||

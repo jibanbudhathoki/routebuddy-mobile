@@ -51,7 +51,7 @@ export function HomeBrowseControls({
           accessibilityRole="tab"
           accessibilityState={{ selected: mode === "trips" }}
           onPress={() => onModeChange("trips")}
-          style={[styles.tab, mode === "trips" && styles.selectedTab]}
+          style={[styles.tab, mode === "trips" && styles.selectedTripTab]}
         >
           <Text
             style={[
@@ -66,7 +66,7 @@ export function HomeBrowseControls({
           accessibilityRole="tab"
           accessibilityState={{ selected: mode === "requests" }}
           onPress={() => onModeChange("requests")}
-          style={[styles.tab, mode === "requests" && styles.selectedTab]}
+          style={[styles.tab, mode === "requests" && styles.selectedRequestTab]}
         >
           <Text
             style={[
@@ -113,9 +113,16 @@ export function HomeBrowseControls({
           <MaterialCommunityIcons
             name="tune-variant"
             size={16}
-            color={theme.colors.text}
+            color={mode === "requests" ? theme.colors.request : theme.colors.text}
           />
-          <Text style={styles.filterButtonText}>Filters</Text>
+          <Text
+            style={[
+              styles.filterButtonText,
+              mode === "requests" && styles.requestFilterButtonText,
+            ]}
+          >
+            Filters
+          </Text>
         </Pressable>
       </View>
 
@@ -157,8 +164,11 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
     minHeight: 32,
   },
-  selectedTab: {
+  selectedTripTab: {
     backgroundColor: theme.colors.primary,
+  },
+  selectedRequestTab: {
+    backgroundColor: theme.colors.request,
   },
   tabText: {
     color: theme.colors.muted,
@@ -200,5 +210,8 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
     fontSize: 12,
     fontWeight: "600",
+  },
+  requestFilterButtonText: {
+    color: theme.colors.request,
   },
 }));

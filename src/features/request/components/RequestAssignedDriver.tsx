@@ -55,7 +55,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   avatar: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: 24,
     height: 48,
     justifyContent: "center",

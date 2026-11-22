@@ -25,6 +25,7 @@ export interface DateSelectionScreenProps {
   timeLabel?: string;
   onContinue: (date: Date | null) => void;
   onClose: () => void;
+  accentColor?: string;
 }
 
 function formatTime(date: Date) {
@@ -158,6 +159,7 @@ export function DateSelectionScreen({
   timeLabel = "Time",
   onContinue,
   onClose,
+  accentColor,
 }: DateSelectionScreenProps) {
   const insets = useSafeAreaInsets();
   const {
@@ -206,6 +208,7 @@ export function DateSelectionScreen({
           onSelectDate={setSelectedDate}
           onChangeMonth={changeMonth}
           onChangeYear={changeYear}
+          accentColor={accentColor}
         />
         {includeTime ? (
           <View style={styles.timeSelection}>
@@ -252,6 +255,7 @@ export function DateSelectionScreen({
           title="Continue"
           onPress={continueWithSelectedDate}
           disabled={!selectedDate || (includeTime && !selectedTime)}
+          style={accentColor ? { backgroundColor: accentColor } : undefined}
         />
       </View>
       {includeTime ? (

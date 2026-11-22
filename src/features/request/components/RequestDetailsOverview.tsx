@@ -40,7 +40,7 @@ export function RequestDetailsOverview({
             <MaterialCommunityIcons
               name="arrow-right"
               size={16}
-              color={theme.colors.text}
+              color={theme.colors.request}
             />
             <Text style={styles.routeText}>
               {formatRouteLocation(request.destination, request)}
@@ -82,7 +82,7 @@ function DateLine({ label, value }: { label: string; value: string }) {
       <MaterialCommunityIcons
         name="calendar-clock-outline"
         size={12}
-        color={theme.colors.muted}
+        color={theme.colors.request}
       />
       <Text style={styles.dateText}>
         {label}: {formatRequestDate(value)} at {formatRequestTime(value)}
@@ -99,7 +99,7 @@ function MetaItem({ icon, label }: { icon: string; label: string }) {
       <MaterialCommunityIcons
         name={icon as keyof typeof MaterialCommunityIcons.glyphMap}
         size={13}
-        color={theme.colors.text}
+        color={theme.colors.request}
       />
       <Text style={styles.metaText} numberOfLines={1}>
         {label}
@@ -154,7 +154,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   storeLogo: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: 6,
     height: 56,
     justifyContent: "center",

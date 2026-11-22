@@ -25,6 +25,7 @@ interface DateSelectionCalendarProps {
   currentDate: Date;
   selectedDate: Date | null;
   maximumDate?: Date;
+  accentColor?: string;
   onSelectDate: (date: Date) => void;
   onChangeMonth: (amount: number) => void;
   onChangeYear: (amount: number) => void;
@@ -120,11 +121,13 @@ function CalendarDay({
   date,
   selectedDate,
   maximumDate,
+  accentColor,
   onSelect,
 }: {
   date: Date | null;
   selectedDate: Date | null;
   maximumDate?: Date;
+  accentColor?: string;
   onSelect: (date: Date) => void;
 }) {
   const isSelected =
@@ -152,6 +155,9 @@ function CalendarDay({
       style={[
         styles.dayCell,
         isSelected && styles.dayCellSelected,
+        isSelected && accentColor
+          ? { backgroundColor: accentColor }
+          : null,
         isDisabled && { opacity: 0.3 },
       ]}
       onPress={() => {
@@ -174,6 +180,7 @@ export function DateSelectionCalendar({
   currentDate,
   selectedDate,
   maximumDate,
+  accentColor,
   onSelectDate,
   onChangeMonth,
   onChangeYear,
@@ -207,6 +214,7 @@ export function DateSelectionCalendar({
                 date={date}
                 selectedDate={selectedDate}
                 maximumDate={maximumDate}
+                accentColor={accentColor}
                 onSelect={onSelectDate}
               />
             ))}

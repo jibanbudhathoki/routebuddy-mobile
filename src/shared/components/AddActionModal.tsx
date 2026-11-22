@@ -76,7 +76,7 @@ export function AddActionModal({
               <TouchableOpacity
                 style={[
                   styles.actionCard,
-                  { backgroundColor: theme.colors.primary },
+                  { backgroundColor: theme.colors.request },
                 ]}
                 onPress={onPostRequest}
               >
@@ -86,7 +86,7 @@ export function AddActionModal({
                   <MaterialCommunityIcons
                     name="shopping-outline"
                     size={32}
-                    color={theme.colors.text}
+                    color={theme.colors.request}
                   />
                 </View>
                 <View style={styles.cardTextContainer}>

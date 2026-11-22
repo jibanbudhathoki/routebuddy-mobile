@@ -25,7 +25,7 @@ export function RequestShoppingList({
             <MaterialCommunityIcons
               name="store-outline"
               size={14}
-              color={theme.colors.text}
+              color={theme.colors.request}
             />
             <Text style={styles.storeName}>{store.name}</Text>
           </View>
@@ -71,7 +71,7 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "700",
   },
   count: {
-    color: theme.colors.muted,
+    color: theme.colors.text,
     fontSize: 11,
   },
   card: {

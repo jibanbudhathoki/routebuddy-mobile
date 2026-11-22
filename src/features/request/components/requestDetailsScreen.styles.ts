@@ -50,7 +50,7 @@ export const styles = StyleSheet.create((theme) => ({
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: theme.radius.sm,
     marginTop: theme.spacing.xs,
     paddingHorizontal: theme.spacing.md,
@@ -66,5 +66,8 @@ export const styles = StyleSheet.create((theme) => ({
     borderTopWidth: 1,
     paddingBottom: theme.spacing.xs,
     paddingTop: theme.spacing.sm,
+  },
+  messageButton: {
+    backgroundColor: theme.colors.request,
   },
 }));

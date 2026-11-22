@@ -52,14 +52,19 @@ export function TripScreen() {
           />
         </View>
 
-        <View style={styles.segmentControl}>
+        <View
+          style={[
+            styles.segmentControl,
+            tripMode === "ordering" && styles.requestSegmentControl,
+          ]}
+        >
           <Pressable
             accessibilityRole="tab"
             accessibilityState={{ selected: tripMode === 'driving' }}
             onPress={() => setTripMode('driving')}
             style={[
               styles.segment,
-              tripMode === 'driving' && styles.activeSegment,
+              tripMode === "driving" && styles.activeTripSegment,
             ]}
           >
             <MaterialCommunityIcons
@@ -87,7 +92,7 @@ export function TripScreen() {
             onPress={() => setTripMode('ordering')}
             style={[
               styles.segment,
-              tripMode === 'ordering' && styles.activeSegment,
+              tripMode === "ordering" && styles.activeRequestSegment,
             ]}
           >
             <MaterialCommunityIcons

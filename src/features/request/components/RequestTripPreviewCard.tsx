@@ -101,7 +101,7 @@ const styles = StyleSheet.create((theme) => ({
   storeLogoContainer: {
     width: 70,
     height: 70,
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: theme.radius.sm,
     justifyContent: "center",
     alignItems: "center",

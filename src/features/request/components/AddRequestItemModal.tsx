@@ -193,6 +193,7 @@ export function AddRequestItemModal({
                 title={initialItem ? "Save Changes" : "Add Item"}
                 onPress={handleSaveItem}
                 disabled={!canSave}
+                style={styles.primaryButton}
               />
             </View>
           </ScrollView>
@@ -290,5 +291,8 @@ const styles = StyleSheet.create((theme) => ({
   },
   footer: {
     marginTop: theme.spacing.lg,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
   },
 }));

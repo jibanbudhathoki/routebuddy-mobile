@@ -79,7 +79,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   countBadge: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: theme.radius.md,
     minWidth: 22,
     paddingHorizontal: theme.spacing.xs,

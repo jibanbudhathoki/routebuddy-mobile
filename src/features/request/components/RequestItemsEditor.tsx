@@ -140,7 +140,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   itemNumberBadge: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: theme.radius.sm,
     height: 30,
     justifyContent: "center",
@@ -214,7 +214,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   addButton: {
     alignItems: "center",
-    borderColor: theme.colors.text,
+    borderColor: theme.colors.request,
     borderRadius: theme.radius.sm,
     borderStyle: "dashed",
     borderWidth: 1,

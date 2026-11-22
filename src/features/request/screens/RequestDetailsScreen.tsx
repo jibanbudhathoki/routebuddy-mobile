@@ -58,7 +58,7 @@ export function RequestDetailsScreen() {
             <MaterialCommunityIcons
               name="chevron-left"
               size={25}
-              color={theme.colors.text}
+              color={theme.colors.request}
             />
           </Pressable>
           <Text style={styles.headerTitle}>Request Details</Text>
@@ -73,7 +73,7 @@ export function RequestDetailsScreen() {
             <MaterialCommunityIcons
               name="dots-horizontal"
               size={22}
-              color={theme.colors.text}
+              color={theme.colors.request}
             />
           </Pressable>
         </View>
@@ -85,7 +85,7 @@ export function RequestDetailsScreen() {
             <RefreshControl
               refreshing={isLoading}
               onRefresh={() => void refetch()}
-              tintColor={theme.colors.primary}
+              tintColor={theme.colors.request}
             />
           }
         >
@@ -158,6 +158,7 @@ export function RequestDetailsScreen() {
             <Button
               title="Message Driver"
               loading={createConversation.isPending}
+              style={styles.messageButton}
               onPress={() => void handleMessageDriver()}
             />
           </View>

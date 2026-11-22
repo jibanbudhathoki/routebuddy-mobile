@@ -1,5 +1,11 @@
 import React from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
@@ -16,6 +22,7 @@ export interface ListItemProps {
   onDecrement?: () => void;
   // Support custom components in the right section (e.g. badges, locks)
   rightContent?: React.ReactNode; 
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
 export function ListItem({
@@ -30,12 +37,13 @@ export function ListItem({
   onIncrement,
   onDecrement,
   rightContent,
+  containerStyle,
 }: ListItemProps) {
   const { theme } = useUnistyles();
 
   return (
     <TouchableOpacity
-      style={styles.listItem}
+      style={[styles.listItem, containerStyle]}
       onPress={onPress}
       activeOpacity={0.7}
       disabled={!onPress}

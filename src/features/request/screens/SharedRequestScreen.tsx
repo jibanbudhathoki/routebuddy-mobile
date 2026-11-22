@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { View } from "react-native";
-import { StyleSheet } from "react-native-unistyles";
+import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { SharedDetailLayout } from "../../../shared/components/SharedDetailLayout";
 import { RequestAssignedDriver } from "../components/RequestAssignedDriver";
@@ -12,6 +12,7 @@ import { useSharedRequestDetails } from "../hooks/useSharedRequestDetails";
 
 export function SharedRequestScreen() {
   const router = useRouter();
+  const { theme } = useUnistyles();
   const { uid } = useLocalSearchParams<{ uid?: string }>();
   const requestUid = typeof uid === "string" ? uid : "";
   const { data: request, error, isLoading, refetch } =
@@ -20,6 +21,7 @@ export function SharedRequestScreen() {
   return (
     <SharedDetailLayout
       title="Shared Request"
+      accentColor={theme.colors.request}
       isLoading={isLoading}
       errorMessage={
         error?.message ??

@@ -68,15 +68,30 @@ export function PostRequestScreen() {
       >
         <View style={styles.heroSection}>
           <View style={styles.heroIconContainer}>
-            <MaterialCommunityIcons name="cart-outline" size={40} color={theme.colors.text} />
-            <MaterialCommunityIcons name="tag-outline" size={16} color={theme.colors.text} style={styles.heroIconBadge1} />
-            <MaterialCommunityIcons name="shopping-outline" size={16} color={theme.colors.text} style={styles.heroIconBadge2} />
+            <MaterialCommunityIcons
+              name="cart-outline"
+              size={40}
+              color={theme.colors.onPrimary}
+            />
+            <MaterialCommunityIcons
+              name="tag-outline"
+              size={16}
+              color={theme.colors.onPrimary}
+              style={styles.heroIconBadge1}
+            />
+            <MaterialCommunityIcons
+              name="shopping-outline"
+              size={16}
+              color={theme.colors.onPrimary}
+              style={styles.heroIconBadge2}
+            />
           </View>
           <Text style={styles.heroTitle}>Need something delivered?</Text>
           <Text style={styles.heroSubtitle}>Fill in the details below to post your request.</Text>
         </View>
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="storefront-outline"
           title="Store(s)"
           subtitle={
@@ -98,6 +113,7 @@ export function PostRequestScreen() {
         />
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="clipboard-text-outline"
           title="Items / Instructions"
           subtitle={
@@ -115,6 +131,7 @@ export function PostRequestScreen() {
         />
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="map-marker-outline"
           title="Delivery Location"
           subtitle={
@@ -126,6 +143,7 @@ export function PostRequestScreen() {
         />
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="calendar-blank-outline"
           title="Day You Need It"
           subtitle="Select the day you need your items"
@@ -139,6 +157,7 @@ export function PostRequestScreen() {
         />
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="calendar-clock-outline"
           title="Needed By (Latest Delivery)"
           subtitle={requestData.latestDeliveryTime ? "Date selected" : "Select the latest delivery date"}
@@ -152,6 +171,7 @@ export function PostRequestScreen() {
         />
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="information-outline"
           title="Service Fee"
           subtitle="A 15% service fee is added to the order total."
@@ -171,7 +191,11 @@ export function PostRequestScreen() {
       </KeyboardAwareScrollView>
 
       <View style={styles.footer}>
-        <PrimaryButton title="Continue" onPress={handleContinue} />
+        <PrimaryButton
+          title="Continue"
+          onPress={handleContinue}
+          style={styles.primaryButton}
+        />
       </View>
     </View>
   );
@@ -210,7 +234,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.request,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: theme.spacing.lg,
@@ -248,7 +272,7 @@ const styles = StyleSheet.create((theme) => ({
     marginRight: theme.spacing.sm,
   },
   badgeContainer: {
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -260,7 +284,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   infoBanner: {
     flexDirection: "row",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     padding: theme.spacing.md,
     borderRadius: theme.radius.md,
     marginTop: theme.spacing.sm,
@@ -282,5 +306,11 @@ const styles = StyleSheet.create((theme) => ({
     paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing.md,
     backgroundColor: theme.colors.surface,
+  },
+  requestListItem: {
+    borderColor: theme.colors.requestSoft,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
   },
 }));

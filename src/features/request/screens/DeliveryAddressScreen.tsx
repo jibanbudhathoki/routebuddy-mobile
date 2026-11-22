@@ -154,6 +154,7 @@ export function DeliveryAddressScreen() {
       <View style={styles.footer}>
         <PrimaryButton
           title="Continue"
+          style={styles.primaryButton}
           disabled={isLoading}
           onPress={() => {
             if (!selectedAddress) {
@@ -228,8 +229,8 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
   },
   addressCardSelected: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primarySoft, // Using soft background for selected items
+    borderColor: theme.colors.request,
+    backgroundColor: theme.colors.requestSoft,
   },
   iconContainer: {
     marginRight: theme.spacing.md,
@@ -262,8 +263,8 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: 8,
   },
   checkboxSelected: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
+    borderColor: theme.colors.request,
   },
   addNewAddressBtn: {
     flexDirection: "row",
@@ -285,5 +286,8 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
   },
 }));

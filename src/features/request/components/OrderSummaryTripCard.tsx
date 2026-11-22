@@ -95,7 +95,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   storeLogoContainer: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: theme.radius.sm,
     height: 70,
     justifyContent: "center",
@@ -103,13 +103,13 @@ const styles = StyleSheet.create((theme) => ({
     width: 70,
   },
   storeLogoText: {
-    color: theme.colors.surface,
+    color: theme.colors.onPrimary,
     fontSize: 14,
     fontStyle: "italic",
     fontWeight: "900",
   },
   storeLogoSubText: {
-    color: theme.colors.surface,
+    color: theme.colors.onPrimary,
     fontSize: 8,
     fontWeight: "bold",
     marginTop: 2,

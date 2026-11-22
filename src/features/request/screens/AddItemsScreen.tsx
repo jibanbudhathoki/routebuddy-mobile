@@ -63,6 +63,7 @@ export function AddItemsScreen() {
       <View style={styles.footer}>
         <PrimaryButton 
           title="Add Items" 
+          style={styles.primaryButton}
           onPress={() => {
             // Push to the list builder, replacing this screen
             router.replace("/(modals)/request/build-shopping-list");
@@ -115,7 +116,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: theme.spacing.xl,
@@ -144,5 +145,8 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
   },
 }));

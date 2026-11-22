@@ -22,7 +22,7 @@ export function RequestDetailsSummary({
           <MaterialCommunityIcons
             name="chat-outline"
             size={18}
-            color={theme.colors.text}
+            color={theme.colors.request}
           />
           <View style={styles.instructionsContent}>
             <Text style={styles.instructionsTitle}>Special Instructions</Text>
@@ -97,7 +97,7 @@ function CostRow({ label, value }: { label: string; value: string | null }) {
 const styles = StyleSheet.create((theme) => ({
   instructions: {
     alignItems: "flex-start",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.sm,
     borderWidth: 1,

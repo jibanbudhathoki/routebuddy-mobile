@@ -24,6 +24,9 @@ export const styles = StyleSheet.create((theme) => ({
     marginBottom: theme.spacing.lg,
     overflow: 'hidden',
   },
+  requestSegmentControl: {
+    borderColor: theme.colors.request,
+  },
   segment: {
     alignItems: 'center',
     flex: 1,
@@ -33,8 +36,11 @@ export const styles = StyleSheet.create((theme) => ({
     minHeight: 42,
     paddingHorizontal: theme.spacing.xs,
   },
-  activeSegment: {
+  activeTripSegment: {
     backgroundColor: theme.colors.primary,
+  },
+  activeRequestSegment: {
+    backgroundColor: theme.colors.request,
   },
   segmentLabel: {
     color: theme.colors.text,
@@ -46,14 +52,14 @@ export const styles = StyleSheet.create((theme) => ({
   },
   assignedCountBadge: {
     alignItems: 'center',
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: theme.radius.sm,
     minWidth: 22,
     paddingHorizontal: theme.spacing.xs,
     paddingVertical: 2,
   },
   assignedCountText: {
-    color: theme.colors.text,
+    color: theme.colors.request,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -61,7 +67,7 @@ export const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.onPrimary,
   },
   activeAssignedCountText: {
-    color: theme.colors.primary,
+    color: theme.colors.request,
   },
   sectionHeading: {
     alignItems: 'center',

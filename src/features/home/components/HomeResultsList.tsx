@@ -54,13 +54,23 @@ export function HomeResultsList({
           <MaterialCommunityIcons
             name={isTripsMode ? "car-outline" : "bag-personal-outline"}
             size={18}
-            color={theme.colors.text}
+            color={isTripsMode ? theme.colors.text : theme.colors.request}
           />
-          <Text style={styles.sectionTitle}>
+          <Text
+            style={[
+              styles.sectionTitle,
+              !isTripsMode && { color: theme.colors.request },
+            ]}
+          >
             {isTripsMode ? "Trips near you" : "Open requests near you"}
           </Text>
         </View>
-        <Text style={styles.resultCount}>
+        <Text
+          style={[
+            styles.resultCount,
+            !isTripsMode && { color: theme.colors.request },
+          ]}
+        >
           {isLoading
             ? "Loading..."
             : `${count} ${isTripsMode ? "trips" : "requests"}`}
@@ -87,7 +97,10 @@ export function HomeResultsList({
           <Pressable
             accessibilityRole="button"
             onPress={isTripsMode ? onRetryTrips : onRetryRequests}
-            style={styles.retryButton}
+            style={[
+              styles.retryButton,
+              !isTripsMode && { backgroundColor: theme.colors.request },
+            ]}
           >
             <Text style={styles.retryButtonText}>Try Again</Text>
           </Pressable>
@@ -121,6 +134,7 @@ export function HomeResultsList({
               : "Open requests will appear here when available."
           }
           onReset={requests.length ? onResetFilters : undefined}
+          accentColor={theme.colors.request}
         />
       )}
     </ScrollView>
@@ -132,11 +146,13 @@ function EmptyResults({
   title,
   description,
   onReset,
+  accentColor,
 }: {
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
   title: string;
   description: string;
   onReset?: () => void;
+  accentColor?: string;
 }) {
   const { theme } = useUnistyles();
 
@@ -145,13 +161,20 @@ function EmptyResults({
       <MaterialCommunityIcons
         name={icon}
         size={28}
-        color={theme.colors.muted}
+        color={accentColor ?? theme.colors.muted}
       />
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyDescription}>{description}</Text>
       {onReset ? (
         <Pressable accessibilityRole="button" onPress={onReset}>
-          <Text style={styles.resetFilters}>Clear filters</Text>
+          <Text
+            style={[
+              styles.resetFilters,
+              accentColor ? { color: accentColor } : null,
+            ]}
+          >
+            Clear filters
+          </Text>
         </Pressable>
       ) : null}
     </View>

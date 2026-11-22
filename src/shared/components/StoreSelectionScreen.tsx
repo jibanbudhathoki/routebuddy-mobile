@@ -11,9 +11,16 @@ import { getTopSafeAreaInset } from "../utils/safeArea";
 interface StoreSelectionScreenProps {
   initialSelectedStores: string[];
   onSave: (selectedStoreIds: string[]) => void;
+  accentColor?: string;
+  accentSoftColor?: string;
 }
 
-export function StoreSelectionScreen({ initialSelectedStores, onSave }: StoreSelectionScreenProps) {
+export function StoreSelectionScreen({
+  initialSelectedStores,
+  onSave,
+  accentColor,
+  accentSoftColor,
+}: StoreSelectionScreenProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { theme } = useUnistyles();
@@ -64,7 +71,13 @@ export function StoreSelectionScreen({ initialSelectedStores, onSave }: StoreSel
                 key={store.uid} 
                 style={[
                   styles.storeCard, 
-                  isSelected ? styles.storeCardSelected : styles.storeCardUnselected
+                  isSelected ? styles.storeCardSelected : styles.storeCardUnselected,
+                  isSelected && accentColor
+                    ? {
+                        borderColor: accentColor,
+                        backgroundColor: accentSoftColor ?? accentColor,
+                      }
+                    : null,
                 ]}
                 activeOpacity={0.7}
                 onPress={() => toggleStore(store.uid)}
@@ -86,7 +99,15 @@ export function StoreSelectionScreen({ initialSelectedStores, onSave }: StoreSel
                   ) : null}
                 </View>
 
-                <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
+                <View
+                  style={[
+                    styles.checkbox,
+                    isSelected && styles.checkboxSelected,
+                    isSelected && accentColor
+                      ? { backgroundColor: accentColor, borderColor: accentColor }
+                      : null,
+                  ]}
+                >
                   {isSelected && (
                     <MaterialCommunityIcons name="check" size={16} color={theme.colors.onPrimary} />
                   )}
@@ -101,6 +122,7 @@ export function StoreSelectionScreen({ initialSelectedStores, onSave }: StoreSel
         <PrimaryButton 
           title={selectedStores.length > 0 ? `Done (${selectedStores.length} Selected)` : "Done"} 
           onPress={() => onSave(selectedStores)} 
+          style={accentColor ? { backgroundColor: accentColor } : undefined}
         />
       </View>
     </View>

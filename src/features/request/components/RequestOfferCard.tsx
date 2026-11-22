@@ -76,7 +76,7 @@ export function RequestOfferCard({
         <MaterialCommunityIcons
           name="calendar-clock-outline"
           size={17}
-          color={theme.colors.text}
+          color={theme.colors.request}
         />
         <View>
           <Text style={styles.detailLabel}>Proposed delivery by</Text>
@@ -179,7 +179,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   avatar: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: 20,
     height: 40,
     justifyContent: "center",
@@ -214,7 +214,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing.xs,
   },
   pendingBadge: {
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
   },
   otherBadge: {
     backgroundColor: theme.colors.background,
@@ -261,7 +261,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   acceptButton: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: theme.radius.sm,
     flex: 1,
     flexDirection: "row",

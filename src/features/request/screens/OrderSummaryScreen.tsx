@@ -202,6 +202,7 @@ export function OrderSummaryScreen() {
           onPress={handleContinue}
           loading={isCreatingRequest}
           disabled={isCreatingRequest || items.length === 0}
+          style={styles.primaryButton}
         />
       </View>
       <AddRequestItemModal
@@ -248,6 +249,9 @@ const styles = StyleSheet.create((theme) => ({
   footer: {
     backgroundColor: theme.colors.surface,
     borderTopColor: theme.colors.border,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
     borderTopWidth: 1,
     paddingHorizontal: theme.spacing.lg,
     paddingTop: theme.spacing.md,

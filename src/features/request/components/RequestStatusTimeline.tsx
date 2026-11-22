@@ -120,7 +120,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   marker: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: 18,
     height: 28,
     justifyContent: "center",
@@ -128,10 +128,10 @@ const styles = StyleSheet.create((theme) => ({
     zIndex: 1,
   },
   markerActive: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
   },
   markerCurrent: {
-    borderColor: theme.colors.primarySoft,
+    borderColor: theme.colors.requestSoft,
     borderWidth: 3,
     height: 32,
     marginLeft: -2,
@@ -145,7 +145,7 @@ const styles = StyleSheet.create((theme) => ({
     marginLeft: -1,
   },
   connectorActive: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
   },
   stepLabel: {
     color: theme.colors.muted,

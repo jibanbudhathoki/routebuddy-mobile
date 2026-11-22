@@ -44,8 +44,8 @@ export const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing.md,
   },
   selectedOption: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
+    borderColor: theme.colors.request,
   },
   label: {
     color: theme.colors.text,
@@ -57,14 +57,14 @@ export const styles = StyleSheet.create((theme) => ({
   },
   countBadge: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: theme.radius.sm,
     minWidth: 22,
     paddingHorizontal: theme.spacing.xs,
     paddingVertical: 2,
   },
   countText: {
-    color: theme.colors.text,
+    color: theme.colors.request,
     fontSize: 10,
     fontWeight: "700",
   },
@@ -72,6 +72,6 @@ export const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.onPrimary,
   },
   selectedCountText: {
-    color: theme.colors.primary,
+    color: theme.colors.request,
   },
 }));
