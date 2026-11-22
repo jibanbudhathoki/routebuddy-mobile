@@ -16,11 +16,13 @@ import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { useStores } from "../../../shared/store/hooks/useStores";
 import { AddRequestItemModal } from "../components/AddRequestItemModal";
+import { OrderSummaryEstimateCard } from "../components/OrderSummaryEstimateCard";
 import { RequestItemsEditor } from "../components/RequestItemsEditor";
 import { RequestTripPreviewCard } from "../components/RequestTripPreviewCard";
 import { useRequestCreation } from "../context/RequestCreationContext";
 import type { RequestItem } from "../types/request";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
+import { calculateEstimate } from "../../../shared/utils/pricing";
 
 export function BuildShoppingListScreen() {
   const insets = useSafeAreaInsets();
@@ -31,8 +33,10 @@ export function BuildShoppingListScreen() {
   const { stores } = useStores({ limit: 100 });
   const { cities } = useCities();
 
-  const [items, setItems] = useState<RequestItem[]>(requestData.items || []);
+  const items = requestData.items ?? [];
   const [isAddingItem, setIsAddingItem] = useState(false);
+  const [editingItem, setEditingItem] = useState<RequestItem | null>(null);
+  const estimate = calculateEstimate(items);
 
   const selectedStores = stores.filter((store) =>
     requestData.stores?.includes(store.uid),
@@ -62,19 +66,32 @@ export function BuildShoppingListScreen() {
       ...newItem,
       id: `${Date.now()}-${Math.random()}`,
     };
-    setItems((currentItems) => [...currentItems, item]);
+    updateRequestData({ items: [...items, item] });
+    setEditingItem(null);
+    setIsAddingItem(false);
+  };
+
+  const handleEditItem = (updatedItem: RequestItem) => {
+    updateRequestData({
+      items: items.map((item) =>
+        item.id === updatedItem.id ? updatedItem : item,
+      ),
+    });
+    setEditingItem(null);
     setIsAddingItem(false);
   };
 
   const handleRemoveItem = (id: string) => {
-    setItems((currentItems) =>
-      currentItems.filter((item) => item.id !== id),
-    );
+    updateRequestData({ items: items.filter((item) => item.id !== id) });
   };
 
   const handleContinue = () => {
-    updateRequestData({ items });
     router.back();
+  };
+
+  const closeItemModal = () => {
+    setIsAddingItem(false);
+    setEditingItem(null);
   };
 
   return (
@@ -128,20 +145,39 @@ export function BuildShoppingListScreen() {
         <RequestItemsEditor
           items={items}
           onRemoveItem={handleRemoveItem}
-          onAddItem={() => setIsAddingItem(true)}
+          onEditItem={(item) => {
+            setEditingItem(item);
+            setIsAddingItem(true);
+          }}
+          onAddItem={() => {
+            setEditingItem(null);
+            setIsAddingItem(true);
+          }}
         />
+        {items.length > 0 ? (
+          <OrderSummaryEstimateCard
+            estimate={estimate}
+            itemCount={items.length}
+          />
+        ) : null}
       </ScrollView>
 
       {!isAddingItem && (
         <View style={styles.footer}>
-          <PrimaryButton title="Continue" onPress={handleContinue} />
+          <PrimaryButton
+            title="Continue"
+            onPress={handleContinue}
+            disabled={items.length === 0}
+          />
         </View>
       )}
 
       <AddRequestItemModal
         visible={isAddingItem}
-        onClose={() => setIsAddingItem(false)}
+        onClose={closeItemModal}
         onAddItem={handleAddItem}
+        initialItem={editingItem ?? undefined}
+        onEditItem={handleEditItem}
       />
     </View>
   );

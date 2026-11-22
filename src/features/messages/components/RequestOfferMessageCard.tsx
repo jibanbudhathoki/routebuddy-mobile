@@ -83,20 +83,24 @@ export function RequestOfferMessageCard({
       onDoubleTap={onDoubleTap}
       onAction={onAction}
     >
-      {proposedDate ? (
-        <View style={styles.proposedTime}>
-          <Text style={styles.label}>Proposed delivery by</Text>
-          <Text style={styles.value}>{proposedDate}</Text>
-        </View>
-      ) : null}
-      {offerMessage ? (
-        <View style={styles.messageBlock}>
-          <Text style={styles.label}>Driver’s message</Text>
-          <Text style={styles.message}>{offerMessage}</Text>
-        </View>
-      ) : message.trim() ? (
+      {message.trim() ? (
         <Text style={styles.message}>{message.trim()}</Text>
-      ) : null}
+      ) : (
+        <>
+          {proposedDate ? (
+            <View style={styles.proposedTime}>
+              <Text style={styles.label}>Proposed delivery by</Text>
+              <Text style={styles.value}>{proposedDate}</Text>
+            </View>
+          ) : null}
+          {offerMessage ? (
+            <View style={styles.messageBlock}>
+              <Text style={styles.label}>Driver’s message</Text>
+              <Text style={styles.message}>{offerMessage}</Text>
+            </View>
+          ) : null}
+        </>
+      )}
     </MessageRequestCard>
   );
 }

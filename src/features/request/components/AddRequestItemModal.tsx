@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -14,21 +14,26 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
+import type { RequestItem } from "../types/request";
 
 interface AddRequestItemModalProps {
   visible: boolean;
   onClose: () => void;
-  onAddItem: (item: {
+  onAddItem?: (item: {
     name: string;
     description: string;
     estimatedPrice: string;
   }) => void;
+  initialItem?: RequestItem;
+  onEditItem?: (item: RequestItem) => void;
 }
 
 export function AddRequestItemModal({
   visible,
   onClose,
   onAddItem,
+  initialItem,
+  onEditItem,
 }: AddRequestItemModalProps) {
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
@@ -36,26 +41,45 @@ export function AddRequestItemModal({
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
 
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+
+    setName(initialItem?.name ?? "");
+    setDescription(initialItem?.description ?? "");
+    setPrice(initialItem?.estimatedPrice ?? "");
+  }, [visible, initialItem]);
+
   const numericPrice = Number(price);
   const isPriceValid =
-    price.trim() !== "" && Number.isFinite(numericPrice) && numericPrice >= 0;
-  const canAdd = Boolean(name.trim() && isPriceValid);
+    price.trim() !== "" &&
+    Number.isFinite(numericPrice) &&
+    numericPrice >= 0 &&
+    /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(price.trim());
+  const canSave = Boolean(
+    name.trim() && isPriceValid && (initialItem ? onEditItem : onAddItem),
+  );
 
-  const handleAddItem = () => {
-    if (!canAdd) return;
+  const handleSaveItem = () => {
+    if (!canSave) return;
 
-    onAddItem({
+    const item = {
       name: name.trim(),
       description: description.trim(),
-      estimatedPrice: String(numericPrice),
-    });
-    setName("");
-    setDescription("");
-    setPrice("");
+      estimatedPrice: numericPrice.toFixed(2),
+    };
+
+    if (initialItem) {
+      onEditItem?.({ ...initialItem, ...item });
+      return;
+    }
+
+    onAddItem?.(item);
   };
 
   const handlePriceChange = (value: string) => {
-    if (/^\d*(\.\d*)?$/.test(value)) {
+    if (/^\d*(\.\d{0,2})?$/.test(value)) {
       setPrice(value);
     }
   };
@@ -70,7 +94,7 @@ export function AddRequestItemModal({
     >
       <KeyboardAvoidingView
         style={styles.overlay}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <View
           style={[
@@ -80,7 +104,9 @@ export function AddRequestItemModal({
         >
           <View style={styles.dragHandle} />
           <View style={styles.header}>
-            <Text style={styles.title}>Add New Item</Text>
+            <Text style={styles.title}>
+              {initialItem ? "Edit Item" : "Add New Item"}
+            </Text>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Close add item form"
@@ -164,9 +190,9 @@ export function AddRequestItemModal({
 
             <View style={styles.footer}>
               <PrimaryButton
-                title="Add Item"
-                onPress={handleAddItem}
-                disabled={!canAdd}
+                title={initialItem ? "Save Changes" : "Add Item"}
+                onPress={handleSaveItem}
+                disabled={!canSave}
               />
             </View>
           </ScrollView>

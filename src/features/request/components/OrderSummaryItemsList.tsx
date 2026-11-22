@@ -7,12 +7,14 @@ import type { RequestItem } from "../types/request";
 interface OrderSummaryItemsListProps {
   items: RequestItem[];
   onRemoveItem: (id: string) => void;
+  onEditItem: (item: RequestItem) => void;
   onAddAnother: () => void;
 }
 
 export function OrderSummaryItemsList({
   items,
   onRemoveItem,
+  onEditItem,
   onAddAnother,
 }: OrderSummaryItemsListProps) {
   const { theme } = useUnistyles();
@@ -38,21 +40,35 @@ export function OrderSummaryItemsList({
             <View style={styles.priceContainer}>
               <Text style={styles.priceSymbol}>$</Text>
               <Text style={styles.priceText}>
-                {parseFloat(item.estimatedPrice).toFixed(2)}
+                {Number(item.estimatedPrice).toFixed(2)}
               </Text>
             </View>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={`Remove ${item.name}`}
-              style={styles.deleteButton}
-              onPress={() => onRemoveItem(item.id)}
-            >
-              <MaterialCommunityIcons
-                name="trash-can-outline"
-                size={22}
-                color={theme.colors.text}
-              />
-            </TouchableOpacity>
+            <View style={styles.actions}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${item.name}`}
+                style={styles.actionButton}
+                onPress={() => onEditItem(item)}
+              >
+                <MaterialCommunityIcons
+                  name="pencil-outline"
+                  size={20}
+                  color={theme.colors.text}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${item.name}`}
+                style={styles.actionButton}
+                onPress={() => onRemoveItem(item.id)}
+              >
+                <MaterialCommunityIcons
+                  name="trash-can-outline"
+                  size={20}
+                  color={theme.colors.error}
+                />
+              </TouchableOpacity>
+            </View>
           </View>
         ))}
       </View>
@@ -135,12 +151,21 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
     fontSize: 16,
   },
-  deleteButton: {
+  actions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+  },
+  actionButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 40,
+    minWidth: 36,
     padding: theme.spacing.xs,
   },
   addAnotherButton: {
     alignItems: "center",
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.text,
     borderRadius: theme.radius.sm,
     borderStyle: "dashed",
     borderWidth: 1,

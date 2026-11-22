@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -7,7 +8,9 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { OrderSummaryEstimateCard } from "../components/OrderSummaryEstimateCard";
 import { OrderSummaryItemsList } from "../components/OrderSummaryItemsList";
 import { OrderSummaryTripCard } from "../components/OrderSummaryTripCard";
+import { AddRequestItemModal } from "../components/AddRequestItemModal";
 import { useRequestCreation } from "../context/RequestCreationContext";
+import type { RequestItem } from "../types/request";
 import { useCreateRequest } from "../hooks/useRequests";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useCities } from "../../../shared/city/hooks/useCities";
@@ -33,6 +36,7 @@ export function OrderSummaryScreen() {
   const { createRequest, isLoading: isCreatingRequest } = useCreateRequest();
   const items = requestData.items || [];
   const estimate = calculateEstimate(items);
+  const [editingItem, setEditingItem] = useState<RequestItem | null>(null);
 
   const handleContinue = async () => {
     const validation = validateOpenRequest({
@@ -100,6 +104,17 @@ export function OrderSummaryScreen() {
       items: items.filter((item) => item.id !== id),
     });
   };
+
+  const handleEditItem = (updatedItem: RequestItem) => {
+    updateRequestData({
+      items: items.map((item) =>
+        item.id === updatedItem.id ? updatedItem : item,
+      ),
+    });
+    setEditingItem(null);
+  };
+
+  const handleCloseEditor = () => setEditingItem(null);
 
   const { stores } = useStores({ limit: 100 });
   const { cities } = useCities();
@@ -170,6 +185,7 @@ export function OrderSummaryScreen() {
         <OrderSummaryItemsList
           items={items}
           onRemoveItem={handleRemoveItem}
+          onEditItem={setEditingItem}
           onAddAnother={() =>
             router.push("/(modals)/request/build-shopping-list")
           }
@@ -185,9 +201,15 @@ export function OrderSummaryScreen() {
           title="Publish Request"
           onPress={handleContinue}
           loading={isCreatingRequest}
-          disabled={isCreatingRequest}
+          disabled={isCreatingRequest || items.length === 0}
         />
       </View>
+      <AddRequestItemModal
+        visible={editingItem !== null}
+        initialItem={editingItem ?? undefined}
+        onClose={handleCloseEditor}
+        onEditItem={handleEditItem}
+      />
     </View>
   );
 }

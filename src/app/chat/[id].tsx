@@ -51,10 +51,13 @@ export default function ChatScreen() {
     (item) => item.msgId === conversationId,
   );
   const { data: trip } = useTripDetails(conversation?.tripId ?? "");
+  const requestOfferReference = messages.find(
+    (message) => message.requestOffer,
+  )?.requestOffer;
   const requestUid =
+    requestOfferReference?.requestUid ||
     (typeof routeRequestUid === "string" ? routeRequestUid : "") ||
     conversation?.requestId ||
-    messages.find((message) => message.requestOffer)?.requestOffer?.requestUid ||
     messages.find((message) => message.tripOrderUid)?.tripOrderUid ||
     "";
   const { data: request } = useRequestDetails(requestUid, {
@@ -82,6 +85,14 @@ export default function ChatScreen() {
           driverUid: tripOrderDriverUid,
         }
       : undefined;
+  const requestOffers = request?.offers.map((offer) => ({
+    uid: offer.uid,
+    driverUid: offer.driver.uid,
+    message: offer.message,
+    proposedLatestBy: offer.proposedLatestBy,
+    status: offer.status,
+    createdAt: offer.createdAt,
+  })) ?? [];
 
   return (
     <>
@@ -89,15 +100,7 @@ export default function ChatScreen() {
         requestUid={requestUid}
         request={request}
         requesterUid={request?.requester.uid ?? ""}
-        requestOffers={
-          request?.offers.map((offer) => ({
-            uid: offer.uid,
-            driverUid: offer.driver.uid,
-            message: offer.message,
-            proposedLatestBy: offer.proposedLatestBy,
-            status: offer.status,
-          })) ?? []
-        }
+        requestOffers={requestOffers}
         tripOrder={tripOrder}
         orderDriverUid={tripOrderDriverUid}
         respondingOffer={

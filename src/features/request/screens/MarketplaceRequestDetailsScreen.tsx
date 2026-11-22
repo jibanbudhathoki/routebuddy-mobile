@@ -210,14 +210,23 @@ export function MarketplaceRequestDetailsScreen() {
               payload.message?.trim()
                 ? `Driver's message: ${payload.message.trim()}`
                 : "",
-              "Open the request details to review and accept this offer.",
+              "Use the buttons below to accept or reject this offer.",
             ]
               .filter(Boolean)
               .join("\n\n");
 
             await messageService.sendMessage(conversation.id, {
               content: createRequestOfferMessage(
-                { requestUid: request.uid, offerUid: offer.data.uid },
+                {
+                  requestUid: request.uid,
+                  offerUid: offer.data.uid,
+                  proposedLatestBy:
+                    offer.data.proposedLatestBy ?? payload.proposedLatestBy,
+                  driverMessage:
+                    offer.data.message?.trim() ||
+                    payload.message?.trim() ||
+                    "",
+                },
                 offerMessage,
               ),
               type: "text",
@@ -226,7 +235,9 @@ export function MarketplaceRequestDetailsScreen() {
               queryKey: messageKeys.conversations(),
             });
             await refetch();
-            showToast("Your offer and message were sent to the requester.");
+            showToast("Your offer and message were sent to the requester.", {
+              variant: "success",
+            });
           } catch (failure) {
             showToast(
               failure instanceof Error

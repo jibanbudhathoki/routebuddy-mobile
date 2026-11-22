@@ -16,6 +16,7 @@ import type {
 } from "../types/message.types";
 import type { RequestAction } from "../../request/types/request";
 import { useChatMessageListScroll } from "../hooks/useChatMessageListScroll";
+import { findRequestOffer } from "../utils/findRequestOffer";
 import { ChatMessageRow } from "./ChatMessageRow";
 import { ConversationSummaryCard } from "./ConversationSummaryCard";
 
@@ -200,41 +201,6 @@ export function ChatMessagesPanel({
       scrollEventThrottle={16}
     />
   );
-}
-
-function findRequestOffer(
-  message: Message,
-  requestUid: string | undefined,
-  offers: ChatRequestOffer[],
-) {
-  if (message.type !== "text") return;
-  if (message.requestOffer) {
-    if (requestUid && message.requestOffer.requestUid !== requestUid) return;
-    const referencedOffer = offers.find(
-      (offer) => offer.uid === message.requestOffer?.offerUid,
-    );
-    if (referencedOffer) return referencedOffer;
-    return {
-      uid: message.requestOffer.offerUid,
-      driverUid: message.senderId ?? "",
-      message: "",
-      proposedLatestBy: "",
-      status: "sent",
-    };
-  }
-
-  const messageText = message.text.trimStart().toLowerCase();
-  const isOfferNotice =
-    messageText.startsWith("delivery offer") ||
-    messageText.includes("proposed delivery by:") ||
-    messageText.includes("accept this offer");
-  if (!isOfferNotice) {
-    return;
-  }
-  const matchingOffers = offers.filter(
-    (offer) => offer.driverUid === message.senderId,
-  );
-  if (matchingOffers.length === 1) return matchingOffers[0];
 }
 
 function buildChatItems(messages: Message[]): ChatListItem[] {

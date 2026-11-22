@@ -33,6 +33,8 @@ export interface Message {
   requestOffer?: {
     requestUid: string;
     offerUid: string;
+    proposedLatestBy?: string;
+    driverMessage?: string;
   };
   tripOrderUid?: string;
   tripOrderDriverUid?: string;
@@ -45,6 +47,7 @@ export interface ChatRequestOffer {
   message: string;
   proposedLatestBy: string;
   status: string;
+  createdAt?: string;
 }
 
 export interface ChatTripOrder {

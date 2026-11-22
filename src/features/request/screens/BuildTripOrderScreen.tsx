@@ -1,7 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   ActivityIndicator,
   ScrollView,
@@ -11,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
 
 import { BuildTripOrderAddressPicker } from "../components/BuildTripOrderAddressPicker";
 import { BuildTripOrderAddressSection } from "../components/BuildTripOrderAddressSection";
@@ -21,9 +20,7 @@ import { BuildTripOrderLoadState } from "../components/BuildTripOrderLoadState";
 import { AddRequestItemModal } from "../components/AddRequestItemModal";
 import { RequestItemsEditor } from "../components/RequestItemsEditor";
 import { RequestTripPreviewCard } from "../components/RequestTripPreviewCard";
-import { useRequestCreation } from "../context/RequestCreationContext";
-import { useCreateTripOrder } from "../hooks/useCreateTripOrder";
-import { createTripOrderSchema } from "../validations/createTripOrder";
+import { useBuildTripOrderSubmission } from "../hooks/useBuildTripOrderSubmission";
 import type { RequestItem } from "../types/request";
 import { useAddresses } from "../../../shared/address/hooks/useAddresses";
 import type { Address } from "../../../shared/address/types/address";
@@ -31,8 +28,7 @@ import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { calculateEstimate } from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useTripDetails } from "../../trip/hooks/useTripDetails";
-import { requestService } from "../services/request.service";
-import { trackPendingTripOrder } from "../services/pendingTripOrderStorage";
+import { buildTripOrderScreenStyles as styles } from "./buildTripOrderScreen.styles";
 
 export function BuildTripOrderScreen() {
   const insets = useSafeAreaInsets();
@@ -54,17 +50,18 @@ export function BuildTripOrderScreen() {
     error: addressError,
     refetch: refetchAddresses,
   } = useAddresses();
-  const { updateRequestData, setTripOrderConversation, setCheckoutPayment } =
-    useRequestCreation();
-  const createTripOrder = useCreateTripOrder();
-  const queryClient = useQueryClient();
+  const {
+    submitError,
+    isSubmitting,
+    submitOrder,
+  } = useBuildTripOrderSubmission();
 
   const [items, setItems] = useState<RequestItem[]>([]);
   const [notes, setNotes] = useState("");
   const [selectedAddressUid, setSelectedAddressUid] = useState("");
   const [isAddingItem, setIsAddingItem] = useState(false);
+  const [editingItem, setEditingItem] = useState<RequestItem | null>(null);
   const [isChoosingAddress, setIsChoosingAddress] = useState(false);
-  const [submitError, setSubmitError] = useState("");
   const selectedAddress = useMemo(
     () => addresses.find((address) => address.uid === selectedAddressUid),
     [addresses, selectedAddressUid],
@@ -84,118 +81,23 @@ export function BuildTripOrderScreen() {
       ...currentItems,
       { ...newItem, id: `${Date.now()}-${Math.random()}` },
     ]);
+    setEditingItem(null);
     setIsAddingItem(false);
   };
 
-  const handleContinue = async () => {
-    if (!trip || !selectedAddress) {
-      setSubmitError("Choose a delivery address before continuing.");
-      return;
-    }
+  const handleEditItem = (updatedItem: RequestItem) => {
+    setItems((currentItems) =>
+      currentItems.map((item) =>
+        item.id === updatedItem.id ? updatedItem : item,
+      ),
+    );
+    setEditingItem(null);
+    setIsAddingItem(false);
+  };
 
-    const payload = {
-      tripUid: trip.uid,
-      stores: trip.stores.map((store) => store.uid),
-      items: items.map((item) => ({
-        item: item.name,
-        description: item.description,
-        estimatePrice: Number(item.estimatedPrice),
-      })),
-      deliveryAddress: selectedAddress.uid,
-      notes: notes.trim(),
-    };
-    const validation = createTripOrderSchema.safeParse(payload);
-    if (!validation.success) {
-      setSubmitError(
-        validation.error.issues[0]?.message ?? "Check your order details.",
-      );
-      return;
-    }
-
-    setSubmitError("");
-    try {
-      const response = await createTripOrder.mutateAsync(validation.data);
-      const checkoutId = response.data.postId;
-      updateRequestData({
-        stores: validation.data.stores,
-        deliveryAddress: selectedAddress.uid,
-        deliveryCityUid: selectedAddress.cityUid,
-        itemsInstructions: notes.trim(),
-        dayNeeded: trip.departureAt,
-        latestDeliveryTime: trip.deliveryLatestBy,
-        items,
-      });
-      setTripOrderConversation({
-        orderUid: checkoutId,
-        tripUid: trip.uid,
-        driverUid: trip.driver.uid,
-        items: items.map((item) => ({
-          id: item.id,
-          name: item.name,
-          description: item.description,
-          estimatedPrice: item.estimatedPrice,
-        })),
-        total: response.data.totalCost,
-        notes: notes.trim(),
-        neededBy: trip.departureAt,
-        latestDeliveryBy: trip.deliveryLatestBy,
-        storeNames: trip.stores.map((store) => store.name),
-        origin: trip.origin,
-        destination: trip.destination,
-        deliveryCity: selectedAddress.city?.name ?? "",
-        deliveryProvince: selectedAddress.province?.name ?? "",
-      });
-
-      if (response.data.status === "open") {
-        setCheckoutPayment(null);
-        await queryClient.invalidateQueries({ queryKey: ["requests"] });
-        router.push({
-          pathname: "/(modals)/request/payment-success",
-          params: { orderUid: checkoutId, clearRequestDraft: "true" },
-        });
-        return;
-      }
-
-      if (response.data.status !== "pending") {
-        throw new Error(
-          `Unsupported trip order status: ${response.data.status}.`,
-        );
-      }
-      try {
-        await trackPendingTripOrder(checkoutId);
-      } catch (storageError) {
-        try {
-          await requestService.cancelTripOrder(checkoutId);
-        } catch (cancelError) {
-          throw new Error(
-            `Unable to track or discard the unpaid order: ${
-              cancelError instanceof Error
-                ? cancelError.message
-                : "Please contact support."
-            }`,
-          );
-        }
-        throw storageError;
-      }
-
-      setCheckoutPayment(
-        response.data.payment
-          ? {
-              requestUid: checkoutId,
-              clientSecret: response.data.payment.clientSecret,
-            }
-          : null,
-      );
-
-      router.push({
-        pathname: "/(modals)/request/checkout",
-        params: { postId: checkoutId },
-      });
-    } catch (error) {
-      setSubmitError(
-        error instanceof Error ? error.message : "Unable to create your order.",
-      );
-    }
+  const closeItemModal = () => {
+    setIsAddingItem(false);
+    setEditingItem(null);
   };
 
   const tripStoreName =
@@ -266,7 +168,14 @@ export function BuildTripOrderScreen() {
                   currentItems.filter((item) => item.id !== id),
                 )
               }
-              onAddItem={() => setIsAddingItem(true)}
+              onEditItem={(item) => {
+                setEditingItem(item);
+                setIsAddingItem(true);
+              }}
+              onAddItem={() => {
+                setEditingItem(null);
+                setIsAddingItem(true);
+              }}
             />
             <BuildTripOrderAddressSection
               isLoading={addressesLoading}
@@ -291,22 +200,26 @@ export function BuildTripOrderScreen() {
           ) : null}
           <PrimaryButton
             title="Continue to Payment"
-            loading={createTripOrder.isPending}
+            loading={isSubmitting}
             disabled={
-              createTripOrder.isPending ||
+              isSubmitting ||
               items.length === 0 ||
               !selectedAddress ||
               addressesLoading
             }
-            onPress={handleContinue}
+            onPress={() =>
+              void submitOrder({ trip, selectedAddress, items, notes })
+            }
           />
         </View>
       ) : null}
 
       <AddRequestItemModal
         visible={isAddingItem}
-        onClose={() => setIsAddingItem(false)}
+        onClose={closeItemModal}
         onAddItem={handleAddItem}
+        initialItem={editingItem ?? undefined}
+        onEditItem={handleEditItem}
       />
       <BuildTripOrderAddressPicker
         addresses={addresses}
@@ -322,44 +235,3 @@ export function BuildTripOrderScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create((theme) => ({
-  container: {
-    backgroundColor: theme.colors.surface,
-    flex: 1,
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  headerButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    minWidth: 36,
-    padding: theme.spacing.xs,
-  },
-  headerTitle: {
-    color: theme.colors.text,
-    fontSize: 20,
-    fontWeight: "700",
-  },
-  scrollContent: {
-    paddingBottom: theme.spacing.xl,
-    paddingHorizontal: theme.spacing.md,
-  },
-  footer: {
-    backgroundColor: theme.colors.surface,
-    borderTopColor: theme.colors.border,
-    borderTopWidth: 1,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-  },
-  errorText: {
-    color: theme.colors.error,
-    fontSize: 13,
-    marginBottom: theme.spacing.sm,
-  },
-}));
