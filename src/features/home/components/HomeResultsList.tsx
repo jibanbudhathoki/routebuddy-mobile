@@ -54,12 +54,12 @@ export function HomeResultsList({
           <MaterialCommunityIcons
             name={isTripsMode ? "car-outline" : "bag-personal-outline"}
             size={18}
-            color={isTripsMode ? theme.colors.text : theme.colors.request}
+            color={theme.colors.text}
           />
           <Text
             style={[
               styles.sectionTitle,
-              !isTripsMode && { color: theme.colors.request },
+              !isTripsMode && { color: theme.colors.text },
             ]}
           >
             {isTripsMode ? "Trips near you" : "Open requests near you"}
@@ -68,7 +68,7 @@ export function HomeResultsList({
         <Text
           style={[
             styles.resultCount,
-            !isTripsMode && { color: theme.colors.request },
+            !isTripsMode && { color: theme.colors.text },
           ]}
         >
           {isLoading
@@ -161,7 +161,7 @@ function EmptyResults({
       <MaterialCommunityIcons
         name={icon}
         size={28}
-        color={accentColor ?? theme.colors.muted}
+        color={theme.colors.text}
       />
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyDescription}>{description}</Text>
@@ -170,7 +170,7 @@ function EmptyResults({
           <Text
             style={[
               styles.resetFilters,
-              accentColor ? { color: accentColor } : null,
+              accentColor ? { color: theme.colors.text } : null,
             ]}
           >
             Clear filters

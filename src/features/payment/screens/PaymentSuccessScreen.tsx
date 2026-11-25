@@ -171,7 +171,8 @@ export function PaymentSuccessScreen() {
 
   const handleGoHome = useCallback(() => {
     if (shouldClearRequestDraft) resetRequestData();
-    router.replace("/(tabs)/index");
+    router.dismissAll();
+    router.navigate("/(tabs)/index");
   }, [resetRequestData, router, shouldClearRequestDraft]);
 
   const handleViewDetails = useCallback(() => {
@@ -183,7 +184,8 @@ export function PaymentSuccessScreen() {
         return;
       }
       if (shouldClearRequestDraft) resetRequestData();
-      router.replace({
+      router.dismissAll();
+      router.navigate({
         pathname: "/request-details",
         params: { uid: requestUid },
       });
@@ -195,7 +197,8 @@ export function PaymentSuccessScreen() {
       return;
     }
     if (shouldClearRequestDraft) resetRequestData();
-    router.replace({
+    router.dismissAll();
+    router.navigate({
       pathname: "/trip-order/[uid]",
       params: { uid: orderUid },
     });

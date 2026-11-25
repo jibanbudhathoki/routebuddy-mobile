@@ -20,6 +20,11 @@ export function PostSuccessScreen() {
     capacity?: string;
   }>();
 
+  const navigateFromSuccess = (href: "/(tabs)/trips" | "/(tabs)/index") => {
+    router.dismissAll();
+    router.navigate(href);
+  };
+
   return (
     <View
       style={[
@@ -40,11 +45,11 @@ export function PostSuccessScreen() {
       <View style={styles.footer}>
         <PrimaryButton
           title="View My Trips"
-          onPress={() => router.replace("/(tabs)/trips")}
+          onPress={() => navigateFromSuccess("/(tabs)/trips")}
         />
         <TouchableOpacity
           style={styles.outlineButton}
-          onPress={() => router.replace("/(tabs)/index")}
+          onPress={() => navigateFromSuccess("/(tabs)/index")}
         >
           <Text style={styles.outlineButtonText}>Back to Home</Text>
         </TouchableOpacity>

@@ -17,10 +17,6 @@ export function TripCard({ trip }: TripCardProps) {
     day: "numeric",
     year: "numeric",
   });
-  const time = departure.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
   const price = trip.price ?? "-";
   const status = trip.status.replace(/[_-]+/g, " ").toUpperCase();
 
@@ -74,14 +70,6 @@ export function TripCard({ trip }: TripCardProps) {
                 color={theme.colors.muted}
               />
               <Text style={styles.scheduleText}>{date}</Text>
-            </View>
-            <View style={styles.scheduleItem}>
-              <MaterialCommunityIcons
-                name="clock-outline"
-                size={14}
-                color={theme.colors.muted}
-              />
-              <Text style={styles.scheduleText}>{time}</Text>
             </View>
           </View>
         </View>
@@ -158,17 +146,17 @@ const styles = StyleSheet.create((theme) => ({
   },
   driverPhoto: {
     borderRadius: 7,
-    height: 54,
+    height: 42,
     resizeMode: "cover",
-    width: 48,
+    width: 42,
   },
   driverPhotoFallback: {
     alignItems: "center",
     backgroundColor: theme.colors.primarySoft,
     borderRadius: 7,
-    height: 54,
+    height: 42,
     justifyContent: "center",
-    width: 48,
+    width: 42,
   },
   driverInitials: {
     color: theme.colors.text,
@@ -179,7 +167,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     gap: theme.spacing.sm,
-    minHeight: 72,
+    minHeight: 56,
   },
   tripHeading: {
     alignItems: "center",

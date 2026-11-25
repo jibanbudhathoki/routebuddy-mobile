@@ -4,10 +4,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import type { MyRequestListItem } from "../../request/types/request";
-import {
-  formatRequestDate,
-  formatRequestTime,
-} from "../../request/utils/requestFormatters";
+import { formatRequestDate } from "../../request/utils/requestFormatters";
 
 interface HomeRequestCardProps {
   request: MyRequestListItem;
@@ -24,8 +21,7 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
     .slice(0, 2)
     .toUpperCase();
   const neededDate = formatRequestDate(request.neededBy);
-  const neededTime = formatRequestTime(request.neededBy);
-  const latestTime = formatRequestTime(request.latestDeliveryBy);
+  const latestDate = formatRequestDate(request.latestDeliveryBy);
 
   return (
     <View style={styles.card}>
@@ -49,7 +45,7 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
             <MaterialCommunityIcons
               name="checkbox-blank-circle"
               size={9}
-              color={theme.colors.request}
+              color={theme.colors.text}
             />
             <Text style={styles.statusText}>
               {request.status.replace(/[_-]+/g, " ")}
@@ -65,67 +61,54 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
         <MaterialCommunityIcons
           name="arrow-right"
           size={16}
-          color={theme.colors.request}
+          color={theme.colors.text}
         />
         <Text style={styles.route} numberOfLines={1}>
           {request.destination}
         </Text>
       </View>
 
-      <View style={styles.scheduleRow}>
-        <View style={styles.scheduleItem}>
+      <View style={styles.detailsRow}>
+        {request.stores?.length ? (
+          <View style={styles.storeItem}>
+            <MaterialCommunityIcons
+              name="storefront-outline"
+              size={15}
+              color={theme.colors.text}
+            />
+            <Text style={styles.storeName} numberOfLines={1}>
+              {request.stores[0]}
+            </Text>
+            {request.stores.length > 1 ? (
+              <Text style={styles.moreStoresText}>
+                +{request.stores.length - 1} more
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+        {request.stores?.length ? <View style={styles.rowSeparator} /> : null}
+        <View style={styles.detailItem}>
           <MaterialCommunityIcons
             name="calendar-blank-outline"
-            size={12}
-            color={theme.colors.request}
+            size={13}
+            color={theme.colors.text}
           />
-          <Text style={styles.scheduleText}>Needed {neededDate}</Text>
+          <Text style={styles.detailText} numberOfLines={1}>
+            Needed {neededDate}
+          </Text>
         </View>
-        <View style={styles.scheduleItem}>
+        <View style={styles.rowSeparator} />
+        <View style={styles.detailItem}>
           <MaterialCommunityIcons
-            name="clock-outline"
-            size={12}
-            color={theme.colors.request}
+            name="truck-outline"
+            size={13}
+            color={theme.colors.text}
           />
-          <Text style={styles.scheduleText}>{neededTime}</Text>
-        </View>
-      </View>
-      <View style={styles.scheduleRow}>
-        <View style={styles.scheduleItem}>
-          <MaterialCommunityIcons
-            name="clock-outline"
-            size={12}
-            color={theme.colors.request}
-          />
-          <Text style={styles.scheduleText}>
-            Deliver by {formatRequestDate(request.latestDeliveryBy)} {latestTime}
+          <Text style={styles.detailText} numberOfLines={1}>
+            By {latestDate}
           </Text>
         </View>
       </View>
-
-      {request.stores?.length ? (
-        <View style={styles.storeRow}>
-          {request.stores.slice(0, 5).map((store, index) => (
-            <View key={`${store}-${index}`} style={styles.storeTile}>
-              <MaterialCommunityIcons
-                name="storefront-outline"
-                size={17}
-                color={theme.colors.request}
-              />
-              <Text style={styles.storeName} numberOfLines={2}>
-                {store}
-              </Text>
-            </View>
-          ))}
-          {request.stores.length > 5 ? (
-            <View style={[styles.storeTile, styles.moreStoresTile]}>
-              <Text style={styles.moreStoresText}>
-                +{request.stores.length - 5}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
 
       <View style={styles.cardFooter}>
         <Text style={styles.totalCost} numberOfLines={1}>
@@ -176,12 +159,12 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     backgroundColor: theme.colors.requestSoft,
     borderRadius: 19,
-    height: 38,
+    height: 40,
     justifyContent: "center",
     width: 38,
   },
   avatarInitials: {
-    color: theme.colors.request,
+    color: theme.colors.text,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -200,7 +183,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: 4,
   },
   statusText: {
-    color: theme.colors.request,
+    color: theme.colors.text,
     fontSize: 11,
     textTransform: "capitalize",
   },
@@ -216,51 +199,46 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 13,
     fontWeight: "700",
   },
-  scheduleRow: {
+  detailsRow: {
     alignItems: "center",
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: theme.spacing.md,
-    marginTop: theme.spacing.xs,
-  },
-  scheduleItem: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 4,
-  },
-  scheduleText: {
-    color: theme.colors.muted,
-    fontSize: 11,
-  },
-  storeRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     gap: theme.spacing.xs,
     marginTop: theme.spacing.sm,
   },
-  storeTile: {
+  detailItem: {
     alignItems: "center",
-    backgroundColor: theme.colors.background,
-    borderRadius: 6,
-    height: 50,
-    justifyContent: "center",
-    paddingHorizontal: theme.spacing.xs,
-    width: 50,
+    flexDirection: "row",
+    flexShrink: 1,
+    gap: 4,
+  },
+  rowSeparator: {
+    backgroundColor: theme.colors.border,
+    height: 16,
+    width: 1,
+  },
+  detailText: {
+    color: theme.colors.muted,
+    flexShrink: 1,
+    fontSize: 10,
+  },
+  storeItem: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexShrink: 1,
+    gap: 4,
+    maxWidth: "34%",
   },
   storeName: {
     color: theme.colors.text,
-    fontSize: 9,
-    fontWeight: "700",
-    marginTop: 2,
-    textAlign: "center",
-  },
-  moreStoresTile: {
-    backgroundColor: theme.colors.requestSoft,
+    flexShrink: 1,
+    fontSize: 10,
+    fontWeight: "600",
   },
   moreStoresText: {
-    color: theme.colors.request,
-    fontSize: 10,
+    color: theme.colors.text,
+    fontSize: 9,
     fontWeight: "700",
+    marginLeft: 2,
   },
   cardFooter: {
     alignItems: "center",
@@ -269,7 +247,7 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: theme.spacing.sm,
   },
   totalCost: {
-    color: theme.colors.request,
+    color: theme.colors.text,
     flex: 1,
     fontSize: 13,
     fontWeight: "800",

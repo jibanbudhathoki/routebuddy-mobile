@@ -113,7 +113,7 @@ export function HomeBrowseControls({
           <MaterialCommunityIcons
             name="tune-variant"
             size={16}
-            color={mode === "requests" ? theme.colors.request : theme.colors.text}
+            color={theme.colors.text}
           />
           <Text
             style={[
@@ -212,6 +212,6 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "600",
   },
   requestFilterButtonText: {
-    color: theme.colors.request,
+    color: theme.colors.text,
   },
 }));

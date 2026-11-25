@@ -146,7 +146,7 @@ function StoreLogo({ name }: { name: string }) {
     <View style={styles.logo}>
       <MaterialCommunityIcons
         name="storefront-outline"
-        size={24}
+        size={18}
         color={theme.colors.onPrimary}
       />
       <Text style={styles.logoText} numberOfLines={1}>
@@ -225,16 +225,16 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     gap: theme.spacing.sm,
-    minHeight: 58,
+    minHeight: 48,
   },
   logo: {
     alignItems: "center",
     backgroundColor: theme.colors.request,
     borderRadius: 6,
-    height: 54,
+    height: 44,
     justifyContent: "center",
     padding: 3,
-    width: 48,
+    width: 40,
   },
   logoText: {
     color: theme.colors.onPrimary,
@@ -304,7 +304,7 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: 5,
     flex: 1,
     gap: 3,
-    height: 38,
+    height: 32,
     justifyContent: "center",
     minWidth: 0,
     paddingHorizontal: 3,

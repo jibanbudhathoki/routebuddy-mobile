@@ -20,19 +20,14 @@ export function HomeTripCard({ trip }: HomeTripCardProps) {
         day: "numeric",
         year: "numeric",
       });
-  const departureTime = Number.isNaN(departure.getTime())
-    ? ""
-    : departure.toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-      });
   const delivery = new Date(trip.deliveryLatestBy);
   const deliveryLabel = Number.isNaN(delivery.getTime())
-    ? "Delivery time unavailable"
-    : `Deliver by ${delivery.toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-      })} latest`;
+    ? "Delivery date unavailable"
+    : delivery.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
   const initials = trip.driver.name
     .split(/\s+/)
     .map((part) => part[0])
@@ -90,63 +85,56 @@ export function HomeTripCard({ trip }: HomeTripCardProps) {
       </View>
 
       <View style={styles.scheduleRow}>
+        {trip.stores.length > 0 ? (
+          <View style={styles.storeItem}>
+            <MaterialCommunityIcons
+              name="storefront-outline"
+              size={15}
+              color={theme.colors.text}
+            />
+            <Text style={styles.storeName} numberOfLines={1}>
+              {trip.stores[0]}
+            </Text>
+            {trip.stores.length > 1 ? (
+              <Text style={styles.moreStoresText}>
+                +{trip.stores.length - 1} more
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+        {trip.stores.length > 0 ? <View style={styles.rowSeparator} /> : null}
         <View style={styles.scheduleItem}>
           <MaterialCommunityIcons
             name="calendar-blank-outline"
             size={12}
             color={theme.colors.muted}
           />
-          <Text style={styles.scheduleText}>{departureDate}</Text>
+          <Text style={styles.scheduleText} numberOfLines={1}>
+            {departureDate}
+          </Text>
         </View>
-        {departureTime ? (
-          <View style={styles.scheduleItem}>
-            <MaterialCommunityIcons
-              name="clock-outline"
-              size={12}
-              color={theme.colors.muted}
-            />
-            <Text style={styles.scheduleText}>{departureTime}</Text>
-          </View>
-        ) : null}
+        <View style={styles.rowSeparator} />
         <View style={styles.scheduleItem}>
           <MaterialCommunityIcons
-            name="clock-outline"
+            name="truck-outline"
             size={12}
             color={theme.colors.muted}
           />
-          <Text style={styles.scheduleText}>{deliveryLabel}</Text>
+          <Text style={styles.scheduleText} numberOfLines={1}>
+            {deliveryLabel === "Delivery date unavailable"
+              ? deliveryLabel
+              : `Deliver by ${deliveryLabel}`}
+          </Text>
         </View>
       </View>
 
-      {trip.stores.length > 0 ? (
-        <View style={styles.storeRow}>
-          {trip.stores.slice(0, 5).map((store, index) => (
-            <View key={`${store}-${index}`} style={styles.storeTile}>
-              <MaterialCommunityIcons
-                name="storefront-outline"
-                size={14}
-                color={theme.colors.text}
-              />
-              <Text style={styles.storeName} numberOfLines={2}>
-                {store}
-              </Text>
-            </View>
-          ))}
-          {trip.stores.length > 5 ? (
-            <View style={[styles.storeTile, styles.moreStoresTile]}>
-              <Text style={styles.moreStoresText}>
-                +{trip.stores.length - 5}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
       <View style={styles.cardFooter}>
+        <Text style={styles.price} numberOfLines={1}>
+          {trip.price ?? "-"}
+        </Text>
         <View style={styles.feeRow}>
           <Text style={styles.feeAmount}>15%</Text>
           <Text style={styles.feeLabel}>Service Fee</Text>
-          <Text style={styles.price}>{trip.price ?? "-"}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -267,78 +255,72 @@ const styles = StyleSheet.create((theme) => ({
   scheduleRow: {
     alignItems: "center",
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: theme.spacing.sm,
+    gap: theme.spacing.xs,
     marginTop: theme.spacing.xs,
   },
   scheduleItem: {
     alignItems: "center",
     flexDirection: "row",
     gap: 4,
+    flexShrink: 1,
   },
   scheduleText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    flexShrink: 1,
+    fontSize: 10,
   },
-  storeRow: {
-    flexDirection: "row",
-    gap: theme.spacing.xs,
-    marginTop: theme.spacing.sm,
+  rowSeparator: {
+    backgroundColor: theme.colors.border,
+    height: 16,
+    width: 1,
   },
-  storeTile: {
+  storeItem: {
     alignItems: "center",
-    backgroundColor: theme.colors.background,
-    borderColor: theme.colors.border,
-    borderRadius: 5,
-    borderWidth: 1,
-    flex: 1,
-    gap: 2,
-    height: 38,
-    justifyContent: "center",
-    minWidth: 0,
-    paddingHorizontal: 2,
+    flexDirection: "row",
+    flexShrink: 1,
+    gap: 4,
+    maxWidth: "34%",
   },
   storeName: {
     color: theme.colors.text,
-    fontSize: 9,
+    flexShrink: 1,
+    fontSize: 10,
     fontWeight: "600",
-    textAlign: "center",
-  },
-  moreStoresTile: {
-    flex: 0,
-    width: 34,
   },
   moreStoresText: {
     color: theme.colors.text,
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "700",
+    marginLeft: 2,
   },
   cardFooter: {
     alignItems: "center",
     flexDirection: "row",
     gap: theme.spacing.xs,
+    justifyContent: "space-between",
     marginTop: theme.spacing.sm,
   },
   feeRow: {
     alignItems: "center",
     flex: 1,
     flexDirection: "row",
-    gap: theme.spacing.xs,
+    justifyContent: "center",
+    gap: 3,
   },
   feeAmount: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: 9,
     fontWeight: "800",
   },
   feeLabel: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: 8,
   },
   price: {
     color: theme.colors.text,
-    fontSize: 10,
-    fontWeight: "600",
-    marginLeft: theme.spacing.xs,
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "700",
   },
   detailsButton: {
     alignItems: "center",
