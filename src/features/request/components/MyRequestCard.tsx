@@ -24,7 +24,10 @@ export function MyRequestCard({
   const neededDate = formatDate(request.neededBy);
   const neededTime = formatTime(request.neededBy);
   const totalCost = request.totalCost ?? "-";
-  const status = request.status.replace(/[_-]+/g, " ").toUpperCase();
+  const isPaymentPending = request.status.toLowerCase() === "pending";
+  const status = isPaymentPending
+    ? "PAYMENT PENDING"
+    : request.status.replace(/[_-]+/g, " ").toUpperCase();
 
   return (
     <View style={styles.card}>
@@ -113,10 +116,10 @@ export function MyRequestCard({
           </Text>
         </View>
         <View style={styles.actions}>
-          {request.status.toLowerCase() === "pending" ? (
+          {isPaymentPending ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Continue to payment"
+              accessibilityLabel="Complete payment"
               onPress={() => onPayPending(request)}
               style={styles.payButton}
             >
@@ -126,7 +129,7 @@ export function MyRequestCard({
                 color={theme.colors.onPrimary}
               />
               <Text style={styles.payButtonText} numberOfLines={1}>
-                Continue to Payment
+                Complete Payment
               </Text>
             </Pressable>
           ) : null}

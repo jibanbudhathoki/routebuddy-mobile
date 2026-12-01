@@ -5,6 +5,7 @@ import { useStripe } from "@stripe/stripe-react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 
+import { ApiError } from "../../../shared/api/apiClient";
 import { useRequestCreation } from "../../request/context/RequestCreationContext";
 import { requestService } from "../../request/services/request.service";
 import { untrackPendingTripOrder } from "../../request/services/pendingTripOrderStorage";
@@ -34,9 +35,17 @@ export function useCheckoutPaymentFlow({
 }: UseCheckoutPaymentFlowParams) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { setCheckoutPayment, setTripOrderConversation } =
-    useRequestCreation();
-  const { initiateCheckout, isInitializing, error: paymentError } = usePayment();
+  const {
+    resetRequestData,
+    setCheckoutPayment,
+    setTripOrderConversation,
+  } = useRequestCreation();
+  const {
+    initiateCheckout,
+    syncCheckout,
+    isInitializing,
+    error: paymentError,
+  } = usePayment();
   const { confirmPayment } = useStripe();
   const { showToast } = useToast();
   const [savedMethods, setSavedMethods] = useState<PaymentMethodItem[]>([]);
@@ -74,30 +83,81 @@ export function useCheckoutPaymentFlow({
   const isAllValid = isUsingSavedCard || (isFormValid && isNameValid);
   const hasFailed = (hasSubmitted && !isAllValid) || Boolean(paymentError);
 
+  const finishPayment = async () => {
+    setIsConfirmingPayment(true);
+    await queryClient.invalidateQueries({ queryKey: ["requests"] });
+    setCheckoutPayment(null);
+    if (isTripOrder) {
+      try {
+        await untrackPendingTripOrder(postId);
+      } catch (storageError) {
+        showToast(
+          storageError instanceof Error
+            ? `Payment succeeded, but local order cleanup could not be updated: ${storageError.message}`
+            : "Payment succeeded, but local order cleanup could not be updated.",
+          { title: "Payment successful", variant: "error" },
+        );
+      }
+    }
+
+    router.push({
+      pathname: "/(modals)/request/payment-success",
+      params: {
+        ...(isTripOrder
+          ? { orderUid: postId }
+          : { resultType: "request-published", requestUid: postId }),
+        clearRequestDraft:
+          clearRequestDraft === "true" ? "true" : undefined,
+      },
+    });
+  };
+
+  const synchronizeRequestPayment = async () => {
+    let result = await syncCheckout(postId);
+    if (
+      result.data.paymentRequired &&
+      result.data.paymentStatus.toLowerCase() === "processing"
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      result = await syncCheckout(postId);
+    }
+
+    if (result.data.paymentRequired) {
+      throw new Error(
+        result.data.paymentStatus.toLowerCase() === "processing"
+          ? "Payment is still processing. Please wait and try again shortly."
+          : "Payment was not completed. Please try another card.",
+      );
+    }
+  };
+
   const handlePay = async () => {
     setHasSubmitted(true);
-    if (!isAllValid) return;
-
     try {
       if (!postId) throw new Error("No post ID provided for checkout");
+      setCheckoutPayment(null);
+      const checkout = await initiateCheckout({
+        requestSlug: postId,
+        ...(isUsingSavedCard && selectedMethodId
+          ? { paymentMethodId: selectedMethodId }
+          : {}),
+      });
+
+      if (
+        checkout.data.paymentRequired === false ||
+        checkout.data.clientSecret === null
+      ) {
+        await finishPayment();
+        return;
+      }
+      if (!checkout.data.clientSecret) {
+        throw new Error("Unable to retrieve payment client secret.");
+      }
+      if (!isAllValid) return;
       if (!process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim()) {
         throw new Error(
           "Set EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY to the publishable key for the same Stripe account and mode used by the API.",
         );
-      }
-
-      setCheckoutPayment(null);
-      const clientSecret = (
-        await initiateCheckout({
-          requestSlug: postId,
-          ...(isUsingSavedCard && selectedMethodId
-            ? { paymentMethodId: selectedMethodId }
-            : {}),
-        })
-      ).data.clientSecret;
-
-      if (!clientSecret) {
-        throw new Error("Unable to retrieve payment client secret.");
       }
 
       const paymentData: PaymentIntent.ConfirmParams = selectedMethodId
@@ -115,54 +175,64 @@ export function useCheckoutPaymentFlow({
           };
       setIsConfirmingPayment(true);
       const { paymentIntent, error: stripeError } = await confirmPayment(
-        clientSecret,
+        checkout.data.clientSecret,
         paymentData,
-      ).finally(() => {
-        setIsConfirmingPayment(false);
-      });
+      );
 
       if (stripeError) {
         throw new Error(stripeError.message || "Payment failed");
       }
-      if (
-        paymentIntent.status !== "RequiresCapture" &&
-        paymentIntent.status !== "Succeeded"
-      ) {
+      if (!paymentIntent) {
+        throw new Error("Stripe did not return a payment result.");
+      }
+      if (paymentIntent.status === "Processing" && isTripOrder) {
         throw new Error(
-          paymentIntent.status === "Processing"
-            ? "Your payment is still processing. Check your request status before retrying."
-            : "Your payment was not authorized. Please try again.",
+          "Your payment is still processing. Check your order status before retrying.",
         );
       }
-
-      await queryClient.invalidateQueries({ queryKey: ["requests"] });
-      setCheckoutPayment(null);
-      if (isTripOrder) {
-        try {
-          await untrackPendingTripOrder(postId);
-        } catch (storageError) {
-          showToast(
-            storageError instanceof Error
-              ? `Payment succeeded, but local order cleanup could not be updated: ${storageError.message}`
-              : "Payment succeeded, but local order cleanup could not be updated.",
-            { title: "Payment successful", variant: "error" },
-          );
-        }
+      if (
+        paymentIntent.status !== "RequiresCapture" &&
+        paymentIntent.status !== "Succeeded" &&
+        paymentIntent.status !== "Processing"
+      ) {
+        throw new Error("Your payment was not authorized. Please try again.");
       }
-      router.push({
-        pathname: "/(modals)/request/payment-success",
-        params: {
-          ...(isTripOrder
-            ? { orderUid: postId }
-            : { resultType: "request-published", requestUid: postId }),
-          clearRequestDraft:
-            clearRequestDraft === "true" ? "true" : undefined,
-        },
-      });
+
+      if (!isTripOrder) {
+        await synchronizeRequestPayment();
+      }
+      await finishPayment();
     } catch (error) {
+      if (
+        !isTripOrder &&
+        error instanceof ApiError &&
+        error.status === 400 &&
+        error.message.toLowerCase().includes(
+          "only pending requests can be checked out",
+        )
+      ) {
+        await queryClient.invalidateQueries({ queryKey: ["requests"] });
+        setCheckoutPayment(null);
+        showToast("This request no longer needs payment. Its status was refreshed.", {
+          variant: "success",
+        });
+        if (clearRequestDraft === "true") {
+          resetRequestData();
+          router.replace({
+            pathname: "/request-details",
+            params: { uid: postId },
+          });
+        } else {
+          router.back();
+        }
+        return;
+      }
       showToast(
         error instanceof Error ? error.message : "Unable to complete payment.",
+        { title: "Payment not completed", variant: "error" },
       );
+    } finally {
+      setIsConfirmingPayment(false);
     }
   };
 

@@ -35,8 +35,21 @@ export interface CheckoutResponse {
   success?: boolean;
   message?: string;
   data: {
-    clientSecret: string;
-    captureBefore: string | null;
+    clientSecret: string | null;
+    captureBefore?: string | null;
+    paymentRequired?: boolean;
+    paymentStatus?: string;
+  };
+}
+
+export interface CheckoutSyncResponse {
+  success?: boolean;
+  message?: string;
+  data: {
+    requestStatus: string;
+    paymentStatus: string;
+    paymentRequired: boolean;
+    captureBefore?: string | null;
   };
 }
 

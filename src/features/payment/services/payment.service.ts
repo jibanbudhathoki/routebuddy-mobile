@@ -6,6 +6,7 @@ import type {
   PaymentHistoryItem,
   CheckoutRequest,
   CheckoutResponse,
+  CheckoutSyncResponse,
   ConfirmDeliveryResponse,
   PaymentDetail,
 } from "../types/payment.types";
@@ -14,6 +15,10 @@ import {
   checkoutRequestSchema,
   checkoutResponseSchema,
 } from "../validations/checkout";
+import {
+  checkoutSyncRequestSchema,
+  checkoutSyncResponseSchema,
+} from "../validations/checkoutSync";
 import {
   confirmDeliveryRequestSchema,
   confirmDeliveryResponseSchema,
@@ -110,6 +115,49 @@ export const paymentService = {
       throw new Error(
         parsedResponse.error.issues[0]?.message ??
           "The checkout response was invalid.",
+      );
+    }
+
+    return parsedResponse.data;
+  },
+
+  syncCheckout: async (
+    requestSlug: string,
+  ): Promise<CheckoutSyncResponse> => {
+    const parsedRequest = checkoutSyncRequestSchema.safeParse({ requestSlug });
+    if (!parsedRequest.success) {
+      throw new Error(
+        parsedRequest.error.issues[0]?.message ??
+          "The checkout sync request was invalid.",
+      );
+    }
+
+    const response = await apiRequest<unknown>(
+      apiEndpoints.payments.checkoutSync,
+      {
+        method: "POST",
+        body: parsedRequest.data,
+      },
+    );
+
+    if (
+      typeof response === "object" &&
+      response !== null &&
+      "success" in response &&
+      response.success === false
+    ) {
+      throw new Error(
+        "message" in response && typeof response.message === "string"
+          ? response.message
+          : "Unable to synchronize checkout.",
+      );
+    }
+
+    const parsedResponse = checkoutSyncResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The checkout sync response was invalid.",
       );
     }
 

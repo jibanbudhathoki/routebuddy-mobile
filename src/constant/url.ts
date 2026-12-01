@@ -55,6 +55,7 @@ export const apiEndpoints = {
     intent: "/v1/payments/intent",
     history: "/v1/payments/history",
     checkout: "/v1/payments/checkout",
+    checkoutSync: "/v1/payments/checkout/sync",
     confirmDelivery: "/v1/payments/confirm-delivery",
     withdraw: "/v1/payments/withdraw",
     walletSummary: "/v1/payments/wallet/summary",

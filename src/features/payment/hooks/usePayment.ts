@@ -24,6 +24,7 @@ export function usePayment() {
 
   return {
     initiateCheckout,
+    syncCheckout: paymentService.syncCheckout,
     isInitializing,
     error,
   };

@@ -9,7 +9,9 @@ export const checkoutResponseSchema = z.object({
   success: z.literal(true),
   message: z.string().min(1),
   data: z.object({
-    clientSecret: z.string().min(1),
-    captureBefore: z.string().datetime({ offset: true }).nullable(),
+    clientSecret: z.string().min(1).nullable(),
+    captureBefore: z.string().datetime({ offset: true }).nullable().optional(),
+    paymentRequired: z.boolean().optional(),
+    paymentStatus: z.string().min(1).optional(),
   }),
 });
