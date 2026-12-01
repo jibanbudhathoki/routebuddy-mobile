@@ -3,6 +3,7 @@ import { z } from "zod";
 const myRequestSchema = z
   .object({
     uid: z.string().min(1),
+    isMine: z.boolean().optional(),
     neededBy: z.string().min(1),
     latestDeliveryBy: z.string().min(1),
     status: z.string().min(1),
@@ -36,6 +37,7 @@ const myRequestSchema = z
       "Location unavailable";
     return {
       uid: request.uid,
+      isMine: request.isMine ?? false,
       neededBy: request.neededBy,
       latestDeliveryBy: request.latestDeliveryBy,
       status: request.status,

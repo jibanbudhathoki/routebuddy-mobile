@@ -21,7 +21,7 @@ import {
 import { ToastProvider } from "../shared/components/ToastProvider";
 import { configureApiAuth } from "../shared/api/apiClient";
 import { resumePendingLogoutRetry } from "../features/auth/services/logoutRetry";
-import { DeviceTokenRefreshListener } from "./DeviceTokenRefreshListener";
+import { DeviceTokenRefreshListener } from "../features/auth/components/DeviceTokenRefreshListener";
 
 import { StripeProvider } from "@stripe/stripe-react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

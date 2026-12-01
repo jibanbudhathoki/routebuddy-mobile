@@ -152,6 +152,7 @@ export interface TripOrder {
 
 export interface MyRequestListItem {
   uid: string;
+  isMine: boolean;
   neededBy: string;
   latestDeliveryBy: string;
   status: string;

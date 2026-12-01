@@ -45,6 +45,7 @@ export interface ListMyTripsResponse {
 export interface ListAllTripsItem extends ListMyTripsResponse {
   deliveryLatestBy: string;
   stores: string[];
+  isMine: boolean;
 }
 
 export interface TripDetailsResponse {

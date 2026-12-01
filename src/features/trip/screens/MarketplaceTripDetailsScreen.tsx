@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect } from "react";
 import { Pressable, ScrollView, Share, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -15,17 +16,35 @@ import { useCreateConversation } from "../../messages/hooks/useMessages";
 import { useTripDetails } from "../hooks/useTripDetails";
 import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { useCurrentUserUid } from "../../auth/hooks/useCurrentUserUid";
 
 export function MarketplaceTripDetailsScreen() {
   const router = useRouter();
   const { uid } = useLocalSearchParams<{ uid?: string }>();
   const { theme } = useUnistyles();
   const { showToast } = useToast();
+  const {
+    uid: currentUserUid,
+    isLoading: isLoadingCurrentUser,
+    error: currentUserError,
+  } = useCurrentUserUid();
   const unreadCount = useUnreadNotificationCount();
   const createConversation = useCreateConversation();
   const tripUid = typeof uid === "string" ? uid : "";
   const { data: trip, error, isLoading, refetch } = useTripDetails(tripUid);
   const storeImageMap = useStoreImageMap();
+  const hasVerifiedCurrentUser = Boolean(
+    currentUserUid && !isLoadingCurrentUser && !currentUserError,
+  );
+  const isOwner = Boolean(
+    trip?.driver.uid && currentUserUid && trip.driver.uid === currentUserUid,
+  );
+
+  useEffect(() => {
+    if (currentUserError) {
+      showToast("Unable to verify ownership. Trip actions are disabled.");
+    }
+  }, [currentUserError, showToast]);
 
   return (
     <AppScreen>
@@ -71,8 +90,15 @@ export function MarketplaceTripDetailsScreen() {
             </>
           )}
         </ScrollView>
-        {trip && !isLoading && !error ? (
+        {trip && !isLoading && !error && hasVerifiedCurrentUser ? (
           <MarketplaceTripDetailsActions
+            isOwner={isOwner}
+            onManageTrip={() =>
+              router.push({
+                pathname: "/trip-details",
+                params: { uid: trip.uid },
+              })
+            }
             onBuildShoppingList={() =>
               router.push({
                 pathname: "/(modals)/request/build-trip-order",
@@ -88,6 +114,10 @@ export function MarketplaceTripDetailsScreen() {
   );
 
   async function handleMessageDriver() {
+    if (!hasVerifiedCurrentUser || isOwner) {
+      showToast("Unable to start a conversation for this trip.");
+      return;
+    }
     if (createConversation.isPending) {
       return;
     }

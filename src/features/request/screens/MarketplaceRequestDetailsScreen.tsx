@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -29,12 +29,18 @@ import { useRequestDetails } from "../hooks/useRequestDetails";
 import { styles } from "./marketplaceRequestDetailsScreen.styles";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { useMarketplaceRequestDetailsActions } from "../hooks/useMarketplaceRequestDetailsActions";
+import { useCurrentUserUid } from "../../auth/hooks/useCurrentUserUid";
 
 export function MarketplaceRequestDetailsScreen() {
   const router = useRouter();
   const { uid } = useLocalSearchParams<{ uid?: string }>();
   const { theme } = useUnistyles();
   const { showToast } = useToast();
+  const {
+    uid: currentUserUid,
+    isLoading: isLoadingCurrentUser,
+    error: currentUserError,
+  } = useCurrentUserUid();
   const queryClient = useQueryClient();
   const [contactOptionsVisible, setContactOptionsVisible] = useState(false);
   const [offerModalVisible, setOfferModalVisible] = useState(false);
@@ -43,12 +49,26 @@ export function MarketplaceRequestDetailsScreen() {
   const submitOffer = useSubmitRequestOffer(requestUid);
   const { data: request, error, isLoading, refetch } = useRequestDetails(requestUid);
   const storeImageMap = useStoreImageMap();
+  const hasVerifiedCurrentUser = Boolean(
+    currentUserUid && !isLoadingCurrentUser && !currentUserError,
+  );
+  const isOwner = Boolean(
+    request?.requester.uid &&
+      currentUserUid &&
+      request.requester.uid === currentUserUid,
+  );
   const { handleMessageRequester, shareRequest } =
     useMarketplaceRequestDetailsActions(request, createConversation, showToast);
   const firstStoreName = request?.stores?.[0]?.name;
   const title = firstStoreName
     ? `${firstStoreName} Items`
     : "Request Items";
+
+  useEffect(() => {
+    if (currentUserError) {
+      showToast("Unable to verify ownership. Request actions are disabled.");
+    }
+  }, [currentUserError, showToast]);
 
   return (
     <AppScreen>
@@ -141,27 +161,36 @@ export function MarketplaceRequestDetailsScreen() {
           )}
         </ScrollView>
 
-        {request && !isLoading && !error ? (
+        {request && !isLoading && !error && hasVerifiedCurrentUser ? (
           <View style={styles.footer}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setContactOptionsVisible(true)}
+              onPress={() => {
+                if (isOwner) {
+                  router.push({
+                    pathname: "/request-details",
+                    params: { uid: request.uid },
+                  });
+                } else {
+                  setContactOptionsVisible(true);
+                }
+              }}
               style={styles.messageButton}
             >
               <MaterialCommunityIcons
-                name="message-processing-outline"
+                name={isOwner ? "clipboard-text-outline" : "message-processing-outline"}
                 size={19}
                 color={theme.colors.onPrimary}
               />
               <Text style={styles.messageButtonText}>
-                Message Requester
+                {isOwner ? "Manage request" : "Message Requester"}
               </Text>
             </Pressable>
           </View>
         ) : null}
       </View>
       <RequestContactOptionsModal
-        visible={contactOptionsVisible}
+        visible={contactOptionsVisible && !isOwner}
         onClose={() => setContactOptionsVisible(false)}
         onMessage={() => {
           setContactOptionsVisible(false);
@@ -173,7 +202,7 @@ export function MarketplaceRequestDetailsScreen() {
         }}
       />
       <SendRequestOfferModal
-        visible={offerModalVisible}
+        visible={offerModalVisible && !isOwner}
         latestDeliveryBy={request?.latestDeliveryBy ?? ""}
         isSubmitting={submitOffer.isPending}
         onClose={() => setOfferModalVisible(false)}
@@ -182,6 +211,14 @@ export function MarketplaceRequestDetailsScreen() {
           showToast(message);
         }}
         onSubmit={async (payload) => {
+          if (!hasVerifiedCurrentUser) {
+            showToast("Unable to verify ownership. The offer was not sent.");
+            return;
+          }
+          if (isOwner) {
+            showToast("You cannot make an offer on your own request.");
+            return;
+          }
           if (!request?.requester.uid) {
             showToast("Requester details are unavailable, so the offer cannot be sent.");
             return;

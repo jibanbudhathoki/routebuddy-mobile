@@ -30,7 +30,9 @@ const myTripSchema = z.object({
   }),
 });
 
-export const tripListItemSchema = myTripSchema;
+export const tripListItemSchema = myTripSchema.extend({
+  isMine: z.boolean().optional().default(false),
+});
 
 export const myTripsResponseSchema = z.object({
   success: z.boolean().optional(),

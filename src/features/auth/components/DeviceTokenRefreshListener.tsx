@@ -9,10 +9,10 @@ import {
 import {
   registerDeviceToken,
   withDeviceTokenSessionLock,
-} from "../features/auth/services/deviceToken";
-import { getAuthSession } from "../features/auth/services/authStorage";
-import { useToast } from "../shared/components/ToastProvider";
-import { deviceTokenStorage } from "../shared/storage/deviceTokenStorage";
+} from "../services/deviceToken";
+import { getAuthSession } from "../services/authStorage";
+import { useToast } from "../../../shared/components/ToastProvider";
+import { deviceTokenStorage } from "../../../shared/storage/deviceTokenStorage";
 
 export function DeviceTokenRefreshListener() {
   const { showToast } = useToast();

@@ -36,6 +36,7 @@ const assignedRequestSchema = z
       "Location unavailable";
     return {
       uid: request.uid,
+      isMine: false,
       neededBy: request.neededBy,
       latestDeliveryBy: request.latestDeliveryBy,
       status: request.status,

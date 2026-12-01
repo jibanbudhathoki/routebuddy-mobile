@@ -5,52 +5,73 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 interface MarketplaceTripDetailsActionsProps {
   onBuildShoppingList: () => void;
   onMessageDriver: () => void;
+  onManageTrip: () => void;
+  isOwner: boolean;
   isMessagingDriver?: boolean;
 }
 
 export function MarketplaceTripDetailsActions({
   onBuildShoppingList,
   onMessageDriver,
+  onManageTrip,
+  isOwner,
   isMessagingDriver = false,
 }: MarketplaceTripDetailsActionsProps) {
   const { theme } = useUnistyles();
 
   return (
     <View style={styles.footer}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onBuildShoppingList}
-        style={styles.primaryButton}
-      >
-        <MaterialCommunityIcons
-          name="cart-outline"
-          size={18}
-          color={theme.colors.onPrimary}
-        />
-        <Text style={styles.primaryButtonText}>Build Shopping List</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onMessageDriver}
-        disabled={isMessagingDriver}
-        style={[
-          styles.secondaryButton,
-          isMessagingDriver && styles.disabledButton,
-        ]}
-      >
-        {isMessagingDriver ? (
-          <ActivityIndicator size="small" color={theme.colors.text} />
-        ) : (
+      {isOwner ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onManageTrip}
+          style={styles.primaryButton}
+        >
           <MaterialCommunityIcons
-            name="message-outline"
-            size={17}
-            color={theme.colors.text}
+            name="pencil-outline"
+            size={18}
+            color={theme.colors.onPrimary}
           />
-        )}
-        <Text style={styles.secondaryButtonText}>
-          {isMessagingDriver ? "Opening Conversation..." : "Message Driver"}
-        </Text>
-      </Pressable>
+          <Text style={styles.primaryButtonText}>Manage Trip</Text>
+        </Pressable>
+      ) : (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onBuildShoppingList}
+            style={styles.primaryButton}
+          >
+            <MaterialCommunityIcons
+              name="cart-outline"
+              size={18}
+              color={theme.colors.onPrimary}
+            />
+            <Text style={styles.primaryButtonText}>Build Shopping List</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onMessageDriver}
+            disabled={isMessagingDriver}
+            style={[
+              styles.secondaryButton,
+              isMessagingDriver && styles.disabledButton,
+            ]}
+          >
+            {isMessagingDriver ? (
+              <ActivityIndicator size="small" color={theme.colors.text} />
+            ) : (
+              <MaterialCommunityIcons
+                name="message-outline"
+                size={17}
+                color={theme.colors.text}
+              />
+            )}
+            <Text style={styles.secondaryButtonText}>
+              {isMessagingDriver ? "Opening Conversation..." : "Message Driver"}
+            </Text>
+          </Pressable>
+        </>
+      )}
     </View>
   );
 }

@@ -44,6 +44,14 @@ export function HomeScreen() {
     isLoading: areRequestsLoading,
     refetch: refetchRequests,
   } = useListAllRequests(mode === "requests");
+  const visibleTrips = useMemo(
+    () => (trips ?? []).filter((trip) => !trip.isMine),
+    [trips],
+  );
+  const visibleRequests = useMemo(
+    () => (requests ?? []).filter((request) => !request.isMine),
+    [requests],
+  );
 
   const communityOptions = useMemo(
     () => [
@@ -63,34 +71,34 @@ export function HomeScreen() {
     () =>
       createTextFilterOptions(
         mode === "trips"
-          ? (trips ?? []).flatMap((trip) => [
+          ? visibleTrips.flatMap((trip) => [
               trip.origin,
               trip.destination,
             ])
-          : (requests ?? []).flatMap((request) => [
+          : visibleRequests.flatMap((request) => [
               request.origin,
               request.destination,
               request.deliveryCity,
             ]),
         "All locations",
       ),
-    [mode, requests, trips],
+    [mode, visibleRequests, visibleTrips],
   );
   const storeOptions = useMemo(
     () =>
       createTextFilterOptions(
         mode === "trips"
-          ? (trips ?? []).flatMap((trip) => trip.stores)
-          : (requests ?? []).flatMap((request) => request.stores),
+          ? visibleTrips.flatMap((trip) => trip.stores)
+          : visibleRequests.flatMap((request) => request.stores),
         "All stores",
       ),
-    [mode, requests, trips],
+    [mode, visibleRequests, visibleTrips],
   );
 
   const filteredTrips = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return (trips ?? []).filter((trip) => {
+    return visibleTrips.filter((trip) => {
       const selectedLocation = normalizeFilterValue(locationFilter);
       const selectedStore = normalizeFilterValue(storeFilter);
       const matchesLocation =
@@ -122,12 +130,12 @@ export function HomeScreen() {
         (!query || searchableText.includes(query))
       );
     });
-  }, [dateFilter, locationFilter, search, storeFilter, trips]);
+  }, [dateFilter, locationFilter, search, storeFilter, visibleTrips]);
 
   const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return (requests ?? []).filter((request) => {
+    return visibleRequests.filter((request) => {
       const selectedLocation = normalizeFilterValue(locationFilter);
       const selectedStore = normalizeFilterValue(storeFilter);
       const matchesLocation =
@@ -162,7 +170,7 @@ export function HomeScreen() {
         (!query || searchableText.includes(query))
       );
     });
-  }, [dateFilter, locationFilter, requests, search, storeFilter]);
+  }, [dateFilter, locationFilter, search, storeFilter, visibleRequests]);
 
   const clearFilters = () => {
     setSearch("");
@@ -221,8 +229,8 @@ export function HomeScreen() {
       />
       <HomeResultsList
         mode={mode}
-        trips={trips ?? []}
-        requests={requests ?? []}
+        trips={visibleTrips}
+        requests={visibleRequests}
         filteredTrips={filteredTrips}
         filteredRequests={filteredRequests}
         isTripsLoading={isLoading}
