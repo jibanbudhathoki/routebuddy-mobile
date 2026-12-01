@@ -1,33 +1,53 @@
 import "../theme/unistyles";
-import { Stack, usePathname, useRouter } from "expo-router";
+import { router, Stack, usePathname } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
-import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  View,
-} from "react-native";
+import { useEffect } from "react";
+import { KeyboardAvoidingView, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { getApp } from "@react-native-firebase/app";
-import { getMessaging, onTokenRefresh } from "@react-native-firebase/messaging";
 
 import { TripCreationProvider } from "../features/trip/context/TripCreationContext";
 import { RequestCreationProvider } from "../features/request/context/RequestCreationContext";
 import { PendingTripOrderCleanup } from "../features/request/components/PendingTripOrderCleanup";
-import { getAuthSession } from "../features/auth/services/authStorage";
 import {
-  registerDeviceToken,
-  withDeviceTokenSessionLock,
-} from "../features/auth/services/deviceToken";
-import { ToastProvider, useToast } from "../shared/components/ToastProvider";
-import { deviceTokenStorage } from "../shared/storage/deviceTokenStorage";
+  clearAuthSession,
+  getAccessToken,
+  getAuthSession,
+  getFirebaseIdToken,
+  saveAuthSession,
+} from "../features/auth/services/authStorage";
+import { ToastProvider } from "../shared/components/ToastProvider";
+import { configureApiAuth } from "../shared/api/apiClient";
+import { resumePendingLogoutRetry } from "../features/auth/services/logoutRetry";
+import { DeviceTokenRefreshListener } from "./DeviceTokenRefreshListener";
 
 import { StripeProvider } from "@stripe/stripe-react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+configureApiAuth({
+  getAccessToken,
+  getSession: async () => {
+    const session = await getAuthSession();
+    if (!session) {
+      return null;
+    }
+
+    return {
+      refreshToken: session.refreshToken,
+      persistTokens: (accessToken, refreshToken) =>
+        saveAuthSession({
+          accessToken,
+          refreshToken: refreshToken ?? undefined,
+          user: session.user,
+        }),
+    };
+  },
+  getFirebaseIdToken,
+  clearAuthSession,
+  onSessionExpired: () => router.replace("/(auth)/login"),
+});
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -40,56 +60,18 @@ Notifications.setNotificationHandler({
 
 const queryClient = new QueryClient();
 
-function DeviceTokenRefreshListener() {
-  const { showToast } = useToast();
-
-  useEffect(() => {
-    if (Platform.OS === "web") {
-      return;
-    }
-
-    const messaging = getMessaging(getApp());
-    const reportRegistrationError = (error: unknown) => {
-      showToast(
-        error instanceof Error
-          ? error.message
-          : "Unable to update notification registration.",
-        { title: "Notification registration failed", variant: "error" },
-      );
-    };
-
-    const unsubscribe = onTokenRefresh(messaging, (token) => {
-      void withDeviceTokenSessionLock(async () => {
-        const session = await getAuthSession();
-        if (session) {
-          await registerDeviceToken(token, session.user.id);
-        }
-      }).catch(reportRegistrationError);
-    });
-
-    void withDeviceTokenSessionLock(async () => {
-      const [session, token] = await Promise.all([
-        getAuthSession(),
-        deviceTokenStorage.get(),
-      ]);
-      if (session && token) {
-        await registerDeviceToken(token, session.user.id);
-      }
-    }).catch(reportRegistrationError);
-
-    return unsubscribe;
-  }, [showToast]);
-
-  return null;
-}
-
 export default function RootLayout() {
   const pathname = usePathname();
   const stripePublishableKey =
-    process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ||
-    "pk_test_TYooMQauvdEDq54NiTphI7jx";
+    process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() ?? "";
   const isKeyboardControllerScreen =
     pathname.startsWith("/chat/") || pathname === "/login";
+
+  useEffect(() => {
+    void resumePendingLogoutRetry().catch((error: unknown) => {
+      console.warn("Could not resume a pending logout retry:", error);
+    });
+  }, []);
 
   return (
     <StripeProvider publishableKey={stripePublishableKey}>
@@ -246,6 +228,13 @@ export default function RootLayout() {
                         <Stack.Screen
                           name="wallet/withdraw-success"
                           options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="payment/add-card"
+                          options={{
+                            presentation: "card",
+                            headerShown: false,
+                          }}
                         />
                       </Stack>
                     </KeyboardAvoidingView>

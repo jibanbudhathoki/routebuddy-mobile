@@ -9,13 +9,15 @@ import {
   Platform,
   ActivityIndicator,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useWallet } from "../hooks/useWallet";
 import { withdrawSchema } from "../validations/withdraw.schema";
 import { getAuthSession } from "../../auth/services/authStorage";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
+import { styles } from "./withdrawScreen.styles";
 
 export function WithdrawScreen() {
   const router = useRouter();
@@ -42,27 +44,33 @@ export function WithdrawScreen() {
     };
   }, []);
 
-  const formattedWithdrawable = balance.withdrawableBalance.toFixed(2);
+  const formattedWithdrawable =
+    formatCurrencyAmount(
+      balance.withdrawableBalance.toFixed(2),
+      balance.currency,
+    ) ?? balance.withdrawableBalance.toFixed(2);
 
   const handleSendTransfer = async () => {
     setErrorMessage(null);
     const cleanEmail = email.trim();
-    const parsedAmount = parseFloat(amountStr) || balance.withdrawableBalance;
+    const parsedAmount = Number(amountStr.trim());
 
     if (parsedAmount <= 0) {
-      setErrorMessage("Withdrawal amount must be greater than $0.00");
+      const minimumAmount =
+        formatCurrencyAmount("0.00", balance.currency) ?? "0.00";
+      setErrorMessage(`Withdrawal amount must be greater than ${minimumAmount}`);
       return;
     }
 
     if (parsedAmount > balance.withdrawableBalance) {
       setErrorMessage(
-        `Amount cannot exceed your available balance of $${formattedWithdrawable}`,
+        `Amount cannot exceed your available balance of ${formattedWithdrawable}`,
       );
       return;
     }
 
     const result = withdrawSchema.safeParse({
-      email: cleanEmail,
+      email: cleanEmail || undefined,
       amount: parsedAmount,
     });
     if (!result.success) {
@@ -77,9 +85,12 @@ export function WithdrawScreen() {
       router.replace({
         pathname: "/wallet/withdraw-success",
         params: {
-          email: res.email,
-          securityAnswer: res.securityAnswer,
+          email: res.destinationEmail,
           amount: res.amount.toString(),
+          currency: balance.currency,
+          withdrawalId: res.withdrawalId,
+          status: res.status,
+          message: res.message,
         },
       });
     } catch {
@@ -133,13 +144,13 @@ export function WithdrawScreen() {
             <View style={styles.availableTextCol}>
               <Text style={styles.availableLabel}>Available to withdraw</Text>
               <Text style={styles.availableAmount}>
-                ${formattedWithdrawable}
+                {formattedWithdrawable}
               </Text>
             </View>
 
             <View style={styles.dollarCircle}>
               <MaterialCommunityIcons
-                name="currency-usd"
+                name="cash"
                 size={34}
                 color={theme.colors.success}
               />
@@ -152,7 +163,9 @@ export function WithdrawScreen() {
             <View style={styles.amountHeaderRow}>
               <Text style={styles.inputLabel}>Withdrawal amount</Text>
               <TouchableOpacity
-                onPress={() => setAmountStr(formattedWithdrawable)}
+                onPress={() =>
+                  setAmountStr(balance.withdrawableBalance.toFixed(2))
+                }
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Text style={styles.maxButtonText}>Use Max</Text>
@@ -160,7 +173,7 @@ export function WithdrawScreen() {
             </View>
 
             <View style={styles.inputWrapper}>
-              <Text style={styles.currencyPrefix}>$</Text>
+              <Text style={styles.currencyPrefix}>{balance.currency}</Text>
               <TextInput
                 style={styles.textInput}
                 placeholder="0.00"
@@ -284,166 +297,3 @@ export function WithdrawScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create((theme) => ({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  keyboardContainer: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
-    paddingBottom: theme.spacing.md,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    justifyContent: "center",
-    alignItems: "flex-start",
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: theme.colors.text,
-  },
-  headerSpacer: {
-    width: 44,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
-    paddingBottom: theme.spacing.xl + 20,
-    gap: theme.spacing.lg,
-  },
-  headlineSection: {
-    gap: 6,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: theme.colors.text,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: theme.colors.muted,
-    lineHeight: 20,
-  },
-  availableBox: {
-    backgroundColor: theme.colors.successSoft,
-    borderRadius: theme.radius.md,
-    padding: theme.spacing.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  availableTextCol: {
-    gap: 4,
-  },
-  availableLabel: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: theme.colors.success,
-  },
-  availableAmount: {
-    fontSize: 32,
-    fontWeight: "800",
-    color: theme.colors.success,
-  },
-  dollarCircle: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  formSection: {
-    gap: 8,
-  },
-  amountHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  maxButtonText: {
-    color: theme.colors.primary,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  currencyPrefix: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: theme.colors.text,
-    marginRight: 6,
-  },
-  helperText: {
-    fontSize: 12,
-    color: theme.colors.muted,
-    marginTop: -2,
-    marginBottom: 4,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: theme.colors.text,
-  },
-  inputWrapper: {
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
-    paddingHorizontal: theme.spacing.md,
-    flexDirection: "row",
-    alignItems: "center",
-    height: 52,
-  },
-  inputError: {
-    borderColor: theme.colors.error,
-  },
-  inputIcon: {
-    marginRight: theme.spacing.sm,
-  },
-  textInput: {
-    flex: 1,
-    fontSize: 15,
-    color: theme.colors.text,
-  },
-  errorText: {
-    fontSize: 12,
-    color: theme.colors.error,
-    fontWeight: "500",
-  },
-  actionSection: {
-    gap: theme.spacing.md,
-    marginTop: theme.spacing.sm,
-  },
-  submitButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.sm,
-    paddingVertical: 16,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitButtonDisabled: {
-    opacity: 0.6,
-  },
-  submitButtonText: {
-    color: theme.colors.onPrimary,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  securityRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  securityText: {
-    flex: 1,
-    fontSize: 12,
-    color: theme.colors.muted,
-    lineHeight: 18,
-  },
-}));

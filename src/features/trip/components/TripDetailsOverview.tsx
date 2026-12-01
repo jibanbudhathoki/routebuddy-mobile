@@ -2,10 +2,15 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { TripDetailsResponse } from "../types/trip";
+import type { SharedTripDetails, TripDetailsResponse } from "../types/trip";
 
-export function TripDetailsOverview({ trip }: { trip: TripDetailsResponse }) {
+export function TripDetailsOverview({
+  trip,
+}: {
+  trip: TripDetailsResponse | SharedTripDetails;
+}) {
   const { theme } = useUnistyles();
+  const createdAt = "createdAt" in trip ? trip.createdAt : undefined;
   const status = trip.status.toLowerCase().replace(/[_-]+/g, " ");
   const progress =
     status === "completed"
@@ -61,7 +66,7 @@ export function TripDetailsOverview({ trip }: { trip: TripDetailsResponse }) {
         <View style={styles.timeline}>
           <TimelineStep
             label="Accepted"
-            time={formatTime(trip.createdAt)}
+            time={createdAt ? formatTime(createdAt) : "--"}
             complete
           />
           <TimelineStep label="Shopping" time="--" complete={progress >= 1} />
@@ -152,7 +157,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.primary,
     borderRadius: 4,
     color: theme.colors.onPrimary,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     overflow: "hidden",
     paddingHorizontal: 6,
@@ -165,7 +170,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   routeText: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   departureInfo: {
@@ -176,7 +181,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   departureText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   metaDivider: {
     backgroundColor: theme.colors.border,
@@ -191,11 +196,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   mutedLabel: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   earningsValue: {
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   card: {
@@ -250,13 +255,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   timelineLabel: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
     marginTop: theme.spacing.xs,
   },
   timelineTime: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     marginBottom: theme.spacing.sm,
     marginTop: 2,
   },

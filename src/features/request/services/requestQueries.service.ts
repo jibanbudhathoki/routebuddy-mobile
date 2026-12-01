@@ -5,9 +5,21 @@ import type {
   ListMyAssignedRequestsResponse,
   ListMyRequestsResponse,
   RequestDetailsResponse,
+  SharedRequestDetails,
 } from "../types/request";
 import { listMyAssignedRequestsResponseSchema } from "../validations/assignedRequests";
 import { myRequestsResponseSchema } from "../validations/myRequests";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
+import { sharedRequestResponseSchema } from "../validations/sharedRequest";
+
+function formatRequestCosts<T extends { totalCost: string | null; currency?: string | null }>(
+  requests: T[],
+): T[] {
+  return requests.map((request) => ({
+    ...request,
+    totalCost: formatCurrencyAmount(request.totalCost, request.currency),
+  }));
+}
 
 export const listMyRequests = async (): Promise<
   ListMyRequestsResponse["data"]
@@ -37,7 +49,7 @@ export const listMyRequests = async (): Promise<
         "The requests response was invalid.",
     );
   }
-  return parsedResponse.data.data;
+  return formatRequestCosts(parsedResponse.data.data);
 };
 
 export const listMyAssignedRequests = async (): Promise<
@@ -75,7 +87,7 @@ export const listMyAssignedRequests = async (): Promise<
     );
   }
 
-  return parsedResponse.data.data;
+  return formatRequestCosts(parsedResponse.data.data);
 };
 
 export const listAllRequests = async (): Promise<
@@ -107,7 +119,7 @@ export const listAllRequests = async (): Promise<
     );
   }
 
-  return parsedResponse.data.data;
+  return formatRequestCosts(parsedResponse.data.data);
 };
 
 export const getRequestDetails = async (
@@ -140,31 +152,24 @@ export const getRequestDetails = async (
 
 export const getSharedRequestDetails = async (
   uid: string,
-): Promise<RequestDetailsResponse> => {
+): Promise<SharedRequestDetails> => {
   if (!uid.trim()) {
     throw new Error("A request ID is required to load shared request details.");
   }
-  const response = await apiRequest<{
-    success: boolean;
-    message: string;
-    data: RequestDetailsResponse;
-  }>(
+  const response = await apiRequest<unknown>(
     apiEndpoints.requests.sharedRequestDetails.replace(
       ":uid",
       encodeURIComponent(uid),
     ),
-    { method: "GET" },
+    { method: "GET", skipAuth: true },
   );
 
-  if (!response.success) {
+  const parsedResponse = sharedRequestResponseSchema.safeParse(response);
+  if (!parsedResponse.success) {
     throw new Error(
-      response.message || "Failed to load shared request details.",
+      parsedResponse.error.issues[0]?.message ??
+        "The shared request response was invalid.",
     );
   }
-  if (!response.data?.uid) {
-    throw new Error(
-      "The shared request response did not include request details.",
-    );
-  }
-  return response.data;
+  return parsedResponse.data;
 };

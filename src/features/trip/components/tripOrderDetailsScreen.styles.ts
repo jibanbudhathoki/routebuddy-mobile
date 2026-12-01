@@ -19,7 +19,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   headerTitle: {
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   content: {
@@ -42,12 +42,12 @@ export const styles = StyleSheet.create((theme) => ({
   },
   eyebrow: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   personName: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   statusBadge: {
@@ -58,7 +58,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   statusText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   section: {
@@ -71,12 +71,12 @@ export const styles = StyleSheet.create((theme) => ({
   },
   sectionTitle: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   sectionCaption: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   card: {
     backgroundColor: theme.colors.surface,
@@ -95,11 +95,11 @@ export const styles = StyleSheet.create((theme) => ({
   },
   detailLabel: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   detailValue: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "600",
   },
   person: {
@@ -122,12 +122,12 @@ export const styles = StyleSheet.create((theme) => ({
   },
   storeName: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.bodySmall,
     fontWeight: "600",
   },
   storeLocation: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   itemRow: {
     alignItems: "center",
@@ -141,27 +141,27 @@ export const styles = StyleSheet.create((theme) => ({
   },
   itemName: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.bodySmall,
     fontWeight: "600",
   },
   itemDescription: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   itemPrice: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   emptyText: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     paddingVertical: theme.spacing.md,
     textAlign: "center",
   },
   notes: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.bodySmall,
     lineHeight: 18,
     paddingVertical: theme.spacing.sm,
   },
@@ -178,17 +178,17 @@ export const styles = StyleSheet.create((theme) => ({
   },
   totalLabel: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   totalValue: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   unassignedDriver: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     paddingVertical: theme.spacing.md,
   },
   state: {
@@ -200,12 +200,12 @@ export const styles = StyleSheet.create((theme) => ({
   },
   stateTitle: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   stateText: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   retryButton: {
@@ -216,7 +216,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   retryText: {
     color: theme.colors.onPrimary,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
 }));

@@ -1,5 +1,4 @@
 import {
-  ActivityIndicator,
   TextInput,
   View,
   Text,
@@ -20,7 +19,9 @@ import {
 } from "../hooks/useMessages";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { NotificationBellButton } from "../../../shared/components/NotificationBellButton";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
+import { formatInboxTime } from "../utils/formatInboxTime";
 
 export function MessageScreen() {
   const { theme } = useUnistyles();
@@ -69,13 +70,7 @@ export function MessageScreen() {
 
   const renderContent = () => {
     if (isLoading) {
-      return (
-        <View
-          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
-        >
-          <ActivityIndicator size="large" color={theme.colors.text} />
-        </View>
-      );
+      return <SkeletonLoader variant="list" rows={5} style={{ flex: 1 }} />;
     }
 
     if (isError) {
@@ -227,16 +222,6 @@ export function MessageScreen() {
       />
     </View>
   );
-}
-
-function formatInboxTime(value?: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const now = new Date();
-  return date.toDateString() === now.toDateString()
-    ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-    : date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
 const styles = StyleSheet.create((theme) => ({

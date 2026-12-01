@@ -69,7 +69,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   overline: {
     color: theme.colors.muted,
-    fontSize: 9,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
     letterSpacing: 0.4,
     marginLeft: theme.spacing.xs,

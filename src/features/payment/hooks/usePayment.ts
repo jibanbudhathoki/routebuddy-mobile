@@ -1,21 +1,16 @@
 import { useState } from "react";
 import { paymentService } from "../services/payment.service";
+import type { CheckoutRequest } from "../types/payment.types";
 
 export function usePayment() {
   const [isInitializing, setIsInitializing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const initiateCheckout = async (
-    requestSlug: string,
-    paymentMethodId?: string,
-  ) => {
+  const initiateCheckout = async (request: CheckoutRequest) => {
     setIsInitializing(true);
     setError(null);
     try {
-      const response = await paymentService.initiateCheckout(
-        requestSlug,
-        paymentMethodId,
-      );
+      const response = await paymentService.initiateCheckout(request);
       return response;
     } catch (err) {
       const message =

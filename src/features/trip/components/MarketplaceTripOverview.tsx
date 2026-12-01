@@ -2,12 +2,15 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
 import type { TripDetailsResponse } from "../types/trip";
 
 export function MarketplaceTripOverview({
   trip,
+  storeImageUrl,
 }: {
   trip: TripDetailsResponse;
+  storeImageUrl?: string | null;
 }) {
   const { theme } = useUnistyles();
   const storeName = trip.stores?.[0]?.name || "Store";
@@ -28,13 +31,12 @@ export function MarketplaceTripOverview({
         <Text style={styles.tripCode}>Trip ID: #{tripCode}</Text>
       </View>
       <View style={styles.storeHeader}>
-        <View style={styles.storeLogo}>
-          <MaterialCommunityIcons
-            name="storefront-outline"
-            size={30}
-            color={theme.colors.onPrimary}
-          />
-        </View>
+        <StoreLogo
+          imageUrl={storeImageUrl}
+          name={storeName}
+          size={52}
+          fallbackBackgroundColor={theme.colors.primary}
+        />
         <View style={styles.storeHeaderInfo}>
           <Text style={styles.storeHeaderTitle}>{storeName} Run</Text>
           <Text style={styles.routeSubtitle}>
@@ -134,27 +136,19 @@ const styles = StyleSheet.create((theme) => ({
   },
   statusText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
     textTransform: "capitalize",
   },
   tripCode: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   storeHeader: {
     alignItems: "center",
     flexDirection: "row",
     gap: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
-  },
-  storeLogo: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: 7,
-    height: 52,
-    justifyContent: "center",
-    width: 52,
   },
   storeHeaderInfo: {
     flex: 1,
@@ -167,7 +161,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   routeSubtitle: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "500",
   },
   inlineMetadata: {
@@ -179,7 +173,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   inlineMetadataText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     marginRight: theme.spacing.xs,
   },
 }));

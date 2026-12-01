@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Share, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { MarketplaceTripDetailsActions } from "../components/MarketplaceTripDetailsActions";
@@ -13,6 +14,7 @@ import { MarketplaceTripRouteCard } from "../components/MarketplaceTripRouteCard
 import { useCreateConversation } from "../../messages/hooks/useMessages";
 import { useTripDetails } from "../hooks/useTripDetails";
 import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 
 export function MarketplaceTripDetailsScreen() {
   const router = useRouter();
@@ -23,6 +25,7 @@ export function MarketplaceTripDetailsScreen() {
   const createConversation = useCreateConversation();
   const tripUid = typeof uid === "string" ? uid : "";
   const { data: trip, error, isLoading, refetch } = useTripDetails(tripUid);
+  const storeImageMap = useStoreImageMap();
 
   return (
     <AppScreen>
@@ -38,7 +41,7 @@ export function MarketplaceTripDetailsScreen() {
           showsVerticalScrollIndicator={false}
         >
           {isLoading ? (
-            <TripDetailsState message="Loading trip details..." />
+            <SkeletonLoader variant="detail" rows={4} />
           ) : error || !trip ? (
             <TripDetailsState
               title="Could not load trip details"
@@ -52,8 +55,18 @@ export function MarketplaceTripDetailsScreen() {
             />
           ) : (
             <>
-              <MarketplaceTripOverview trip={trip} />
-              <MarketplaceTripRouteCard trip={trip} />
+              <MarketplaceTripOverview
+                trip={trip}
+                storeImageUrl={
+                  trip.stores[0]
+                    ? storeImageMap.byUid.get(trip.stores[0].uid)
+                    : null
+                }
+              />
+              <MarketplaceTripRouteCard
+                trip={trip}
+                storeImageMap={storeImageMap}
+              />
               <MarketplaceTripInformation trip={trip} />
             </>
           )}
@@ -166,13 +179,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   stateTitle: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
     textAlign: "center",
   },
   stateText: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   retryButton: {
@@ -184,7 +197,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   retryButtonText: {
     color: theme.colors.onPrimary,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
 }));

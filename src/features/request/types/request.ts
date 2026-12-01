@@ -1,4 +1,9 @@
 import type { AddressLocation } from "../../../shared/address/types/address";
+import type { RequestDeliveryProof } from "./requestDeliveryProof";
+import type { RequestOffer } from "./requestOffer";
+import type { RequestAction as RequestOfferAction } from "./requestOffer";
+
+export type RequestAction = RequestOfferAction;
 
 export interface RequestItem {
   id: string;
@@ -151,6 +156,7 @@ export interface MyRequestListItem {
   latestDeliveryBy: string;
   status: string;
   totalCost: string | null;
+  currency?: string | null;
   deliveryCity: string;
   origin: string;
   destination: string;
@@ -190,21 +196,21 @@ export interface ListMyAssignedRequestsResponse {
 export interface RequestDetailsResponse {
   uid: string;
   kind: string;
-  deliveryAddress: string;
+  deliveryAddress?: string | null;
   neededBy: string;
   latestDeliveryBy: string;
-  notes: string;
+  notes?: string | null;
   itemSubtotal: string | null;
   serviceFee: string | null;
-  driverFee: string | null;
-  platformFee: string | null;
+  driverFee?: string | null;
+  platformFee?: string | null;
   tax: string | null;
   total: string | null;
-  paymentIntentId: string | null;
-  captureBefore: string | null;
-  deliveryProof: RequestDeliveryProof | string | null;
-  issue: string | null;
-  rating: number | null;
+  paymentIntentId?: string | null;
+  captureBefore?: string | null;
+  deliveryProof?: RequestDeliveryProof | string | null;
+  issue?: string | null;
+  rating?: number | null;
   status: string;
   createdAt: string;
   updatedAt: string;
@@ -221,14 +227,14 @@ export interface RequestDetailsResponse {
   requester: {
     uid: string;
     photoUrl?: string | null;
-    name?: string;
-    fName?: string;
+    name?: string | null;
+    fName?: string | null;
   };
   deliveryLocation: AddressLocation;
   driver: {
     uid: string;
     photoUrl?: string | null;
-    name: string;
+    name: string | null;
   } | null;
   trip: {
     uid: string;
@@ -236,64 +242,41 @@ export interface RequestDetailsResponse {
     destination: string;
   } | null;
   offers: RequestOffer[];
+  origin?: string | null;
+  destination?: string | null;
+}
+
+export interface SharedRequestDetails {
+  uid: string;
+  kind: "request";
+  status: string;
+  neededBy: string;
+  latestDeliveryBy: string;
+  createdAt: string;
+  currency: string;
+  itemSubtotal: string;
+  total: string;
+  items: Array<{
+    item: string;
+    description: string | null;
+    estimatePrice: string | null;
+  }>;
+  stores: Array<{
+    uid: string;
+    name: string;
+    location: AddressLocation;
+  }>;
+  deliveryLocation: AddressLocation;
   origin: string;
   destination: string;
+  requester: {
+    name: string | null;
+    photoUrl: string | null;
+  };
+  driver: {
+    name: string | null;
+    photoUrl: string | null;
+  } | null;
 }
 
 export type RequestDeliveryStatus = "shopping" | "delivering" | "delivered";
-
-export interface RequestDeliveryProof {
-  receiptUrl?: string | null;
-  itemPhotoUrls?: string[];
-  note?: string | null;
-}
-
-export interface AddRequestDeliveryProofPayload {
-  itemPhotoUrls: string[];
-  note?: string;
-}
-
-export interface DeliveryProofPhoto {
-  uri: string;
-  fileName: string;
-  mimeType: string;
-  size?: number;
-}
-
-export interface RequestOffer {
-  uid: string;
-  driver: {
-    uid: string;
-    name?: string;
-    fName?: string;
-    photoUrl?: string | null;
-    photoKey?: string | null;
-    rating?: number | null;
-  };
-  message: string;
-  proposedLatestBy: string;
-  status: string;
-  createdAt?: string;
-}
-
-export interface SubmitRequestOfferPayload {
-  proposedLatestBy: string;
-  message?: string;
-}
-
-export interface SubmitRequestOfferResponse {
-  success: boolean;
-  message: string;
-  data: SubmittedRequestOffer;
-}
-
-export type RequestAction = "accept" | "reject";
-
-export interface SubmittedRequestOffer {
-  uid: string;
-  message?: string;
-  proposedLatestBy?: string;
-  status?: string;
-  createdAt?: string;
-  driver?: RequestOffer["driver"];
-}

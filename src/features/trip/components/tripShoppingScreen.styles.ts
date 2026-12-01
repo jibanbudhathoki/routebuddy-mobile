@@ -18,7 +18,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   headerTitle: {
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   content: {
@@ -59,17 +59,17 @@ export const styles = StyleSheet.create((theme) => ({
   },
   requesterLabel: {
     color: theme.colors.muted,
-    fontSize: 8,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   requesterName: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.bodySmall,
     fontWeight: "700",
   },
   itemsCount: {
     color: theme.colors.muted,
-    fontSize: 9,
+    fontSize: theme.typography.compact,
   },
   storeHeader: {
     alignItems: "center",
@@ -81,7 +81,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   storeName: {
     color: theme.colors.text,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
   },
   itemRow: {
@@ -112,7 +112,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   itemName: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
   },
   itemChecked: {
@@ -121,11 +121,11 @@ export const styles = StyleSheet.create((theme) => ({
   },
   itemDescription: {
     color: theme.colors.muted,
-    fontSize: 9,
+    fontSize: theme.typography.compact,
   },
   itemPrice: {
     color: theme.colors.text,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
   },
   footer: {
@@ -159,13 +159,13 @@ export const styles = StyleSheet.create((theme) => ({
   },
   stateTitle: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
     textAlign: "center",
   },
   stateText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   retryButton: {
@@ -173,7 +173,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   retryText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
 }));

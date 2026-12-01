@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import {
+  DEFAULT_PRICING_CURRENCY,
   PRICING_RATES,
   type PricingEstimate,
 } from "../../../shared/utils/pricing";
@@ -10,11 +11,13 @@ import {
 interface OrderSummaryEstimateCardProps {
   estimate: PricingEstimate;
   itemCount: number;
+  currency?: string;
 }
 
 export function OrderSummaryEstimateCard({
   estimate,
   itemCount,
+  currency = DEFAULT_PRICING_CURRENCY,
 }: OrderSummaryEstimateCardProps) {
   const { theme } = useUnistyles();
 
@@ -24,31 +27,34 @@ export function OrderSummaryEstimateCard({
       <SummaryRow
         label={`Items Subtotal (${itemCount} items)`}
         value={estimate.subtotal}
+        currency={currency}
       />
       <SummaryRow
         label={`Service Fee (${formatRate(PRICING_RATES.SERVICE_FEE_RATE)}%)`}
         value={estimate.serviceFee}
+        currency={currency}
         showInfo
       />
       <SummaryRow
         label={`Estimated Taxes (${formatRate(PRICING_RATES.TAX_RATE)}%)`}
         value={estimate.taxes}
+        currency={currency}
         showInfo
       />
       <SummaryRow
         label={`Payment Processing (${formatRate(
           PRICING_RATES.PAYMENT_PROCESSING_RATE,
-        )}% + $${PRICING_RATES.PAYMENT_PROCESSING_FIXED.toFixed(2)})`}
+        )}% + ${currency} ${PRICING_RATES.PAYMENT_PROCESSING_FIXED.toFixed(2)})`}
         value={itemCount > 0 ? estimate.paymentProcessing : 0}
+        currency={currency}
         showInfo
       />
       <View style={styles.divider} />
       <View style={styles.totalRow}>
         <Text style={styles.totalLabel}>Estimated Total</Text>
-        <View style={styles.summaryValueContainer}>
-          <Text style={styles.totalSymbol}>$</Text>
-          <Text style={styles.totalValue}>{estimate.total.toFixed(2)}</Text>
-        </View>
+        <Text style={styles.totalValue}>
+          {currency} {estimate.total.toFixed(2)}
+        </Text>
       </View>
       <View style={styles.disclaimerBanner}>
         <MaterialCommunityIcons
@@ -69,10 +75,12 @@ export function OrderSummaryEstimateCard({
 function SummaryRow({
   label,
   value,
+  currency,
   showInfo = false,
 }: {
   label: string;
   value: number;
+  currency: string;
   showInfo?: boolean;
 }) {
   const { theme } = useUnistyles();
@@ -90,10 +98,9 @@ function SummaryRow({
           />
         ) : null}
       </View>
-      <View style={styles.summaryValueContainer}>
-        <Text style={styles.summarySymbol}>$</Text>
-        <Text style={styles.summaryValue}>{value.toFixed(2)}</Text>
-      </View>
+      <Text style={styles.summaryValue}>
+        {currency} {value.toFixed(2)}
+      </Text>
     </View>
   );
 }
@@ -124,10 +131,14 @@ const styles = StyleSheet.create((theme) => ({
   },
   summaryLabelWithIcon: {
     alignItems: "center",
+    flex: 1,
     flexDirection: "row",
+    marginRight: theme.spacing.sm,
+    minWidth: 0,
   },
   summaryLabel: {
     color: theme.colors.text,
+    flexShrink: 1,
     fontSize: 14,
     opacity: 0.8,
   },
@@ -135,20 +146,10 @@ const styles = StyleSheet.create((theme) => ({
     marginLeft: 6,
     opacity: 0.6,
   },
-  summaryValueContainer: {
-    alignItems: "center",
-    flexDirection: "row",
-  },
-  summarySymbol: {
-    color: theme.colors.text,
-    fontSize: 14,
-    marginRight: 6,
-    opacity: 0.8,
-  },
   summaryValue: {
     color: theme.colors.text,
+    flexShrink: 0,
     fontSize: 14,
-    minWidth: 45,
     textAlign: "right",
   },
   divider: {
@@ -167,14 +168,9 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 18,
     fontWeight: "bold",
   },
-  totalSymbol: {
-    color: theme.colors.text,
-    fontSize: 18,
-    fontWeight: "bold",
-    marginRight: 4,
-  },
   totalValue: {
     color: theme.colors.text,
+    flexShrink: 0,
     fontSize: 18,
     fontWeight: "bold",
   },

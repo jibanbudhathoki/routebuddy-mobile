@@ -2,22 +2,26 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { RequestDetailsResponse } from "../types/request";
+import type {
+  RequestDetailsResponse,
+  SharedRequestDetails,
+} from "../types/request";
 import { formatRequestDateTime } from "../utils/requestFormatters";
 
 export function RequestDetailsSummary({
   request,
 }: {
-  request: RequestDetailsResponse;
+  request: RequestDetailsResponse | SharedRequestDetails;
 }) {
   const { theme } = useUnistyles();
   const itemsCount = request.items?.length ?? 0;
   const estimatedSubtotal = request.itemSubtotal ?? "-";
   const total = request.total ?? "-";
+  const hasDetailedCosts = "serviceFee" in request;
 
   return (
     <>
-      {request.notes?.trim() ? (
+      {"notes" in request && request.notes?.trim() ? (
         <View style={styles.instructions}>
           <MaterialCommunityIcons
             name="chat-outline"
@@ -35,8 +39,12 @@ export function RequestDetailsSummary({
         <Text style={styles.heading}>Request Summary</Text>
         <View style={styles.metrics}>
           <Metric label="Items" value={String(itemsCount)} />
-          <View style={styles.divider} />
-          <Metric label="Offers" value={String(request.offers?.length ?? 0)} />
+          {"offers" in request ? (
+            <>
+              <View style={styles.divider} />
+              <Metric label="Offers" value={String(request.offers.length)} />
+            </>
+          ) : null}
           <View style={styles.divider} />
           <Metric label="Est. Subtotal" value={estimatedSubtotal} />
           <View style={styles.divider} />
@@ -44,17 +52,21 @@ export function RequestDetailsSummary({
         </View>
         <View style={styles.costRows}>
           <CostRow label="Item subtotal" value={request.itemSubtotal} />
-          <CostRow label="Service fee" value={request.serviceFee} />
-          <CostRow label="Driver fee" value={request.driverFee} />
-          <CostRow label="Platform fee" value={request.platformFee} />
-          <CostRow label="Tax" value={request.tax} />
+          {hasDetailedCosts && "serviceFee" in request ? (
+            <>
+              <CostRow label="Service fee" value={request.serviceFee} />
+              <CostRow label="Driver fee" value={request.driverFee} />
+              <CostRow label="Platform fee" value={request.platformFee} />
+              <CostRow label="Tax" value={request.tax} />
+            </>
+          ) : null}
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total</Text>
             <Text style={styles.totalValue}>{total}</Text>
           </View>
         </View>
 
-        {request.captureBefore ? (
+        {"captureBefore" in request && request.captureBefore ? (
           <View style={styles.authExpiryRow}>
             <MaterialCommunityIcons
               name="clock-outline"
@@ -83,8 +95,14 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-function CostRow({ label, value }: { label: string; value: string | null }) {
-  if (value === null) return null;
+function CostRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null | undefined;
+}) {
+  if (value == null) return null;
 
   return (
     <View style={styles.costRow}>
@@ -111,12 +129,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   instructionsTitle: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   instructionsText: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     lineHeight: 18,
   },
   summaryCard: {
@@ -128,7 +146,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   heading: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   metrics: {
@@ -145,12 +163,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   metricLabel: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   metricValue: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     textAlign: "center",
   },
@@ -171,11 +189,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   costLabel: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
   },
   costValue: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
   },
   totalRow: {
     borderTopColor: theme.colors.border,
@@ -187,12 +205,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   totalLabel: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   totalValue: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "800",
   },
   authExpiryRow: {
@@ -206,7 +224,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   authExpiryText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     flex: 1,
   },
 }));

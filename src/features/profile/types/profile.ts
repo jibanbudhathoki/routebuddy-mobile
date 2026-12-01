@@ -1,12 +1,12 @@
 export interface UserProfile {
   uid: string;
   slug: string;
-  email: string;
+  email: string | null;
   emailVerified: boolean;
-  displayName: string;
+  displayName: string | null;
   photoUrl: string | null;
   photoKey: string | null;
-  provider?: string;
+  provider?: string | null;
   phone: string | null;
   city?: string | null;
   homeTown: string | null;
@@ -23,7 +23,7 @@ export interface UserProfile {
 }
 
 export interface ProfileSummary {
-  displayName: string;
+  displayName: string | null;
   photoUrl: string | null;
   rating: number;
 }

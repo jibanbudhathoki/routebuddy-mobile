@@ -8,11 +8,11 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     flexDirection: "row",
-    gap: theme.spacing.sm,
-    minHeight: 72,
+    gap: theme.spacing.xs,
+    minHeight: 60,
     padding: theme.spacing.sm,
   },
   orderCardPressed: {
@@ -20,27 +20,27 @@ export const styles = StyleSheet.create((theme) => ({
   },
   orderSummary: {
     flex: 1,
-    gap: 3,
+    gap: 2,
     minWidth: 0,
   },
   requesterName: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.bodySmall,
     fontWeight: "700",
   },
   route: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.caption,
   },
   orderStatus: {
     color: theme.colors.text,
-    fontSize: 9,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   total: {
     color: theme.colors.text,
-    fontSize: 10,
-    fontWeight: "600",
+    fontSize: theme.typography.body,
+    fontWeight: "700",
   },
   stateCard: {
     alignItems: "center",
@@ -59,7 +59,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   stateText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   retryButton: {
@@ -67,7 +67,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   retryText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
 }));

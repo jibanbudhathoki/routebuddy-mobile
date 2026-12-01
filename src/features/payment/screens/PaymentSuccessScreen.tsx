@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
 
 import { PaymentSuccessDetails } from "../components/PaymentSuccessDetails";
 import { useCreateOrderConversation } from "../../messages/hooks/useCreateOrderConversation";
@@ -20,6 +20,12 @@ import { useToast } from "../../../shared/components/ToastProvider";
 import { calculateEstimate } from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { createTripOrderMessage } from "../../messages/utils/requestOfferMessage";
+import {
+  formatCurrency,
+  formatDateTime,
+  formatProvince,
+} from "../utils/paymentSuccessFormatters";
+import { styles } from "./paymentSuccessScreen.styles";
 
 export function PaymentSuccessScreen() {
   const insets = useSafeAreaInsets();
@@ -77,9 +83,6 @@ export function PaymentSuccessScreen() {
     requestData.stores?.includes(store.uid),
   );
   const storeName = selectedStore?.name || "Unknown Store";
-  const storeNameParts = storeName.split(" ");
-  const storeLogoText = storeNameParts[0]?.toUpperCase() || "STORE";
-  const storeLogoSubText = storeNameParts.slice(1).join(" ").toUpperCase();
   const originCity = selectedStore?.city;
   const destinationCity = cities.find(
     (city) => city.uid === requestData.deliveryCityUid,
@@ -257,8 +260,7 @@ export function PaymentSuccessScreen() {
         <PaymentSuccessDetails
           isRequestPublished={isRequestPublished}
           storeName={storeName}
-          storeLogoText={storeLogoText}
-          storeLogoSubText={storeLogoSubText}
+          storeImage={selectedStore?.image}
           routeText={routeText}
           neededBy={requestData.dayNeeded}
           latestDeliveryTime={requestData.latestDeliveryTime}
@@ -278,47 +280,3 @@ export function PaymentSuccessScreen() {
     </View>
   );
 }
-
-function formatProvince(province?: string | { name: string }) {
-  const name = typeof province === "string" ? province : province?.name;
-  return name ? `, ${name}` : "";
-}
-
-function formatCurrency(value: string | number) {
-  const amount = Number(value);
-  return Number.isFinite(amount) ? amount.toFixed(2) : "Not available";
-}
-
-function formatDateTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Not specified"
-    : date.toLocaleString(undefined, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      });
-}
-
-const styles = StyleSheet.create((theme) => ({
-  container: {
-    backgroundColor: theme.colors.surface,
-    flex: 1,
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  headerSpacer: {
-    width: 40,
-  },
-  headerButton: {
-    padding: theme.spacing.xs,
-  },
-  scrollContent: {
-    paddingBottom: theme.spacing.xl,
-    paddingHorizontal: theme.spacing.lg,
-  },
-}));

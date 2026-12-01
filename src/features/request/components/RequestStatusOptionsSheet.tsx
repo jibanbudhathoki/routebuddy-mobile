@@ -11,7 +11,8 @@ import {
 import { useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { RequestAction, RequestDeliveryStatus } from "../types/request";
+import type { RequestAction } from "../types/requestOffer";
+import type { RequestDeliveryStatus } from "../types/request";
 import { styles } from "./requestStatusOptionsSheet.styles";
 
 const statusOptions: Array<{

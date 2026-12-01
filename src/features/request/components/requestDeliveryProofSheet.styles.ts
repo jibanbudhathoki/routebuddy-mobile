@@ -82,7 +82,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   photoCount: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   photoList: {
     gap: theme.spacing.sm,
@@ -131,7 +131,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   savedProofNotice: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     lineHeight: 16,
   },
   submitButton: {

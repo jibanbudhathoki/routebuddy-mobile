@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Text, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 import { AddressFormScreen, type AddressFormData } from "../../../shared/components/AddressFormScreen";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useAddresses } from "../../../shared/address/hooks/useAddresses";
 import type { Address } from "../../../shared/address/types/address";
 
@@ -33,7 +34,6 @@ export function ProfileAddressFormScreen({
   addressUid,
 }: ProfileAddressFormScreenProps) {
   const router = useRouter();
-  const { theme } = useUnistyles();
   const { addresses, isLoading, error, createAddress, updateAddress } = useAddresses();
   const [isSaving, setIsSaving] = useState(false);
   const address = addressUid
@@ -76,7 +76,7 @@ export function ProfileAddressFormScreen({
   if (addressUid && isLoading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={theme.colors.text} />
+        <SkeletonLoader variant="form" rows={4} />
       </View>
     );
   }
@@ -97,6 +97,7 @@ export function ProfileAddressFormScreen({
   return (
     <AddressFormScreen
       onSave={save}
+      onClose={() => router.back()}
       isLoading={isSaving}
       initialData={address ? toFormData(address) : undefined}
       title={address ? "Edit Address" : "Add New Address"}

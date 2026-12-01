@@ -2,6 +2,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { useStoreImageMap, normalizeStoreName } from "../../../shared/store/hooks/useStoreImageMap";
 import type { ListAllTripsItem } from "../../trip/types/trip";
 import type { MyRequestListItem } from "../../request/types/request";
 import type { BrowseMode } from "./HomeBrowseControls";
@@ -38,6 +40,7 @@ export function HomeResultsList({
   onResetFilters,
 }: HomeResultsListProps) {
   const { theme } = useUnistyles();
+  const storeImageMap = useStoreImageMap();
   const isTripsMode = mode === "trips";
   const isLoading = isTripsMode ? isTripsLoading : isRequestsLoading;
   const error = isTripsMode ? tripsError : requestsError;
@@ -78,11 +81,7 @@ export function HomeResultsList({
       </View>
 
       {isLoading ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyDescription}>
-            {isTripsMode ? "Loading trips..." : "Loading open requests..."}
-          </Text>
-        </View>
+        <SkeletonLoader variant="list" rows={3} />
       ) : error ? (
         <View style={styles.emptyState}>
           <MaterialCommunityIcons
@@ -107,7 +106,19 @@ export function HomeResultsList({
         </View>
       ) : isTripsMode ? (
         filteredTrips.length ? (
-          filteredTrips.map((trip) => <HomeTripCard key={trip.uid} trip={trip} />)
+          filteredTrips.map((trip) => (
+            <HomeTripCard
+              key={trip.uid}
+              trip={trip}
+              storeImageUrl={
+                trip.stores[0]
+                  ? storeImageMap.byName.get(
+                      normalizeStoreName(trip.stores[0]),
+                    )
+                  : null
+              }
+            />
+          ))
         ) : (
           <EmptyResults
             icon="map-search-outline"
@@ -118,7 +129,17 @@ export function HomeResultsList({
         )
       ) : filteredRequests.length ? (
         filteredRequests.map((request) => (
-          <HomeRequestCard key={request.uid} request={request} />
+          <HomeRequestCard
+            key={request.uid}
+            request={request}
+            storeImageUrl={
+              request.stores?.[0]
+                ? storeImageMap.byName.get(
+                    normalizeStoreName(request.stores[0]),
+                  )
+                : null
+            }
+          />
         ))
       ) : (
         <EmptyResults
@@ -199,12 +220,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   sectionTitle: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   resultCount: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.caption,
   },
   emptyState: {
     alignItems: "center",
@@ -218,18 +239,18 @@ const styles = StyleSheet.create((theme) => ({
   },
   emptyTitle: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   emptyDescription: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     lineHeight: 16,
     textAlign: "center",
   },
   resetFilters: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     marginTop: theme.spacing.xs,
   },
@@ -242,7 +263,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   retryButtonText: {
     color: theme.colors.onPrimary,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
 }));

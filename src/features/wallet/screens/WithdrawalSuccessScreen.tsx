@@ -10,19 +10,31 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useWallet } from "../hooks/useWallet";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
 
 export function WithdrawalSuccessScreen() {
   const router = useRouter();
   const { theme } = useUnistyles();
-  const { email = "john.doe@email.com", securityAnswer = "91210204" } =
-    useLocalSearchParams<{ email: string; securityAnswer: string }>();
-
-  const { resendLink, isResending } = useWallet();
-
-  const handleResend = async () => {
-    await resendLink(email);
-  };
+  const {
+    email = "",
+    amount = "",
+    currency = "",
+    withdrawalId = "",
+    status = "pending",
+    message = "Withdrawal request submitted.",
+  } = useLocalSearchParams<{
+    email?: string;
+    amount?: string;
+    currency?: string;
+    withdrawalId?: string;
+    status?: string;
+    message?: string;
+  }>();
+  const amountValue = amount.trim() ? Number(amount) : Number.NaN;
+  const amountLabel = Number.isFinite(amountValue)
+    ? formatCurrencyAmount(amountValue.toFixed(2), currency) ??
+      amountValue.toFixed(2)
+    : "Amount unavailable";
 
   const handleBackToWallet = () => {
     router.replace("/wallet");
@@ -57,26 +69,31 @@ export function WithdrawalSuccessScreen() {
           <View style={styles.titleSection}>
             <Text style={styles.title}>Withdrawal Request Submitted</Text>
             <Text style={styles.subtitle}>
-              Your request is pending manual processing. An administrator will send an Interac e-Transfer to:
+              {message}
             </Text>
             <Text style={styles.emailText}>{email}</Text>
           </View>
 
-          {/* Security Answer Box */}
+          {/* Withdrawal Details */}
           <View style={styles.securityBox}>
             <View style={styles.securityHeaderRow}>
               <MaterialCommunityIcons
-                name="information-outline"
+                name="check-circle-outline"
                 size={22}
-                color={theme.colors.text}
+                color={theme.colors.success}
                 style={styles.infoIcon}
               />
               <Text style={styles.securityNoticeText}>
-                If you don't have Auto Deposit enabled, please use this security answer:
+                Withdrawal status
               </Text>
             </View>
-
-            <Text style={styles.securityCodeText}>{securityAnswer}</Text>
+            <Text style={styles.securityCodeText}>
+              {status.replace(/[_-]+/g, " ")}
+            </Text>
+            <Text style={styles.securityNoticeText}>Amount: {amountLabel}</Text>
+            <Text style={styles.securityNoticeText}>
+              Withdrawal ID: {withdrawalId || "Unavailable"}
+            </Text>
           </View>
         </View>
 

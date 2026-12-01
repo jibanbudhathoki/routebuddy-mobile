@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { RequestAction, RequestOffer } from "../types/request";
+import type { RequestAction, RequestOffer } from "../types/requestOffer";
 import { formatRequestDate, formatRequestTime } from "../utils/requestFormatters";
 
 interface RequestOfferCardProps {
@@ -196,7 +196,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   driverName: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.bodySmall,
     fontWeight: "700",
   },
   ratingRow: {
@@ -206,7 +206,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   ratingText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   statusBadge: {
     borderRadius: theme.radius.sm,
@@ -221,7 +221,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   statusText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     textTransform: "capitalize",
   },
@@ -235,11 +235,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   detailLabel: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   detailValue: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
     marginTop: 2,
   },
@@ -248,12 +248,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   offerMessage: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     lineHeight: 17,
   },
   createdAt: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   actions: {
     flexDirection: "row",
@@ -271,7 +271,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   acceptText: {
     color: theme.colors.onPrimary,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   rejectButton: {
@@ -288,7 +288,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   rejectText: {
     color: theme.colors.error,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   disabledButton: {

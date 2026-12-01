@@ -2,6 +2,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ScrollView, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { RequesterAvatar } from "./TripOrdersSection";
 import { styles } from "./tripOrderDetailsScreen.styles";
 import type { RequestDetailsResponse } from "../../request/types/request";
@@ -9,8 +11,10 @@ import { RequestStatusTimeline } from "../../request/components/RequestStatusTim
 
 export function TripOrderDetailsContent({
   order,
+  storeImageMap,
 }: {
   order: RequestDetailsResponse;
+  storeImageMap?: StoreImageMap;
 }) {
   const { theme } = useUnistyles();
   const requesterName =
@@ -46,7 +50,7 @@ export function TripOrderDetailsContent({
         <View style={styles.card}>
           <DetailRow
             label="Trip route"
-            value={`${order.origin} → ${order.destination}`}
+            value={`${order.origin ?? "Location unavailable"} → ${order.destination ?? "Location unavailable"}`}
           />
           <DetailRow label="Needed by" value={formatDate(order.neededBy)} />
           <DetailRow
@@ -69,10 +73,10 @@ export function TripOrderDetailsContent({
         <View style={styles.card}>
           {order.stores.map((store) => (
             <View key={store.uid} style={styles.storeRow}>
-              <MaterialCommunityIcons
-                name="store-outline"
-                size={16}
-                color={theme.colors.muted}
+              <StoreLogo
+                imageUrl={storeImageMap?.byUid.get(store.uid)}
+                name={store.name}
+                size={28}
               />
               <View style={styles.storeInfo}>
                 <Text style={styles.storeName}>{store.name}</Text>
@@ -203,11 +207,12 @@ function formatDate(value?: string) {
 }
 
 function formatDeliveryAddress(
-  address: string,
+  address: string | null | undefined,
   order: RequestDetailsResponse,
 ) {
-  const isAddressId = /^address[_-]/i.test(address.trim());
-  if (address.trim() && !isAddressId) return address;
+  const safeAddress = address?.trim() ?? "";
+  const isAddressId = /^address[_-]/i.test(safeAddress);
+  if (safeAddress && !isAddressId) return safeAddress;
 
   return [
     order.deliveryLocation.city.name,

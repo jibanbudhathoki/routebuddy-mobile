@@ -39,5 +39,11 @@ export default function AddAddressModal() {
     }
   };
 
-  return <AddressFormScreen onSave={handleSave} isLoading={isSaving} />;
+  return (
+    <AddressFormScreen
+      onSave={handleSave}
+      onClose={() => router.back()}
+      isLoading={isSaving}
+    />
+  );
 }

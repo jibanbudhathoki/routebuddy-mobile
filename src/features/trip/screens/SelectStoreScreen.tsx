@@ -12,6 +12,7 @@ export function SelectStoreScreen() {
   return (
     <SharedStoreSelectionScreen
       initialSelectedStores={tripData.stores || []}
+      onClose={() => router.back()}
       onSave={(selectedStores) => {
         if (selectedStores.length === 0) {
           showToast("Select at least one store to continue.");

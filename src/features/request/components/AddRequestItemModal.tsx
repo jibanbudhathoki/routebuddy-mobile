@@ -10,14 +10,17 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
+import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
 import type { RequestItem } from "../types/request";
 
+import { styles } from "./AddRequestItemModal.styles";
 interface AddRequestItemModalProps {
   visible: boolean;
+  currency?: string;
   onClose: () => void;
   onAddItem?: (item: {
     name: string;
@@ -30,6 +33,7 @@ interface AddRequestItemModalProps {
 
 export function AddRequestItemModal({
   visible,
+  currency = DEFAULT_PRICING_CURRENCY,
   onClose,
   onAddItem,
   initialItem,
@@ -172,10 +176,11 @@ export function AddRequestItemModal({
 
             <View style={styles.inputGroup}>
               <Text style={styles.label}>
-                Estimated Price (CAD) <Text style={styles.required}>*</Text>
+                Estimated Price ({currency}){" "}
+                <Text style={styles.required}>*</Text>
               </Text>
               <View style={styles.priceInputContainer}>
-                <Text style={styles.currencySymbol}>$</Text>
+                <Text style={styles.currencyCode}>{currency}</Text>
                 <TextInput
                   accessibilityLabel="Estimated item price"
                   style={styles.input}
@@ -202,97 +207,3 @@ export function AddRequestItemModal({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create((theme) => ({
-  overlay: {
-    flex: 1,
-    backgroundColor: theme.colors.overlay,
-    justifyContent: "flex-end",
-  },
-  content: {
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: theme.radius.lg,
-    borderTopRightRadius: theme.radius.lg,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.sm,
-    paddingBottom: theme.spacing.xl * 2,
-    maxHeight: "80%",
-  },
-  dragHandle: {
-    width: 40,
-    height: 4,
-    backgroundColor: theme.colors.border,
-    borderRadius: 2,
-    alignSelf: "center",
-    marginBottom: theme.spacing.md,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: theme.spacing.lg,
-    position: "relative",
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: theme.colors.text,
-  },
-  closeButton: {
-    position: "absolute",
-    right: 0,
-    padding: theme.spacing.xs,
-  },
-  inputGroup: {
-    marginBottom: theme.spacing.lg,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: theme.colors.text,
-    marginBottom: theme.spacing.xs,
-  },
-  required: {
-    color: theme.colors.error,
-  },
-  inputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.md,
-    height: 50,
-  },
-  priceInputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.md,
-    height: 50,
-    width: "50%",
-    minWidth: 160,
-  },
-  inputIcon: {
-    marginRight: theme.spacing.sm,
-  },
-  currencySymbol: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: theme.colors.text,
-    marginRight: theme.spacing.sm,
-  },
-  input: {
-    flex: 1,
-    fontSize: 16,
-    color: theme.colors.text,
-  },
-  footer: {
-    marginTop: theme.spacing.lg,
-  },
-  primaryButton: {
-    backgroundColor: theme.colors.request,
-  },
-}));

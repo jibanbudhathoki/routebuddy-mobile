@@ -13,7 +13,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   title: {
     color: theme.colors.text,
-    fontSize: 24,
+    fontSize: theme.typography.screenTitle,
     fontWeight: '700',
   },
   segmentControl: {
@@ -44,7 +44,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   segmentLabel: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: '500',
   },
   activeSegmentLabel: {
@@ -59,8 +59,8 @@ export const styles = StyleSheet.create((theme) => ({
     paddingVertical: 2,
   },
   assignedCountText: {
-    color: theme.colors.request,
-    fontSize: 10,
+    color: theme.colors.requestSoftText,
+    fontSize: theme.typography.compact,
     fontWeight: '700',
   },
   activeAssignedCountBadge: {
@@ -82,7 +82,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   sectionTitle: {
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: '700',
   },
   tripList: {
@@ -99,12 +99,12 @@ export const styles = StyleSheet.create((theme) => ({
   },
   emptyStateTitle: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: '700',
   },
   emptyStateText: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     textAlign: 'center',
   },
   retryButton: {
@@ -116,7 +116,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   retryButtonText: {
     color: theme.colors.onPrimary,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: '600',
   },
 }));

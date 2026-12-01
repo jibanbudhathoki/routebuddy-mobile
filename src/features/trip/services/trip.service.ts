@@ -6,6 +6,7 @@ import type {
   ListMyTripsResponse,
   TripDetailsResponse,
   ListAllTripsResponse,
+  SharedTripDetails,
   TripOrder,
   ToggleTripOrdersPayload,
   ToggleTripOrdersResponse,
@@ -17,6 +18,9 @@ import type {
 import { updateTripStatusSchema } from "../validations/updateTripStatus";
 import { listTripOrdersResponseSchema } from "../validations/tripOrders";
 import { myTripsResponseSchema } from "../validations/myTrips";
+import { allTripsResponseSchema } from "../validations/allTrips";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
+import { sharedTripResponseSchema } from "../validations/sharedTrip";
 
 export const tripService = {
   async createTrip(data: CreateTripRequest) {
@@ -189,7 +193,10 @@ export const listMyTrips = async (): Promise<ListMyTripsResponse[]> => {
         "The trips response was invalid.",
     );
   }
-  return parsedResponse.data.data;
+  return parsedResponse.data.data.map((trip) => ({
+    ...trip,
+    price: formatCurrencyAmount(trip.price, trip.currency),
+  }));
 };
 
 export const getTripDetails = async (
@@ -207,34 +214,34 @@ export const getTripDetails = async (
     throw new Error(response.message || "Failed to load trip details.");
   }
 
-  return response.data;
+  return {
+    ...response.data,
+    price: formatCurrencyAmount(response.data.price, response.data.currency),
+  };
 };
 
 export const getSharedTripDetails = async (
   uid: string,
-): Promise<TripDetailsResponse> => {
+): Promise<SharedTripDetails> => {
   if (!uid.trim()) {
     throw new Error("A trip ID is required to load shared trip details.");
   }
-  const response = await apiRequest<{
-    success: boolean;
-    message: string;
-    data: TripDetailsResponse;
-  }>(
+  const response = await apiRequest<unknown>(
     apiEndpoints.trips.sharedTripDetails.replace(
       ":uid",
       encodeURIComponent(uid),
     ),
-    { method: "GET" },
+    { method: "GET", skipAuth: true },
   );
 
-  if (!response.success) {
-    throw new Error(response.message || "Failed to load shared trip details.");
+  const parsedResponse = sharedTripResponseSchema.safeParse(response);
+  if (!parsedResponse.success) {
+    throw new Error(
+      parsedResponse.error.issues[0]?.message ??
+        "The shared trip response was invalid.",
+    );
   }
-  if (!response.data?.uid) {
-    throw new Error("The shared trip response did not include trip details.");
-  }
-  return response.data;
+  return parsedResponse.data;
 };
 
 export const deleteTrip = async (uid: string): Promise<DeleteTripResponse> => {
@@ -251,20 +258,39 @@ export const deleteTrip = async (uid: string): Promise<DeleteTripResponse> => {
 };
 
 export const listAllTrips = async (): Promise<ListAllTripsResponse["data"]> => {
-  const response = await apiRequest<ListAllTripsResponse>(
+  const response = await apiRequest<unknown>(
     apiEndpoints.trips.listAllTrips,
     {
       method: "GET",
     },
   );
 
-  if (!response.success) {
-    throw new Error(response.message || "Failed to load trips.");
+  if (
+    typeof response === "object" &&
+    response !== null &&
+    "success" in response &&
+    response.success === false
+  ) {
+    throw new Error(
+      "message" in response && typeof response.message === "string"
+        ? response.message
+        : "Failed to load trips.",
+    );
   }
 
-  if (!Array.isArray(response.data)) {
-    throw new Error("The trips response did not include a valid data list.");
+  const parsedResponse = allTripsResponseSchema.safeParse(response);
+  if (!parsedResponse.success) {
+    throw new Error(
+      parsedResponse.error.issues[0]?.message ??
+        "The trips response was invalid.",
+    );
+  }
+  if (!parsedResponse.data.success) {
+    throw new Error(parsedResponse.data.message || "Failed to load trips.");
   }
 
-  return response.data;
+  return parsedResponse.data.data.map((trip) => ({
+    ...trip,
+    price: formatCurrencyAmount(trip.price, trip.currency),
+  }));
 };

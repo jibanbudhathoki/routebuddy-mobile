@@ -2,12 +2,10 @@ import { Image } from "expo-image";
 import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
-import type { RequestDetailsResponse } from "../types/request";
-
 export function RequestAssignedDriver({
   driver,
 }: {
-  driver: NonNullable<RequestDetailsResponse["driver"]>;
+  driver: { name: string | null; photoUrl?: string | null };
 }) {
   const name = driver.name || "Driver";
   const initials = name
@@ -75,7 +73,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   eyebrow: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   name: {

@@ -71,7 +71,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingLeft: theme.spacing.xs,
   },
   poweredByText: {
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     color: theme.colors.muted,
     fontWeight: "500",
   },

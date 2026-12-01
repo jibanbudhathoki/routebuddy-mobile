@@ -2,11 +2,12 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+
 interface PaymentSuccessOrderSummaryProps {
   isRequestPublished?: boolean;
   storeName: string;
-  storeLogoText: string;
-  storeLogoSubText: string;
+  storeImage?: string | null;
   routeText: string;
   neededBy?: string;
   latestDeliveryTime?: string;
@@ -21,8 +22,7 @@ interface PaymentSuccessOrderSummaryProps {
 export function PaymentSuccessOrderSummary({
   isRequestPublished = false,
   storeName,
-  storeLogoText,
-  storeLogoSubText,
+  storeImage,
   routeText,
   neededBy,
   latestDeliveryTime,
@@ -38,16 +38,12 @@ export function PaymentSuccessOrderSummary({
   return (
     <View style={styles.summaryCard}>
       <View style={styles.tripCard}>
-        <View style={styles.storeLogoContainer}>
-          <Text style={styles.storeLogoText} numberOfLines={1}>
-            {storeLogoText}
-          </Text>
-          {!!storeLogoSubText && (
-            <Text style={styles.storeLogoSubText} numberOfLines={1}>
-              {storeLogoSubText}
-            </Text>
-          )}
-        </View>
+        <StoreLogo
+          imageUrl={storeImage}
+          name={storeName}
+          size={60}
+          fallbackBackgroundColor={theme.colors.primary}
+        />
         <View style={styles.tripCardInfo}>
           <Text style={styles.tripCardTitle}>{storeName} Run</Text>
           <Text style={styles.tripCardRoute}>{routeText}</Text>
@@ -171,30 +167,11 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     marginBottom: theme.spacing.md,
   },
-  storeLogoContainer: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.sm,
-    height: 60,
-    justifyContent: "center",
-    marginRight: theme.spacing.md,
-    width: 60,
-  },
-  storeLogoText: {
-    color: theme.colors.surface,
-    fontSize: 12,
-    fontStyle: "italic",
-    fontWeight: "900",
-  },
-  storeLogoSubText: {
-    color: theme.colors.surface,
-    fontSize: 7,
-    fontWeight: "bold",
-    marginTop: 2,
-  },
   tripCardInfo: {
     flex: 1,
     justifyContent: "center",
+    marginLeft: theme.spacing.md,
+    minWidth: 0,
   },
   tripCardTitle: {
     color: theme.colors.text,

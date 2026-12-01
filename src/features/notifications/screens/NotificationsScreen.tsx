@@ -1,14 +1,14 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   Text,
   View,
 } from "react-native";
 import { useState } from "react";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
+import { styles } from "./notificationsScreen.styles";
 
 import { NotificationItem } from "../components/NotificationItem";
 import {
@@ -17,6 +17,7 @@ import {
   useNotifications,
 } from "../hooks/useNotifications";
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useToast } from "../../../shared/components/ToastProvider";
 import type { AppNotification } from "../types/notification";
 
@@ -136,7 +137,7 @@ export function NotificationsScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: markAllAsRead.isPending }}
-            disabled={markAllAsRead.isPending || markAsRead.isPending}
+            disabled={markAllAsRead.isPending}
             onPress={handleMarkAllAsRead}
             style={styles.markAllButton}
           >
@@ -147,10 +148,7 @@ export function NotificationsScreen() {
         )}
       </View>
       {notificationsQuery.isLoading ? (
-        <View style={styles.state}>
-          <ActivityIndicator size="large" color={theme.colors.text} />
-          <Text style={styles.stateMessage}>Loading notifications...</Text>
-        </View>
+        <SkeletonLoader variant="list" rows={4} style={{ flex: 1 }} />
       ) : notificationsQuery.isError && notifications.length === 0 ? (
         <View style={styles.state}>
           <MaterialCommunityIcons
@@ -226,121 +224,7 @@ function NotificationSeparator() {
   return <View style={styles.separator} />;
 }
 
-const styles = StyleSheet.create((theme) => ({
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    minHeight: 52,
-    marginBottom: theme.spacing.md,
-  },
-  backButton: {
-    alignItems: "flex-start",
-    justifyContent: "center",
-    width: 40,
-  },
-  headerTitle: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: 24,
-    fontWeight: "700",
-  },
-  markAllButton: {
-    minHeight: 40,
-    justifyContent: "center",
-    paddingLeft: theme.spacing.xs,
-  },
-  markAllText: {
-    color: theme.colors.text,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  headerActionPlaceholder: {
-    width: 40,
-  },
-  listContent: {
-    paddingBottom: theme.spacing.xl,
-  },
-  listHeader: {
-    gap: theme.spacing.sm,
-  },
-  emptyListContent: {
-    flexGrow: 1,
-  },
-  separator: {
-    backgroundColor: theme.colors.border,
-    height: 1,
-  },
-  filterBar: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    flexDirection: "row",
-    gap: theme.spacing.xs,
-    marginBottom: theme.spacing.sm,
-    padding: theme.spacing.xs,
-  },
-  filterTab: {
-    alignItems: "center",
-    borderRadius: theme.radius.lg,
-    flex: 1,
-    justifyContent: "center",
-    minHeight: 34,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  activeFilterTab: {
-    backgroundColor: theme.colors.primary,
-  },
-  filterText: {
-    color: theme.colors.muted,
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  activeFilterText: {
-    color: theme.colors.onPrimary,
-    fontWeight: "700",
-  },
-  state: {
-    alignItems: "center",
-    flex: 1,
-    gap: theme.spacing.md,
-    justifyContent: "center",
-    padding: theme.spacing.lg,
-  },
-  stateMessage: {
-    color: theme.colors.muted,
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: "center",
-  },
-  inlineError: {
-    color: theme.colors.error,
-    fontSize: 12,
-    lineHeight: 18,
-    marginBottom: theme.spacing.sm,
-  },
-  retryButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.sm,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  retryText: {
-    color: theme.colors.onPrimary,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  emptyState: {
-    alignItems: "center",
-    flexGrow: 1,
-    gap: theme.spacing.sm,
-    justifyContent: "center",
-    padding: theme.spacing.lg,
-  },
-  emptyTitle: {
-    color: theme.colors.text,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-}));
+
 
 function matchesFilter(
   notification: AppNotification,
@@ -348,8 +232,10 @@ function matchesFilter(
 ) {
   if (filter === "all") return true;
   const type = notification.type.toLowerCase();
-  if (filter === "system") return type === "system";
-  return type === filter;
+  if (filter === "system") return type === "system" || type.startsWith("system_");
+  if (filter === "trip") return type === "trip" || type.startsWith("trip_");
+  if (filter === "request") return type === "request" || type.startsWith("request_");
+  return false;
 }
 
 function getConversationUid(notification: AppNotification) {

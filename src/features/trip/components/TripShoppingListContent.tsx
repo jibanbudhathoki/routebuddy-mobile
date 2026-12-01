@@ -2,6 +2,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import type { RequestDetailsResponse } from "../../request/types/request";
 import { styles } from "./tripShoppingScreen.styles";
 
@@ -13,12 +15,14 @@ export interface ShoppingOrder {
 
 interface TripShoppingListContentProps {
   orders: ShoppingOrder[];
+  storeImageMap?: StoreImageMap;
   checkedItems: Set<string>;
   onToggleItem: (itemKey: string) => void;
 }
 
 export function TripShoppingListContent({
   orders,
+  storeImageMap,
   checkedItems,
   onToggleItem,
 }: TripShoppingListContentProps) {
@@ -48,10 +52,10 @@ export function TripShoppingListContent({
 
           {order.request.stores.map((store) => (
             <View key={store.uid} style={styles.storeHeader}>
-              <MaterialCommunityIcons
-                name="store-outline"
-                size={15}
-                color={theme.colors.muted}
+              <StoreLogo
+                imageUrl={storeImageMap?.byUid.get(store.uid)}
+                name={store.name}
+                size={24}
               />
               <Text style={styles.storeName}>{store.name}</Text>
             </View>

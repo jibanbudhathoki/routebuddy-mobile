@@ -10,6 +10,17 @@ export function formatRequestDate(value: string) {
   });
 }
 
+export function formatRequestMonthDay(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function formatRequestTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";

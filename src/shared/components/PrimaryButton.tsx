@@ -38,7 +38,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   text: {
     color: theme.colors.onPrimary,
-    fontSize: 17,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: '600',
   },
 }));

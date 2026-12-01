@@ -8,11 +8,11 @@ import {
 import { messageService } from "../../messages/services/messageService";
 import { createDeliveryProofMessage } from "../../messages/utils/requestOfferMessage";
 import { useAddDeliveryProof } from "../../request/hooks/useDeliveryProof";
+import type { RequestDetailsResponse } from "../../request/types/request";
 import type {
   AddRequestDeliveryProofPayload,
   DeliveryProofPhoto,
-  RequestDetailsResponse,
-} from "../../request/types/request";
+} from "../../request/types/requestDeliveryProof";
 import { useUpdateRequestStatus } from "../../request/hooks/useUpdateRequestStatus";
 import { tripOrderKeys } from "./useTripOrders";
 

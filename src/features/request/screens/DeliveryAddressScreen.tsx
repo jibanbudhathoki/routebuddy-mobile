@@ -8,9 +8,9 @@ import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useRequestCreation } from "../context/RequestCreationContext";
 import { useAddresses } from "../../../shared/address/hooks/useAddresses";
 import { Address } from "../../../shared/address/types/address";
-import { ActivityIndicator } from "react-native";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useToast } from "../../../shared/components/ToastProvider";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 const getAddressIcon = (label: string) => {
   const lowercaseLabel = label.toLowerCase();
@@ -72,11 +72,7 @@ export function DeliveryAddressScreen() {
         </View>
 
         {isLoading ? (
-          <ActivityIndicator
-            size="large"
-            color={theme.colors.text}
-            style={{ marginVertical: theme.spacing.xl }}
-          />
+          <SkeletonLoader variant="list" rows={3} />
         ) : (
           addresses.map((addr) => {
             const isSelected = selectedAddress === addr.uid;

@@ -18,6 +18,11 @@ import { DeliveryProofMessageCard } from "./DeliveryProofMessageCard";
 import { SwipeToReplyMessage } from "./SwipeToReplyMessage";
 import { ChatMessageMedia } from "./ChatMessageMedia";
 import { styles } from "./chatMessageRow.styles";
+import {
+  capitalizeMessageType,
+  formatMessageTime,
+  getReactionCounts,
+} from "../utils/messagePresentation";
 
 interface ChatMessageRowProps {
   message: Message;
@@ -87,7 +92,7 @@ export function ChatMessageRow({
         ? "Photo"
         : message.type === "voice"
           ? "Voice message"
-          : `${capitalize(message.type)} message`;
+          : `${capitalizeMessageType(message.type)} message`;
   const sharedTarget =
     message.type === "text" ? parseSharedDetailLink(message.text) : null;
   const reactions = getReactionCounts(message.reactions);
@@ -195,7 +200,7 @@ export function ChatMessageRow({
               )}
               <View style={styles.messageMeta}>
                 <Text style={styles.messageTime}>
-                  {formatTime(message.createdAt)}
+                  {formatMessageTime(message.createdAt)}
                 </Text>
                 {isMine ? (
                   <MaterialCommunityIcons
@@ -263,7 +268,7 @@ export function ChatMessageRow({
           {message.deliveryProof || tripOrder || requestOffer ? (
             <View style={styles.messageMeta}>
               <Text style={styles.messageTime}>
-                {formatTime(message.createdAt)}
+                {formatMessageTime(message.createdAt)}
               </Text>
             </View>
           ) : null}
@@ -271,31 +276,4 @@ export function ChatMessageRow({
       </View>
     </SwipeToReplyMessage>
   );
-}
-
-function getReactionCounts(reactions: Message["reactions"]) {
-  const counts = new Map<string, number>();
-  if (Array.isArray(reactions)) {
-    reactions.forEach((reaction) => {
-      if (reaction.emoji) {
-        counts.set(reaction.emoji, (counts.get(reaction.emoji) ?? 0) + 1);
-      }
-    });
-  } else if (reactions) {
-    Object.values(reactions).forEach((emoji) => {
-      counts.set(emoji, (counts.get(emoji) ?? 0) + 1);
-    });
-  }
-  return Array.from(counts, ([emoji, count]) => ({ emoji, count }));
-}
-
-function formatTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-function capitalize(value: string) {
-  return value ? `${value[0].toUpperCase()}${value.slice(1)}` : value;
 }

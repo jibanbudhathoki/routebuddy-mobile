@@ -25,7 +25,11 @@ import type { RequestItem } from "../types/request";
 import { useAddresses } from "../../../shared/address/hooks/useAddresses";
 import type { Address } from "../../../shared/address/types/address";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
-import { calculateEstimate } from "../../../shared/utils/pricing";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import {
+  calculateEstimate,
+  DEFAULT_PRICING_CURRENCY,
+} from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useTripDetails } from "../../trip/hooks/useTripDetails";
 import { buildTripOrderScreenStyles as styles } from "./buildTripOrderScreen.styles";
@@ -37,6 +41,7 @@ export function BuildTripOrderScreen() {
     tripUid?: string;
   }>();
   const tripUid = typeof routeTripUid === "string" ? routeTripUid : "";
+  const storeImageMap = useStoreImageMap();
   const { theme } = useUnistyles();
   const {
     data: trip,
@@ -67,6 +72,8 @@ export function BuildTripOrderScreen() {
     [addresses, selectedAddressUid],
   );
   const estimate = calculateEstimate(items);
+  const currency =
+    trip?.currency?.trim().toUpperCase() || DEFAULT_PRICING_CURRENCY;
 
   useEffect(() => {
     if (!selectedAddressUid && addresses.length > 0) {
@@ -102,7 +109,7 @@ export function BuildTripOrderScreen() {
 
   const tripStoreName =
     trip?.stores.map((store) => store.name).join(", ") ?? "";
-  const storeNameParts = tripStoreName.split(/\s+/);
+  const firstTripStore = trip?.stores[0];
   const routeText = trip
     ? `${trip.originAddress.country.name}, ${trip.originAddress.province.name}, ${trip.originAddress.city.name} → ${trip.destinationAddress.country.name}, ${trip.destinationAddress.province.name}, ${trip.destinationAddress.city.name}`
     : "";
@@ -155,14 +162,16 @@ export function BuildTripOrderScreen() {
           <>
             <RequestTripPreviewCard
               storeName={tripStoreName || "Trip"}
-              storeLogoText={storeNameParts[0]?.toUpperCase() || "TRIP"}
-              storeLogoSubText={storeNameParts.slice(1).join(" ").toUpperCase()}
+              storeImage={firstTripStore
+                ? storeImageMap.byUid.get(firstTripStore.uid)
+                : null}
               routeText={routeText}
               neededBy={trip.departureAt}
               latestDeliveryTime={trip.deliveryLatestBy}
             />
             <RequestItemsEditor
               items={items}
+              currency={currency}
               onRemoveItem={(id) =>
                 setItems((currentItems) =>
                   currentItems.filter((item) => item.id !== id),
@@ -186,7 +195,10 @@ export function BuildTripOrderScreen() {
               onAddAddress={openAddAddress}
             />
             <BuildTripOrderInstructions value={notes} onChange={setNotes} />
-            <BuildTripOrderEstimateCard estimate={estimate} />
+            <BuildTripOrderEstimateCard
+              estimate={estimate}
+              currency={currency}
+            />
           </>
         )}
       </ScrollView>
@@ -217,6 +229,7 @@ export function BuildTripOrderScreen() {
 
       <AddRequestItemModal
         visible={isAddingItem}
+        currency={currency}
         onClose={closeItemModal}
         onAddItem={handleAddItem}
         initialItem={editingItem ?? undefined}

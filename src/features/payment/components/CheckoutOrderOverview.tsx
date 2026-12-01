@@ -2,91 +2,103 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import {
+  formatCheckoutDate,
+  formatCheckoutDateTime,
+} from "../utils/checkoutDateFormatters";
+
 interface CheckoutOrderOverviewProps {
-  itemCount: number;
   storeName: string;
-  storeLogoText: string;
-  storeLogoSubText: string;
+  storeImage?: string | null;
   routeText: string;
   neededBy?: string;
-  subtotal: number;
-  serviceFee: number;
-  taxes: number;
+  latestDeliveryBy?: string;
+  breakdownRows: Array<{
+    label: string;
+    value: number;
+    showInfo?: boolean;
+  }>;
   total: number;
-  showEstimatedBreakdown?: boolean;
+  showBreakdown: boolean;
 }
 
 export function CheckoutOrderOverview({
-  itemCount,
   storeName,
-  storeLogoText,
-  storeLogoSubText,
+  storeImage,
   routeText,
   neededBy,
-  subtotal,
-  serviceFee,
-  taxes,
+  latestDeliveryBy,
+  breakdownRows,
   total,
-  showEstimatedBreakdown = true,
+  showBreakdown,
 }: CheckoutOrderOverviewProps) {
   const { theme } = useUnistyles();
 
   return (
     <>
       <View style={styles.tripCard}>
-        <View style={styles.storeLogoContainer}>
-          <Text style={styles.storeLogoText} numberOfLines={1}>
-            {storeLogoText}
+        <View style={styles.storeIdentity}>
+          <StoreLogo
+            imageUrl={storeImage}
+            name={storeName}
+            size={76}
+          />
+          <Text style={styles.tripCardTitle} numberOfLines={2}>
+            {storeName}
           </Text>
-          {!!storeLogoSubText && (
-            <Text style={styles.storeLogoSubText} numberOfLines={1}>
-              {storeLogoSubText}
-            </Text>
-          )}
         </View>
         <View style={styles.tripCardInfo}>
-          <Text style={styles.tripCardTitle}>{storeName} Run</Text>
-          <Text style={styles.tripCardRoute}>{routeText}</Text>
-          <View style={styles.tripCardDetails}>
-            <View style={styles.tripCardDetailItem}>
-              <MaterialCommunityIcons
-                name="calendar-outline"
-                size={14}
-                color={theme.colors.text}
-                style={styles.detailIcon}
-              />
-              <Text style={styles.tripCardDetailText}>
-                {formatDate(neededBy)}
-              </Text>
+          <Text style={styles.tripCardRoute} numberOfLines={2}>
+            {routeText}
+          </Text>
+          {neededBy || latestDeliveryBy ? (
+            <View style={styles.tripCardDetails}>
+              {neededBy ? (
+                <View style={styles.tripCardDetailItem}>
+                  <MaterialCommunityIcons
+                    name="calendar-outline"
+                    size={14}
+                    color={theme.colors.text}
+                    style={styles.detailIcon}
+                  />
+                  <Text style={styles.tripCardDetailText}>
+                    {formatCheckoutDate(neededBy)}
+                  </Text>
+                </View>
+              ) : null}
+              {latestDeliveryBy ? (
+                <View style={styles.tripCardDetailItem}>
+                  <MaterialCommunityIcons
+                    name="clock-outline"
+                    size={14}
+                    color={theme.colors.text}
+                    style={styles.detailIcon}
+                  />
+                  <Text style={styles.tripCardDetailText}>
+                    Delivery by {formatCheckoutDateTime(latestDeliveryBy)}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            <Text style={styles.tripCardDetailDivider}>|</Text>
-            <View style={styles.tripCardDetailItem}>
-              <MaterialCommunityIcons
-                name="clock-outline"
-                size={14}
-                color={theme.colors.text}
-                style={styles.detailIcon}
-              />
-              <Text style={styles.tripCardDetailText}>Delivery by 6:00 PM</Text>
-            </View>
-          </View>
+          ) : null}
         </View>
       </View>
 
       <View style={styles.summaryCard}>
         <Text style={styles.summaryTitle}>Order Summary</Text>
-        {showEstimatedBreakdown ? (
-          <>
+        {showBreakdown ? (
+          breakdownRows.map((row) => (
             <SummaryRow
-              label={`Items Subtotal (${itemCount} items)`}
-              value={subtotal}
+              key={row.label}
+              label={row.label}
+              value={row.value}
+              showInfo={row.showInfo}
             />
-            <SummaryRow label="Service Fee (15%)" value={serviceFee} showInfo />
-            <SummaryRow label="Estimated Taxes (5%)" value={taxes} showInfo />
-          </>
+          ))
         ) : (
           <Text style={styles.summaryLabel}>
-            Final amount provided by the trip order
+            Final amount provided by the request
           </Text>
         )}
         <View style={styles.divider} />
@@ -135,64 +147,40 @@ function SummaryRow({
   );
 }
 
-function formatDate(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 const styles = StyleSheet.create((theme) => ({
   tripCard: {
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.md,
     borderWidth: 1,
-    flexDirection: "row",
+    alignItems: "center",
     marginBottom: theme.spacing.md,
     padding: theme.spacing.md,
   },
-  storeLogoContainer: {
+  storeIdentity: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.sm,
-    height: 70,
-    justifyContent: "center",
-    marginRight: theme.spacing.md,
-    width: 70,
-  },
-  storeLogoText: {
-    color: theme.colors.surface,
-    fontSize: 14,
-    fontStyle: "italic",
-    fontWeight: "900",
-  },
-  storeLogoSubText: {
-    color: theme.colors.surface,
-    fontSize: 8,
-    fontWeight: "bold",
-    marginTop: 2,
+    marginBottom: theme.spacing.md,
   },
   tripCardInfo: {
-    flex: 1,
-    justifyContent: "center",
+    width: "100%",
   },
   tripCardTitle: {
     color: theme.colors.text,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "bold",
-    marginBottom: 4,
+    marginTop: theme.spacing.sm,
+    textAlign: "center",
   },
   tripCardRoute: {
     color: theme.colors.text,
     fontSize: 13,
-    marginBottom: 8,
+    lineHeight: 18,
+    marginBottom: theme.spacing.sm,
+    textAlign: "center",
   },
   tripCardDetails: {
-    alignItems: "center",
-    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing.xs,
   },
   tripCardDetailItem: {
     alignItems: "center",
@@ -206,11 +194,6 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 12,
     marginLeft: 4,
     opacity: 0.6,
-  },
-  tripCardDetailDivider: {
-    color: theme.colors.border,
-    fontSize: 12,
-    marginHorizontal: 8,
   },
   summaryCard: {
     backgroundColor: theme.colors.surface,

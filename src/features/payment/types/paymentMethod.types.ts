@@ -11,29 +11,22 @@ export interface PaymentMethodItem {
   holderName?: string;
 }
 
-export interface ApiPaymentMethodCard {
+export interface ApiPaymentMethod {
+  id: string;
   brand: string;
   last4: string;
   expMonth: number;
   expYear: number;
-}
-
-export interface ApiPaymentMethod {
-  id: string;
-  type: string;
-  card?: ApiPaymentMethodCard;
   isDefault: boolean;
 }
 
 export interface SetupIntentResponse {
   clientSecret: string;
-  setupIntentId: string;
-  publishableKey?: string;
-  stripePublishableKey?: string;
 }
 
 export interface AddPaymentMethodInput {
   holderName: string;
+  countryCode: string;
   cardNumber?: string;
   expiryMonth?: string;
   expiryYear?: string;
@@ -41,8 +34,8 @@ export interface AddPaymentMethodInput {
   postalCode?: string;
 }
 
-export function mapApiPaymentMethod(apiItem: any): PaymentMethodItem {
-  const rawBrand = (apiItem.card?.brand || apiItem.brand || '').toLowerCase();
+export function mapApiPaymentMethod(apiItem: ApiPaymentMethod): PaymentMethodItem {
+  const rawBrand = apiItem.brand.toLowerCase();
   let brand: CardBrand = 'other';
   if (rawBrand.includes('visa')) brand = 'visa';
   else if (rawBrand.includes('mastercard')) brand = 'mastercard';
@@ -57,9 +50,9 @@ export function mapApiPaymentMethod(apiItem: any): PaymentMethodItem {
     other: 'Card',
   };
 
-  const expMonth = apiItem.card?.expMonth ?? apiItem.expMonth;
-  const expYear = apiItem.card?.expYear ?? apiItem.expYear;
-  const last4 = apiItem.card?.last4 ?? apiItem.last4 ?? '••••';
+  const expMonth = apiItem.expMonth;
+  const expYear = apiItem.expYear;
+  const last4 = apiItem.last4;
 
   const expMonthStr = expMonth
     ? String(expMonth).padStart(2, '0')
@@ -75,6 +68,6 @@ export function mapApiPaymentMethod(apiItem: any): PaymentMethodItem {
     last4,
     expiryMonth: expMonthStr,
     expiryYear: expYearStr,
-    isDefault: !!apiItem.isDefault,
+    isDefault: apiItem.isDefault,
   };
 }

@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   Pressable,
   ScrollView,
-  Share,
   Text,
   View,
 } from "react-native";
@@ -12,6 +11,7 @@ import { useUnistyles } from "react-native-unistyles";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useToast } from "../../../shared/components/ToastProvider";
 import {
   messageKeys,
@@ -26,8 +26,9 @@ import { RequestDetailsSummary } from "../components/RequestDetailsSummary";
 import { MarketplaceRequestItems } from "../components/MarketplaceRequestItems";
 import { SendRequestOfferModal } from "../components/SendRequestOfferModal";
 import { useRequestDetails } from "../hooks/useRequestDetails";
-import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
 import { styles } from "./marketplaceRequestDetailsScreen.styles";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { useMarketplaceRequestDetailsActions } from "../hooks/useMarketplaceRequestDetailsActions";
 
 export function MarketplaceRequestDetailsScreen() {
   const router = useRouter();
@@ -41,6 +42,9 @@ export function MarketplaceRequestDetailsScreen() {
   const requestUid = typeof uid === "string" ? uid : "";
   const submitOffer = useSubmitRequestOffer(requestUid);
   const { data: request, error, isLoading, refetch } = useRequestDetails(requestUid);
+  const storeImageMap = useStoreImageMap();
+  const { handleMessageRequester, shareRequest } =
+    useMarketplaceRequestDetailsActions(request, createConversation, showToast);
   const firstStoreName = request?.stores?.[0]?.name;
   const title = firstStoreName
     ? `${firstStoreName} Items`
@@ -100,9 +104,7 @@ export function MarketplaceRequestDetailsScreen() {
           showsVerticalScrollIndicator={false}
         >
           {isLoading ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>Loading request items...</Text>
-            </View>
+            <SkeletonLoader variant="detail" rows={3} />
           ) : error || !request ? (
             <View style={styles.stateCard}>
               <Text style={styles.stateTitle}>
@@ -126,8 +128,14 @@ export function MarketplaceRequestDetailsScreen() {
             </View>
           ) : (
             <View style={styles.sections}>
-              <RequestDetailsOverview request={request} />
-              <MarketplaceRequestItems request={request} />
+              <RequestDetailsOverview
+                request={request}
+                storeImageMap={storeImageMap}
+              />
+              <MarketplaceRequestItems
+                request={request}
+                storeImageMap={storeImageMap}
+              />
               <RequestDetailsSummary request={request} />
             </View>
           )}
@@ -250,52 +258,4 @@ export function MarketplaceRequestDetailsScreen() {
     </AppScreen>
   );
 
-  async function handleMessageRequester() {
-    if (createConversation.isPending) {
-      return;
-    }
-    if (!request?.requester.uid) {
-      showToast("Requester details are unavailable for this request.");
-      return;
-    }
-
-    try {
-      const conversation = await createConversation.mutateAsync({
-        requestId: request.uid,
-        userId: request.requester.uid,
-      });
-      router.push({
-        pathname: "/chat/[id]",
-        params: {
-          id: conversation.id,
-          requestUid: request.uid,
-          recipientName:
-            request.requester.name ?? request.requester.fName ?? "Requester",
-        },
-      });
-    } catch (failure) {
-      showToast(
-        failure instanceof Error
-          ? failure.message
-          : "Unable to start a conversation with the requester.",
-      );
-    }
-  }
-
-  async function shareRequest() {
-    if (!request) return;
-    try {
-      const link = createSharedDetailLink("request", request.uid);
-      await Share.share({
-        message: `Request: ${request.origin} to ${request.destination}.\n${link}`,
-        url: link,
-      });
-    } catch (failure) {
-      showToast(
-        failure instanceof Error
-          ? failure.message
-          : "Unable to share this request.",
-      );
-    }
-  }
 }

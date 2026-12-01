@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import {
   KeyboardStickyView,
   useKeyboardState,
@@ -20,42 +20,17 @@ import { MessageDialog } from "../components/MessageDialog";
 import { ChatComposer } from "../components/ChatComposer";
 import { ChatMessagesPanel } from "../components/ChatMessagesPanel";
 import { ChatDetailHeader } from "../components/ChatDetailHeader";
-import { RequestStatusTimeline } from "../../request/components/RequestStatusTimeline";
-import type {
-  RequestAction,
-  RequestDetailsResponse,
-} from "../../request/types/request";
+import {
+  RequestStatusTimeline,
+} from "../../request/components/RequestStatusTimeline";
 import { SelectedMessageReactions } from "../components/SelectedMessageReactions";
-import type {
-  ChatRequestOffer,
-  ChatTripOrder,
-  InboxMessage,
-} from "../types/message.types";
+import type { InboxMessage } from "../types/message.types";
 import { formatContextTitle } from "../utils/formatContextTitle";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { resolveAvatarUrl } from "../utils/resolveAvatarUrl";
 import { styles } from "../components/chatDetailScreen.styles";
-
-interface RespondingItem {
-  uid: string;
-  action: RequestAction;
-}
-
-interface ChatDetailScreenProps {
-  requestUid?: string;
-  request?: RequestDetailsResponse;
-  requesterUid?: string;
-  requestOffers?: ChatRequestOffer[];
-  tripOrder?: ChatTripOrder;
-  orderDriverUid?: string;
-  respondingOffer?: RespondingItem;
-  respondingOrder?: RespondingItem;
-  isConfirmingDelivery?: boolean;
-  onOfferAction?: (offerUid: string, action: RequestAction) => Promise<void>;
-  onOrderAction?: (orderUid: string, action: RequestAction) => Promise<void>;
-  onConfirmDelivery?: (requestUid: string) => Promise<void>;
-  onDeliveryConfirmed?: () => void;
-}
+import type { ChatDetailScreenProps } from "../types/chatDetailScreen.types";
+import { getRequestStatusTimestamps } from "../utils/getRequestStatusTimestamps";
 
 export function ChatDetailScreen({
   requestUid,
@@ -134,17 +109,34 @@ export function ChatDetailScreen({
   const conversation = inbox.find((item) => item.msgId === conversationId) as
     | InboxMessage
     | undefined;
-  const otherParticipantMessage = messages.find(
-    (message) =>
-      message.senderId &&
-      message.senderId !== "me" &&
-      message.senderId !== currentUserUid,
-  );
+  const recipientUid = conversation?.recipientUid;
+  const otherParticipantMessage =
+    messages.find(
+      (message) => {
+        const senderUid =
+          message.senderId === "me"
+            ? null
+            : (message.sender?.uid ?? message.senderId);
+        return Boolean(recipientUid && senderUid === recipientUid);
+      },
+    ) ??
+    messages.find((message) => {
+      const senderUid =
+        message.senderId === "me"
+          ? null
+          : (message.sender?.uid ?? message.senderId);
+      return Boolean(
+        senderUid && (!currentUserUid || senderUid !== currentUserUid),
+      );
+    });
   const otherParticipant = otherParticipantMessage?.sender;
-  const currentParticipant = messages.find(
-    (message) =>
-      message.senderId === "me" || message.senderId === currentUserUid,
-  )?.sender;
+  const participantUid = otherParticipantMessage
+    ? otherParticipantMessage.senderId === "me"
+      ? undefined
+      : (otherParticipantMessage.sender?.uid ??
+        otherParticipantMessage.senderId ??
+        undefined)
+    : recipientUid;
   const participantName =
     otherParticipant?.displayName ??
     conversation?.recipientName ??
@@ -152,9 +144,11 @@ export function ChatDetailScreen({
     "Conversation";
   const contextTitle = formatContextTitle(conversation?.contextType);
   const requestParticipantAvatar =
-    currentUserUid && currentUserUid === request?.requester.uid
-      ? request?.driver?.photoUrl
-      : request?.requester.photoUrl;
+    participantUid && participantUid === request?.requester.uid
+      ? request.driver?.photoUrl
+      : participantUid && participantUid === request?.driver?.uid
+        ? request.requester.photoUrl
+        : null;
   const participantAvatar = resolveAvatarUrl(
     otherParticipant?.photoUrl ??
       requestParticipantAvatar ??
@@ -170,6 +164,10 @@ export function ChatDetailScreen({
     setDialog,
     setError: interactions.setError,
   });
+  const requestStatusTimestamps = getRequestStatusTimestamps(
+    request,
+    messages,
+  );
 
   const handleSendMessage = async () => {
     const content = messageText.trim();
@@ -210,7 +208,10 @@ export function ChatDetailScreen({
       />
       {request ? (
         <View style={styles.requestStatus}>
-          <RequestStatusTimeline request={request} />
+          <RequestStatusTimeline
+            request={request}
+            statusTimestamps={requestStatusTimestamps}
+          />
         </View>
       ) : null}
       {showReactionPicker ? (

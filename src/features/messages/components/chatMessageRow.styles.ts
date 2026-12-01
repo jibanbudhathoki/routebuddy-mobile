@@ -82,12 +82,12 @@ export const styles = StyleSheet.create((theme) => ({
   },
   messageReplyName: {
     color: theme.colors.text,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   messageReplyText: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     marginTop: 2,
   },
   messageMeta: {
@@ -115,10 +115,10 @@ export const styles = StyleSheet.create((theme) => ({
   },
   reactionText: {
     color: theme.colors.text,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
   },
   messageTime: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
   },
 }));

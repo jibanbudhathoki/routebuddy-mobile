@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { CardField } from "@stripe/stripe-react-native";
+import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -19,6 +20,8 @@ export function CheckoutCardFields({
   hasFailed,
 }: CheckoutCardFieldsProps) {
   const { theme } = useUnistyles();
+  const [isCardFieldFocused, setIsCardFieldFocused] = useState(false);
+  const [isNameFocused, setIsNameFocused] = useState(false);
   const isNameValid = nameOnCard.trim().length > 0;
 
   return (
@@ -29,11 +32,16 @@ export function CheckoutCardFields({
           style={[
             styles.inputWrapper,
             styles.cardFieldWrapper,
+            isCardFieldFocused && styles.inputWrapperFocused,
             hasFailed && !isFormValid && styles.inputWrapperError,
           ]}
         >
           <CardField
             postalCodeEnabled={false}
+            onFocus={(focusedField) =>
+              setIsCardFieldFocused(focusedField !== null)
+            }
+            onBlur={() => setIsCardFieldFocused(false)}
             onCardChange={(cardDetails) =>
               onCardValidityChange(cardDetails.complete)
             }
@@ -59,6 +67,7 @@ export function CheckoutCardFields({
         <View
           style={[
             styles.inputWrapper,
+            isNameFocused && styles.inputWrapperFocused,
             hasFailed && !isNameValid && styles.inputWrapperError,
           ]}
         >
@@ -74,6 +83,8 @@ export function CheckoutCardFields({
             placeholderTextColor={theme.colors.muted}
             value={nameOnCard}
             onChangeText={onChangeName}
+            onFocus={() => setIsNameFocused(true)}
+            onBlur={() => setIsNameFocused(false)}
           />
         </View>
         {hasFailed && !isNameValid ? (
@@ -110,6 +121,9 @@ const styles = StyleSheet.create((theme) => ({
   },
   inputWrapperError: {
     borderColor: theme.colors.error,
+  },
+  inputWrapperFocused: {
+    borderColor: theme.colors.onPrimary,
   },
   cardField: {
     height: 50,

@@ -22,7 +22,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   sectionTitle: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     textTransform: "uppercase",
     marginBottom: 12,

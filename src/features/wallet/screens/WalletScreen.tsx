@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
 } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,13 +14,19 @@ import { WalletBalanceCard } from "../components/WalletBalanceCard";
 import { PendingFundsNotice } from "../components/PendingFundsNotice";
 import { WalletActivityItem } from "../components/WalletActivityItem";
 import { WithdrawalRequestsCard } from "../components/WithdrawalRequestsCard";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 export function WalletScreen() {
   const router = useRouter();
   const { theme } = useUnistyles();
   const { balance, activities, withdrawalRequests, isLoading } = useWallet();
 
-  const formattedWithdrawable = balance.withdrawableBalance.toFixed(2);
+  const formattedWithdrawable =
+    formatCurrencyAmount(
+      balance.withdrawableBalance.toFixed(2),
+      balance.currency,
+    ) ?? balance.withdrawableBalance.toFixed(2);
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.container}>
@@ -47,9 +52,7 @@ export function WalletScreen() {
       </View>
 
       {isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
+        <SkeletonLoader variant="detail" rows={3} style={styles.scrollContent} />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -77,7 +80,7 @@ export function WalletScreen() {
             </TouchableOpacity>
 
             <Text style={styles.withdrawNoticeText}>
-              Up to ${formattedWithdrawable} · processed via Interac e-Transfer
+              Up to {formattedWithdrawable} · processed via Interac e-Transfer
             </Text>
           </View>
 
@@ -85,7 +88,10 @@ export function WalletScreen() {
           <PendingFundsNotice />
 
           {/* Withdrawal Requests */}
-          <WithdrawalRequestsCard requests={withdrawalRequests} />
+          <WithdrawalRequestsCard
+            requests={withdrawalRequests}
+            currency={balance.currency}
+          />
 
           {/* Recent Activity */}
           <View style={styles.activitySection}>
@@ -103,7 +109,11 @@ export function WalletScreen() {
             <View style={styles.activityList}>
               {activities.length > 0 ? (
                 activities.map((activity) => (
-                  <WalletActivityItem key={activity.id} activity={activity} />
+                  <WalletActivityItem
+                    key={activity.id}
+                    activity={activity}
+                    currency={balance.currency}
+                  />
                 ))
               ) : (
                 <View style={styles.emptyContainer}>

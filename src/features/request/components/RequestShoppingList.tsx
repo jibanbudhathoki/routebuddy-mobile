@@ -1,17 +1,25 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { RequestDetailsResponse } from "../types/request";
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
+import type {
+  RequestDetailsResponse,
+  SharedRequestDetails,
+} from "../types/request";
 
 export function RequestShoppingList({
   request,
+  storeImageMap,
 }: {
-  request: RequestDetailsResponse;
+  request: RequestDetailsResponse | SharedRequestDetails;
+  storeImageMap?: StoreImageMap;
 }) {
   const { theme } = useUnistyles();
   const items = request.items ?? [];
   const stores = request.stores ?? [];
+  const currency = "currency" in request ? request.currency : undefined;
 
   return (
     <View>
@@ -22,10 +30,11 @@ export function RequestShoppingList({
       <View style={styles.card}>
         {stores.map((store) => (
           <View key={store.uid} style={styles.storeHeading}>
-            <MaterialCommunityIcons
-              name="store-outline"
-              size={14}
-              color={theme.colors.request}
+            <StoreLogo
+              imageUrl={storeImageMap?.byUid.get(store.uid)}
+              name={store.name}
+              size={24}
+              fallbackBackgroundColor={theme.colors.request}
             />
             <Text style={styles.storeName}>{store.name}</Text>
           </View>
@@ -46,7 +55,7 @@ export function RequestShoppingList({
                 {item.description || "-"}
               </Text>
               <Text style={styles.itemPrice}>
-                {item.estimatePrice ? `CAD ${item.estimatePrice}` : "-"}
+                {formatCurrencyAmount(item.estimatePrice, currency) ?? "-"}
               </Text>
             </View>
           ))
@@ -67,12 +76,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   heading: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.bodySmall,
     fontWeight: "700",
   },
   count: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   card: {
     backgroundColor: theme.colors.surface,
@@ -87,11 +96,11 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomWidth: 1,
     flexDirection: "row",
     gap: theme.spacing.xs,
-    minHeight: 34,
+    minHeight: 40,
   },
   storeName: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   itemRow: {
@@ -107,24 +116,24 @@ const styles = StyleSheet.create((theme) => ({
   itemName: {
     color: theme.colors.text,
     flex: 1.15,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   itemDescription: {
     color: theme.colors.muted,
     flex: 1,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   itemPrice: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
     textAlign: "right",
     width: 60,
   },
   empty: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     paddingVertical: theme.spacing.md,
     textAlign: "center",
   },

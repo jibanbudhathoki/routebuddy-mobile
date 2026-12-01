@@ -45,7 +45,7 @@ export const styles = StyleSheet.create((theme) => ({
   title: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
     textAlign: "center",
   },
@@ -89,7 +89,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   optionTitle: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.bodySmall,
     fontWeight: "700",
   },
   destructiveTitle: {
@@ -97,8 +97,8 @@ export const styles = StyleSheet.create((theme) => ({
   },
   optionDescription: {
     color: theme.colors.muted,
-    fontSize: 9,
-    lineHeight: 13,
+    fontSize: theme.typography.caption,
+    lineHeight: 18,
   },
   toggleCard: {
     backgroundColor: theme.colors.background,
@@ -127,8 +127,8 @@ export const styles = StyleSheet.create((theme) => ({
   },
   infoText: {
     color: theme.colors.text,
-    fontSize: 8,
-    lineHeight: 12,
+    fontSize: theme.typography.caption,
+    lineHeight: 18,
   },
   statusDropdown: {
     backgroundColor: theme.colors.background,
@@ -139,7 +139,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   statusPrompt: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
     paddingBottom: theme.spacing.xs,
   },
@@ -159,7 +159,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   statusChoiceText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   statusChoiceTextSelected: {
@@ -167,8 +167,8 @@ export const styles = StyleSheet.create((theme) => ({
   },
   statusFootnote: {
     color: theme.colors.muted,
-    fontSize: 9,
-    lineHeight: 13,
+    fontSize: theme.typography.compact,
+    lineHeight: 16,
     paddingTop: theme.spacing.xs,
   },
 }));

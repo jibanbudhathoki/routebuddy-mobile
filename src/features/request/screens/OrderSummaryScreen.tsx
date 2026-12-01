@@ -16,6 +16,7 @@ import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { useStores } from "../../../shared/store/hooks/useStores";
 import { calculateEstimate } from "../../../shared/utils/pricing";
+import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { validateOpenRequest } from "../validations/openRequest";
@@ -122,9 +123,6 @@ export function OrderSummaryScreen() {
     requestData.stores?.includes(store.uid),
   );
   const storeName = selectedStore?.name || "Unknown Store";
-  const storeNameParts = storeName.split(" ");
-  const storeLogoText = storeNameParts[0]?.toUpperCase() || "STORE";
-  const storeLogoSubText = storeNameParts.slice(1).join(" ").toUpperCase();
   const originCity = selectedStore?.city;
   const destinationCity = cities.find(
     (city) => city.uid === requestData.deliveryCityUid,
@@ -176,14 +174,14 @@ export function OrderSummaryScreen() {
         </Text>
         <OrderSummaryTripCard
           storeName={storeName}
-          storeLogoText={storeLogoText}
-          storeLogoSubText={storeLogoSubText}
+          storeImage={selectedStore?.image}
           routeText={routeText}
           neededBy={requestData.dayNeeded}
           latestDeliveryTime={requestData.latestDeliveryTime}
         />
         <OrderSummaryItemsList
           items={items}
+          currency={DEFAULT_PRICING_CURRENCY}
           onRemoveItem={handleRemoveItem}
           onEditItem={setEditingItem}
           onAddAnother={() =>
@@ -193,6 +191,7 @@ export function OrderSummaryScreen() {
         <OrderSummaryEstimateCard
           estimate={estimate}
           itemCount={items.length}
+          currency={DEFAULT_PRICING_CURRENCY}
         />
       </ScrollView>
 
@@ -207,6 +206,7 @@ export function OrderSummaryScreen() {
       </View>
       <AddRequestItemModal
         visible={editingItem !== null}
+        currency={DEFAULT_PRICING_CURRENCY}
         initialItem={editingItem ?? undefined}
         onClose={handleCloseEditor}
         onEditItem={handleEditItem}

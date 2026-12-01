@@ -4,8 +4,13 @@ import { Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { MyRequestCard } from "../components/MyRequestCard";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import type { MyRequestListItem } from "../types/request";
 import { useListMyRequests } from "../hooks/useListMyRequests";
+import {
+  normalizeStoreName,
+  useStoreImageMap,
+} from "../../../shared/store/hooks/useStoreImageMap";
 
 export function MyRequestsScreen() {
   const router = useRouter();
@@ -16,6 +21,7 @@ export function MyRequestsScreen() {
     isLoading,
     refetch,
   } = useListMyRequests();
+  const storeImageMap = useStoreImageMap();
 
   const showRequestDetails = (request: MyRequestListItem) => {
     router.push({
@@ -27,16 +33,28 @@ export function MyRequestsScreen() {
   const continuePayment = (request: MyRequestListItem) => {
     router.push({
       pathname: "/(modals)/request/checkout",
-      params: { postId: request.uid },
+      params: {
+        postId: request.uid,
+        storeName: request.stores.join(", "),
+        storeImageUrl: request.stores[0]
+          ? storeImageMap.byName.get(
+              normalizeStoreName(request.stores[0]),
+            )
+          : undefined,
+        origin: request.origin,
+        destination: request.destination,
+        neededBy: request.neededBy,
+        latestDeliveryBy: request.latestDeliveryBy,
+        totalCost: request.totalCost ?? undefined,
+        currency: request.currency ?? undefined,
+      },
     });
   };
 
   return (
     <View>
       {isLoading ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyStateText}>Loading your requests...</Text>
-        </View>
+        <SkeletonLoader variant="list" rows={3} />
       ) : error ? (
         <View style={styles.emptyState}>
           <Text style={styles.emptyStateTitle}>Could not load requests</Text>
@@ -57,6 +75,13 @@ export function MyRequestsScreen() {
             <MyRequestCard
               key={request.uid}
               request={request}
+              storeImageUrl={
+                request.stores?.[0]
+                  ? storeImageMap.byName.get(
+                      normalizeStoreName(request.stores[0]),
+                    )
+                  : null
+              }
               onViewDetails={showRequestDetails}
               onPayPending={continuePayment}
             />

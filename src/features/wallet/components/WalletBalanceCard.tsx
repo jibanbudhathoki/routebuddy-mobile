@@ -3,6 +3,7 @@ import { View, Text } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { WalletBalance } from "../types/wallet.types";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
 
 interface WalletBalanceCardProps {
   balance: WalletBalance;
@@ -11,9 +12,17 @@ interface WalletBalanceCardProps {
 export function WalletBalanceCard({ balance }: WalletBalanceCardProps) {
   const { theme } = useUnistyles();
 
-  const formattedTotal = balance.totalBalance.toFixed(2);
-  const formattedWithdrawable = balance.withdrawableBalance.toFixed(2);
-  const formattedEscrow = balance.escrowBalance.toFixed(2);
+  const formattedTotal =
+    formatCurrencyAmount(balance.totalBalance.toFixed(2), balance.currency) ??
+    balance.totalBalance.toFixed(2);
+  const formattedWithdrawable =
+    formatCurrencyAmount(
+      balance.withdrawableBalance.toFixed(2),
+      balance.currency,
+    ) ?? balance.withdrawableBalance.toFixed(2);
+  const formattedEscrow =
+    formatCurrencyAmount(balance.escrowBalance.toFixed(2), balance.currency) ??
+    balance.escrowBalance.toFixed(2);
 
   return (
     <View style={styles.cardContainer}>
@@ -33,7 +42,7 @@ export function WalletBalanceCard({ balance }: WalletBalanceCardProps) {
       </View>
 
       {/* Hero Balance Amount */}
-      <Text style={styles.heroAmount}>${formattedTotal}</Text>
+      <Text style={styles.heroAmount}>{formattedTotal}</Text>
 
       {/* Two Sub-cards */}
       <View style={styles.subCardsRow}>
@@ -48,7 +57,7 @@ export function WalletBalanceCard({ balance }: WalletBalanceCardProps) {
             />
             <Text style={styles.subCardTitle}>Withdrawable</Text>
           </View>
-          <Text style={styles.subCardAmount}>${formattedWithdrawable}</Text>
+          <Text style={styles.subCardAmount}>{formattedWithdrawable}</Text>
         </View>
 
         {/* Pending in Escrow */}
@@ -62,7 +71,7 @@ export function WalletBalanceCard({ balance }: WalletBalanceCardProps) {
             />
             <Text style={styles.subCardTitle}>Pending in escrow</Text>
           </View>
-          <Text style={styles.subCardAmount}>${formattedEscrow}</Text>
+          <Text style={styles.subCardAmount}>{formattedEscrow}</Text>
         </View>
       </View>
     </View>

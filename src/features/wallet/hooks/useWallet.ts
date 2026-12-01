@@ -13,6 +13,7 @@ export function useWallet() {
 
   const {
     data: balance = {
+      currency: "",
       totalBalance: 0,
       withdrawableBalance: 0,
       escrowBalance: 0,

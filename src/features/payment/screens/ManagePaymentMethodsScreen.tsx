@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   BackHandler,
 } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -17,7 +16,7 @@ import { SavedPaymentMethodItem } from "../components/SavedPaymentMethodItem";
 import { AddPaymentMethodCard } from "../components/AddPaymentMethodCard";
 import { StripeSecurityBanner } from "../components/StripeSecurityBanner";
 import { PaymentMethodActionModal } from "../components/PaymentMethodActionModal";
-import { AddPaymentMethodModal } from "../components/AddPaymentMethodModal";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 export function ManagePaymentMethodsScreen() {
   const router = useRouter();
@@ -48,14 +47,13 @@ export function ManagePaymentMethodsScreen() {
     selectedMethodForMenu,
     openMenu,
     closeMenu,
-    isAddModalOpen,
-    openAddModal,
-    closeAddModal,
     setDefault,
     deletePaymentMethod,
-    addPaymentMethod,
-    isSubmitting,
   } = usePaymentMethods();
+
+  const handleAddNew = () => {
+    router.push("/payment/add-card");
+  };
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.container}>
@@ -83,7 +81,7 @@ export function ManagePaymentMethodsScreen() {
         </View>
 
         <TouchableOpacity
-          onPress={openAddModal}
+          onPress={handleAddNew}
           style={styles.addNewButton}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           accessibilityRole="button"
@@ -100,9 +98,7 @@ export function ManagePaymentMethodsScreen() {
 
       {/* Main Content */}
       {isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
+        <SkeletonLoader variant="list" rows={3} style={styles.scrollContent} />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -133,7 +129,7 @@ export function ManagePaymentMethodsScreen() {
           {/* Add Payment Method Section */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Add Payment Method</Text>
-            <AddPaymentMethodCard onPress={openAddModal} />
+            <AddPaymentMethodCard onPress={handleAddNew} />
           </View>
 
           {/* Footer Security Banner */}
@@ -152,13 +148,6 @@ export function ManagePaymentMethodsScreen() {
         onDelete={deletePaymentMethod}
       />
 
-      {/* Add New Card Modal */}
-      <AddPaymentMethodModal
-        visible={isAddModalOpen}
-        onClose={closeAddModal}
-        onSubmit={addPaymentMethod}
-        isLoading={isSubmitting}
-      />
     </SafeAreaView>
   );
 }

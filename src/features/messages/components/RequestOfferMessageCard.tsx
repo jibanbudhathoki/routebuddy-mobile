@@ -114,7 +114,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   label: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
   },
   value: {
     color: theme.colors.text,

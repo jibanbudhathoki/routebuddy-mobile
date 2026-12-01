@@ -1,3 +1,4 @@
+import { styles } from "./signupScreen.styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
@@ -7,13 +8,14 @@ import {
   Text,
   View,
 } from "react-native";
-import { StyleSheet } from "react-native-unistyles";
+
 
 import { Button } from "../../../shared/components/Button";
 import { TextField } from "../../../shared/components/TextField";
 import { WelcomeHero } from "../components/WelcomeHero";
 import { EmailVerificationModal } from "../components/EmailVerificationModal";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
+import { SignupPasswordField } from "../components/SignupPasswordField";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import { authService } from "../services/auth.service";
 import { signUpSchema } from "../validations/auth";
@@ -41,6 +43,7 @@ export function SignupScreen({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [requestError, setRequestError] = useState<string>();
   const [verificationEmail, setVerificationEmail] = useState<string>();
+  const [verificationEmailSent, setVerificationEmailSent] = useState(true);
   const [isVerificationVisible, setIsVerificationVisible] = useState(false);
   const googleSignIn = useGoogleSignIn();
 
@@ -77,7 +80,7 @@ export function SignupScreen({
 
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      await authService.signUp({
+      const response = await authService.signUp({
         email: normalizedEmail,
         fullName: fullName.trim(),
         password,
@@ -85,6 +88,7 @@ export function SignupScreen({
         termsAccepted: acceptedTerms,
         platform: Platform.OS,
       });
+      setVerificationEmailSent(response.data.otpSent ?? true);
       setVerificationEmail(normalizedEmail);
       setIsVerificationVisible(true);
     } catch (error) {
@@ -102,7 +106,9 @@ export function SignupScreen({
     <View style={styles.screen}>
       <EmailVerificationModal
         email={verificationEmail ?? ""}
+        emailSent={verificationEmailSent}
         visible={isVerificationVisible}
+        onResent={() => setVerificationEmailSent(true)}
         onVerified={() => {
           setIsVerificationVisible(false);
           onEmailVerified();
@@ -157,7 +163,7 @@ export function SignupScreen({
                 onChangeText={setEmail}
                 value={email}
               />
-              <PasswordField
+              <SignupPasswordField
                 placeholder="Password"
                 value={password}
                 visible={showPassword}
@@ -165,7 +171,7 @@ export function SignupScreen({
                 onChangeText={setPassword}
                 onToggle={() => setShowPassword((current) => !current)}
               />
-              <PasswordField
+              <SignupPasswordField
                 placeholder="Confirm password"
                 value={confirmPassword}
                 visible={showConfirmPassword}
@@ -249,109 +255,3 @@ export function SignupScreen({
     </View>
   );
 }
-
-type PasswordFieldProps = {
-  placeholder: string;
-  value: string;
-  visible: boolean;
-  error?: string;
-  onChangeText: (value: string) => void;
-  onToggle: () => void;
-};
-
-function PasswordField({
-  placeholder,
-  value,
-  visible,
-  error,
-  onChangeText,
-  onToggle,
-}: PasswordFieldProps) {
-  return (
-    <TextField
-      leftElement={
-        <MaterialCommunityIcons
-          name="lock-outline"
-          size={24}
-          color={styles.icon.color}
-          style={styles.inputIcon}
-        />
-      }
-      rightElement={
-        <Pressable
-          accessibilityLabel={`Toggle ${placeholder.toLowerCase()}`}
-          onPress={onToggle}
-        >
-          <MaterialCommunityIcons
-            name={visible ? "eye-outline" : "eye-off-outline"}
-            size={24}
-            color={styles.icon.color}
-          />
-        </Pressable>
-      }
-      placeholder={placeholder}
-      secureTextEntry={!visible}
-      error={error}
-      onChangeText={onChangeText}
-      value={value}
-    />
-  );
-}
-
-const styles = StyleSheet.create((theme) => ({
-  screen: { backgroundColor: theme.colors.surface, flex: 1 },
-  keyboardView: { flex: 1 },
-  scrollContent: { flexGrow: 1 },
-  bottomSheet: {
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: theme.radius.lg,
-    borderTopRightRadius: theme.radius.lg,
-    marginTop: -32,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.lg,
-    paddingBottom: theme.spacing.xl * 2,
-  },
-  header: { marginBottom: theme.spacing.lg },
-  title: { color: theme.colors.text, fontSize: 27, fontWeight: "700" },
-  description: {
-    color: theme.colors.muted,
-    fontSize: 15,
-    marginTop: theme.spacing.xs,
-  },
-  form: { gap: theme.spacing.md },
-  icon: { color: theme.colors.text },
-  inputIcon: { marginRight: theme.spacing.sm },
-  termsRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-  },
-  termsIcon: { color: theme.colors.text },
-  termsText: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  termsLink: { color: theme.colors.text, fontWeight: "600" },
-  dividerContainer: {
-    alignItems: "center",
-    flexDirection: "row",
-    marginVertical: theme.spacing.xs,
-  },
-  dividerLine: { backgroundColor: theme.colors.border, flex: 1, height: 1 },
-  dividerText: {
-    color: theme.colors.muted,
-    fontSize: 12,
-    fontWeight: "600",
-    paddingHorizontal: theme.spacing.md,
-  },
-  footer: { marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
-  footerText: { color: theme.colors.muted, fontSize: 15, textAlign: "center" },
-  footerLink: { color: theme.colors.text, fontWeight: "600" },
-  requestError: {
-    color: theme.colors.error,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-}));

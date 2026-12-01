@@ -22,7 +22,10 @@ import { RequestTripPreviewCard } from "../components/RequestTripPreviewCard";
 import { useRequestCreation } from "../context/RequestCreationContext";
 import type { RequestItem } from "../types/request";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
-import { calculateEstimate } from "../../../shared/utils/pricing";
+import {
+  calculateEstimate,
+  DEFAULT_PRICING_CURRENCY,
+} from "../../../shared/utils/pricing";
 
 export function BuildShoppingListScreen() {
   const insets = useSafeAreaInsets();
@@ -34,6 +37,7 @@ export function BuildShoppingListScreen() {
   const { cities } = useCities();
 
   const items = requestData.items ?? [];
+  const currency = DEFAULT_PRICING_CURRENCY;
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [editingItem, setEditingItem] = useState<RequestItem | null>(null);
   const estimate = calculateEstimate(items);
@@ -130,13 +134,7 @@ export function BuildShoppingListScreen() {
       >
         <RequestTripPreviewCard
           storeName={storeName}
-          storeLogoText={
-            selectedStore?.name.split(/\s+/)[0]?.toUpperCase() || "STORE"
-          }
-          storeLogoSubText={
-            selectedStore?.name.split(/\s+/).slice(1).join(" ").toUpperCase() ||
-            ""
-          }
+          storeImage={selectedStore?.image}
           routeText={routeText}
           neededBy={requestData.dayNeeded}
           latestDeliveryTime={requestData.latestDeliveryTime}
@@ -144,6 +142,7 @@ export function BuildShoppingListScreen() {
 
         <RequestItemsEditor
           items={items}
+          currency={currency}
           onRemoveItem={handleRemoveItem}
           onEditItem={(item) => {
             setEditingItem(item);
@@ -158,6 +157,7 @@ export function BuildShoppingListScreen() {
           <OrderSummaryEstimateCard
             estimate={estimate}
             itemCount={items.length}
+            currency={currency}
           />
         ) : null}
       </ScrollView>
@@ -175,6 +175,7 @@ export function BuildShoppingListScreen() {
 
       <AddRequestItemModal
         visible={isAddingItem}
+        currency={currency}
         onClose={closeItemModal}
         onAddItem={handleAddItem}
         initialItem={editingItem ?? undefined}

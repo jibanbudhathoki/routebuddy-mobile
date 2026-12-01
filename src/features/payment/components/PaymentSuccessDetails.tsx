@@ -5,8 +5,7 @@ import { PaymentSuccessOrderSummary } from "./PaymentSuccessOrderSummary";
 interface PaymentSuccessDetailsProps {
   isRequestPublished?: boolean;
   storeName: string;
-  storeLogoText: string;
-  storeLogoSubText: string;
+  storeImage?: string | null;
   routeText: string;
   neededBy?: string;
   latestDeliveryTime?: string;
@@ -36,8 +35,7 @@ export function PaymentSuccessDetails(props: PaymentSuccessDetailsProps) {
       <PaymentSuccessOrderSummary
         isRequestPublished={props.isRequestPublished}
         storeName={props.storeName}
-        storeLogoText={props.storeLogoText}
-        storeLogoSubText={props.storeLogoSubText}
+        storeImage={props.storeImage}
         routeText={props.routeText}
         neededBy={props.neededBy}
         latestDeliveryTime={props.latestDeliveryTime}

@@ -204,7 +204,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   replyTitle: {
     color: theme.colors.text,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   replyText: {

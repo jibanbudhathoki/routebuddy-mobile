@@ -29,7 +29,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   currentLabel: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.bodySmall,
     fontWeight: "700",
   },
   option: {
@@ -49,7 +49,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   label: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   selectedLabel: {
@@ -64,8 +64,8 @@ export const styles = StyleSheet.create((theme) => ({
     paddingVertical: 2,
   },
   countText: {
-    color: theme.colors.request,
-    fontSize: 10,
+    color: theme.colors.requestSoftText,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   selectedCountBadge: {

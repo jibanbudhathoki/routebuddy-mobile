@@ -2,24 +2,40 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { RequestDetailsResponse } from "../types/request";
-import { formatRequestDate, formatRequestTime } from "../utils/requestFormatters";
+import type {
+  RequestDetailsResponse,
+  SharedRequestDetails,
+} from "../types/request";
+import {
+  formatRequestDate,
+  formatRequestMonthDay,
+  formatRequestTime,
+} from "../utils/requestFormatters";
+
+export type RequestStatusTimestamps = Partial<
+  Record<"accepted" | "shopping" | "delivering" | "delivered", string>
+>;
 
 const statusSteps = [
-  { label: "Open", icon: "text-box-outline" },
-  { label: "Accepted", icon: "handshake-outline" },
-  { label: "Shopping", icon: "cart-outline" },
-  { label: "Delivering", icon: "car-outline" },
-  { label: "Delivered", icon: "flag-checkered" },
+  { status: "open", label: "Open", icon: "text-box-outline" },
+  { status: "accepted", label: "Accepted", icon: "handshake-outline" },
+  { status: "shopping", label: "Shopping", icon: "cart-outline" },
+  { status: "delivering", label: "Delivering", icon: "car-outline" },
+  { status: "delivered", label: "Delivered", icon: "flag-checkered" },
 ] as const;
 
 export function RequestStatusTimeline({
   request,
+  statusTimestamps,
 }: {
-  request: RequestDetailsResponse;
+  request: RequestDetailsResponse | SharedRequestDetails;
+  statusTimestamps?: RequestStatusTimestamps;
 }) {
   const { theme } = useUnistyles();
   const currentStep = getCurrentStep(request.status);
+  const normalizedStatus = request.status.toLowerCase();
+  const updatedAt =
+    "updatedAt" in request ? request.updatedAt : undefined;
 
   return (
     <View>
@@ -30,6 +46,25 @@ export function RequestStatusTimeline({
             const isComplete = index < currentStep;
             const isCurrent = index === currentStep;
             const isActive = isComplete || isCurrent;
+            const timestamp =
+              step.status === "open"
+                ? request.createdAt
+                : step.status === "delivered" && normalizedStatus === "completed"
+                  ? updatedAt ?? statusTimestamps?.delivered
+                  : statusTimestamps?.[step.status] ??
+                    (isCurrent ? updatedAt : undefined);
+            const timeLabel = timestamp
+              ? `${step.status === "open" || step.status === "delivered" ? formatRequestMonthDay(timestamp) : formatRequestDate(timestamp)}\n${formatRequestTime(timestamp)}`
+              : isCurrent &&
+                  index > 0 &&
+                  normalizedStatus !== "delivered" &&
+                  normalizedStatus !== "completed"
+                ? "In progress"
+                : "--";
+            const isCompletedIntermediateStep =
+              isComplete &&
+              step.status !== "open" &&
+              step.status !== "delivered";
 
             return (
               <View key={step.label} style={styles.step}>
@@ -59,13 +94,20 @@ export function RequestStatusTimeline({
                 <Text style={[styles.stepLabel, isCurrent && styles.currentLabel]}>
                   {step.label}
                 </Text>
-                <Text style={styles.stepTime} numberOfLines={2}>
-                  {index === 0
-                    ? `${formatRequestDate(request.createdAt)}\n${formatRequestTime(request.createdAt)}`
-                    : isCurrent && index > 0
-                      ? "In progress"
-                      : "--"}
-                </Text>
+                {isCompletedIntermediateStep ? (
+                  <View style={styles.stepDone}>
+                    <MaterialCommunityIcons
+                      name="check"
+                      size={13}
+                      color={theme.colors.request}
+                    />
+                    <Text style={styles.stepDoneText}>Done</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.stepTime} numberOfLines={2}>
+                    {timeLabel}
+                  </Text>
+                )}
               </View>
             );
           })}
@@ -94,7 +136,7 @@ function getCurrentStep(status: string) {
 const styles = StyleSheet.create((theme) => ({
   heading: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
     marginBottom: theme.spacing.xs,
   },
@@ -149,7 +191,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   stepLabel: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.caption,
     marginTop: theme.spacing.xs,
   },
   currentLabel: {
@@ -158,10 +200,22 @@ const styles = StyleSheet.create((theme) => ({
   },
   stepTime: {
     color: theme.colors.muted,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: theme.typography.caption,
+    lineHeight: 16,
     marginBottom: theme.spacing.sm,
     marginTop: 2,
     textAlign: "center",
+  },
+  stepDone: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 2,
+    justifyContent: "center",
+    marginBottom: theme.spacing.sm,
+    marginTop: 2,
+  },
+  stepDoneText: {
+    color: theme.colors.request,
+    fontSize: theme.typography.caption,
   },
 }));

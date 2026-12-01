@@ -132,7 +132,7 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
   },
   name: {
-    fontSize: 20,
+    fontSize: theme.typography.heading,
     fontWeight: "700",
     color: theme.colors.text,
     marginBottom: 4,
@@ -143,7 +143,7 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: 6,
   },
   statsText: {
-    fontSize: 14,
+    fontSize: theme.typography.body,
     color: theme.colors.muted,
   },
 }));

@@ -34,7 +34,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   label: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.body,
     fontWeight: '600',
     marginBottom: theme.spacing.sm,
   },
@@ -53,7 +53,7 @@ const styles = StyleSheet.create((theme) => ({
   input: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     minHeight: 56,
   },
   placeholder: {
@@ -61,7 +61,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   error: {
     color: theme.colors.error,
-    fontSize: 13,
+    fontSize: theme.typography.bodySmall,
     marginTop: theme.spacing.xs,
   },
 }));

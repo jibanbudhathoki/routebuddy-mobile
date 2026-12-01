@@ -2,12 +2,16 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { TripDetailsResponse } from "../types/trip";
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import type { SharedTripDetails, TripDetailsResponse } from "../types/trip";
 
 export function TripDetailsRouteSections({
   trip,
+  storeImageMap,
 }: {
-  trip: TripDetailsResponse;
+  trip: TripDetailsResponse | SharedTripDetails;
+  storeImageMap?: StoreImageMap;
 }) {
   const { theme } = useUnistyles();
 
@@ -20,6 +24,7 @@ export function TripDetailsRouteSections({
             <StoreRow
               key={store.uid}
               name={store.name}
+              imageUrl={storeImageMap?.byUid.get(store.uid)}
               location={`${store.location.city.name}, ${store.location.province.name}`}
               showDivider={index < trip.stores.length - 1}
             />
@@ -54,18 +59,18 @@ function SectionTitle({ title }: { title: string }) {
 
 function StoreRow({
   name,
+  imageUrl,
   location,
   showDivider,
 }: {
   name: string;
+  imageUrl?: string | null;
   location: string;
   showDivider: boolean;
 }) {
   return (
     <View style={[styles.storeRow, showDivider && styles.storeRowDivider]}>
-      <View style={styles.storeLogo}>
-        <Text style={styles.storeLogoText}>{getInitials(name)}</Text>
-      </View>
+      <StoreLogo imageUrl={imageUrl} name={name} size={32} />
       <View style={styles.storeInfo}>
         <Text style={styles.storeName} numberOfLines={1}>
           {name}
@@ -96,26 +101,13 @@ function RouteStop({ label, location }: { label: string; location: string }) {
   );
 }
 
-function getInitials(name: string | null | undefined) {
-  const safeName = typeof name === "string" ? name.trim() : "";
-  const initials = safeName
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  return initials || "?";
-}
-
 const styles = StyleSheet.create((theme) => ({
   section: {
     gap: 5,
   },
   sectionTitle: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   card: {
@@ -136,19 +128,6 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomColor: theme.colors.border,
     borderBottomWidth: 1,
   },
-  storeLogo: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: 5,
-    height: 32,
-    justifyContent: "center",
-    width: 32,
-  },
-  storeLogoText: {
-    color: theme.colors.onPrimary,
-    fontSize: 11,
-    fontWeight: "800",
-  },
   storeInfo: {
     flex: 1,
     gap: 2,
@@ -156,12 +135,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   storeName: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.body,
     fontWeight: "600",
   },
   storeItems: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   routeCard: {
     alignItems: "center",
@@ -180,12 +159,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   stopLabel: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   stopLocation: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.bodySmall,
     marginTop: 2,
   },
   mapButton: {
@@ -200,7 +179,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   mapButtonText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "500",
   },
 }));

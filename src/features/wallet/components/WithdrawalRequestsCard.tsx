@@ -3,12 +3,17 @@ import { View, Text } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { WithdrawalRequestItem } from "../types/wallet.types";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
 
 interface WithdrawalRequestsCardProps {
   requests: WithdrawalRequestItem[];
+  currency: string;
 }
 
-export function WithdrawalRequestsCard({ requests }: WithdrawalRequestsCardProps) {
+export function WithdrawalRequestsCard({
+  requests,
+  currency,
+}: WithdrawalRequestsCardProps) {
   const { theme } = useUnistyles();
 
   if (!requests || requests.length === 0) {
@@ -66,7 +71,8 @@ export function WithdrawalRequestsCard({ requests }: WithdrawalRequestsCardProps
               <View style={styles.cardTop}>
                 <View>
                   <Text style={styles.amountText}>
-                    ${item.amount.toFixed(2)}
+                    {formatCurrencyAmount(item.amount.toFixed(2), currency) ??
+                      item.amount.toFixed(2)}
                   </Text>
                   <Text style={styles.destinationText}>
                     {item.destinationEmail}

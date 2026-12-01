@@ -9,7 +9,7 @@ import type {
   SubmitAppReviewPayload,
 } from "../types/appReview";
 import {
-  appReviewSchema,
+  appReviewResponseSchema,
   submitAppReviewPayloadSchema,
 } from "../validations/appReview";
 
@@ -29,7 +29,7 @@ export const appReviewService = {
         body,
       },
     );
-    return appReviewSchema.parse(response);
+    return appReviewResponseSchema.parse(response).data;
   },
 };
 

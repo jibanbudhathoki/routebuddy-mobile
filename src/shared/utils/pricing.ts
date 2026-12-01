@@ -1,3 +1,5 @@
+export const DEFAULT_PRICING_CURRENCY = "CAD";
+
 export const PRICING_RATES = {
   SERVICE_FEE_RATE: 0.15,
   TAX_RATE: 0.05,

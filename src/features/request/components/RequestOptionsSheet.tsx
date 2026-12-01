@@ -205,7 +205,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   title: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   closeButton: {
@@ -245,7 +245,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   optionTitle: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   destructiveText: {
@@ -253,7 +253,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   description: {
     color: theme.colors.muted,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: theme.typography.compact,
+    lineHeight: 16,
   },
 }));

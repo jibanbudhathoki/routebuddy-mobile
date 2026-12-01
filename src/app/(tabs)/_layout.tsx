@@ -182,7 +182,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingTop: 10,
   },
   tabBarLabel: {
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "500",
   },
   addButton: {

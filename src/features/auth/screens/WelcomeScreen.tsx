@@ -94,9 +94,9 @@ const styles = StyleSheet.create((theme) => ({
   },
   benefitText: {
     color: theme.colors.onPrimary,
-    fontSize: 8,
+    fontSize: theme.typography.caption,
     fontWeight: '600',
-    lineHeight: 12,
+    lineHeight: 18,
     textAlign: 'center',
   },
   actions: {

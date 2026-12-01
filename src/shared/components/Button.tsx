@@ -57,7 +57,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   label: {
     color: theme.colors.onPrimary,
-    fontSize: 17,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: '600',
   },
 }));

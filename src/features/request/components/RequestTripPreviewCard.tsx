@@ -1,11 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
-import { StyleSheet } from "react-native-unistyles";
+import { StyleSheet, useUnistyles } from "react-native-unistyles";
+
+import { StoreLogo } from "../../../shared/components/StoreLogo";
 
 interface RequestTripPreviewCardProps {
   storeName: string;
-  storeLogoText: string;
-  storeLogoSubText: string;
+  storeImage?: string | null;
   routeText: string;
   neededBy?: string;
   latestDeliveryTime?: string;
@@ -13,24 +14,21 @@ interface RequestTripPreviewCardProps {
 
 export function RequestTripPreviewCard({
   storeName,
-  storeLogoText,
-  storeLogoSubText,
+  storeImage,
   routeText,
   neededBy,
   latestDeliveryTime,
 }: RequestTripPreviewCardProps) {
+  const { theme } = useUnistyles();
+
   return (
     <View style={styles.card}>
-      <View style={styles.storeLogoContainer}>
-        <Text style={styles.storeLogoText} numberOfLines={1}>
-          {storeLogoText}
-        </Text>
-        {!!storeLogoSubText && (
-          <Text style={styles.storeLogoSubText} numberOfLines={1}>
-            {storeLogoSubText}
-          </Text>
-        )}
-      </View>
+      <StoreLogo
+        imageUrl={storeImage}
+        name={storeName}
+        size={70}
+        fallbackBackgroundColor={theme.colors.request}
+      />
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={1}>
           {storeName} Run
@@ -98,31 +96,11 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: theme.spacing.xl,
     marginTop: theme.spacing.md,
   },
-  storeLogoContainer: {
-    width: 70,
-    height: 70,
-    backgroundColor: theme.colors.request,
-    borderRadius: theme.radius.sm,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: theme.spacing.md,
-  },
-  storeLogoText: {
-    color: theme.colors.onPrimary,
-    fontWeight: "900",
-    fontSize: 14,
-    fontStyle: "italic",
-  },
-  storeLogoSubText: {
-    color: theme.colors.onPrimary,
-    fontWeight: "bold",
-    fontSize: 8,
-    marginTop: 2,
-  },
   info: {
     flex: 1,
     justifyContent: "center",
     minWidth: 0,
+    marginLeft: theme.spacing.md,
   },
   title: {
     fontSize: 18,

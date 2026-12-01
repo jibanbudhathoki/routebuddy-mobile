@@ -5,6 +5,7 @@ import { useUnistyles } from 'react-native-unistyles';
 import { useRouter } from 'expo-router';
 import { AppScreen } from '../../../shared/components/AppScreen';
 import { NotificationBellButton } from '../../../shared/components/NotificationBellButton';
+import { SkeletonLoader } from '../../../shared/components/SkeletonLoader';
 import { useUnreadNotificationCount } from '../../notifications/hooks/useNotifications';
 import { MyRequestsScreen } from '../../request/screens/MyRequestsScreen';
 import { useListMyAssignedRequests } from '../../request/hooks/useListMyAssignedRequests';
@@ -143,9 +144,7 @@ export function TripScreen() {
               </View>
             </View>
             {isLoading ? (
-              <View style={styles.emptyState}>
-                <Text style={styles.emptyStateText}>Loading your trips...</Text>
-              </View>
+              <SkeletonLoader variant="list" rows={3} />
             ) : error ? (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyStateTitle}>Could not load trips</Text>

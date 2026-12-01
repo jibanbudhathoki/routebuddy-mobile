@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useListMyAssignedRequests } from "../../request/hooks/useListMyAssignedRequests";
 import { RequesterAvatar } from "./TripOrdersSection";
 import { styles } from "./assignedToMeOrders.styles";
@@ -18,12 +19,7 @@ export function AssignedToMeOrders() {
   } = useListMyAssignedRequests();
 
   if (isLoading) {
-    return (
-      <View style={styles.stateCard}>
-        <ActivityIndicator color={theme.colors.text} />
-        <Text style={styles.stateText}>Loading orders assigned to you...</Text>
-      </View>
-    );
+    return <SkeletonLoader variant="list" rows={3} />;
   }
 
   if (error) {
@@ -81,6 +77,7 @@ export function AssignedToMeOrders() {
           <RequesterAvatar
             name={order.requester.name}
             photoUrl={order.requester.photoUrl ?? null}
+            size={38}
           />
           <View style={styles.orderSummary}>
             <Text numberOfLines={1} style={styles.requesterName}>

@@ -1,13 +1,18 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import type { RequestDetailsResponse } from "../types/request";
 
+import { styles } from "./MarketplaceRequestItems.styles";
 export function MarketplaceRequestItems({
   request,
+  storeImageMap,
 }: {
   request: RequestDetailsResponse;
+  storeImageMap?: StoreImageMap;
 }) {
   const { theme } = useUnistyles();
   const stores = request.stores ?? [];
@@ -22,13 +27,22 @@ export function MarketplaceRequestItems({
       <View style={styles.storeCard}>
         <View style={styles.storeTopRow}>
           <View style={styles.storeIdentity}>
-            <View style={styles.storeIcon}>
-              <MaterialCommunityIcons
-                name="storefront-outline"
-                size={26}
-                color={theme.colors.onPrimary}
+            {stores.length === 1 ? (
+              <StoreLogo
+                imageUrl={storeImageMap?.byUid.get(stores[0].uid)}
+                name={stores[0].name}
+                size={56}
+                fallbackBackgroundColor={theme.colors.primary}
               />
-            </View>
+            ) : (
+              <View style={styles.storeIcon}>
+                <MaterialCommunityIcons
+                  name="storefront-outline"
+                  size={26}
+                  color={theme.colors.onPrimary}
+                />
+              </View>
+            )}
             <View style={styles.storeDetails}>
               <Text style={styles.storeName} numberOfLines={1}>
                 {storeTitle}
@@ -128,210 +142,3 @@ function formatEstimatedPrice(value: string | null | undefined) {
   if (!value) return "-";
   return /^CAD\b/i.test(value) ? value : `CAD ${value}`;
 }
-
-const styles = StyleSheet.create((theme) => ({
-  storeCard: {
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  storeTopRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 76,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm,
-  },
-  storeIdentity: {
-    alignItems: "center",
-    flex: 1,
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    minWidth: 0,
-  },
-  storeIcon: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: 6,
-    height: 56,
-    justifyContent: "center",
-    width: 50,
-  },
-  storeDetails: {
-    flex: 1,
-    gap: 5,
-    minWidth: 0,
-  },
-  storeName: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  itemCount: {
-    color: theme.colors.muted,
-    fontSize: 11,
-  },
-  estimatedTotal: {
-    alignItems: "flex-end",
-    marginLeft: theme.spacing.xs,
-    maxWidth: "38%",
-  },
-  totalAmount: {
-    color: theme.colors.text,
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  totalCaption: {
-    color: theme.colors.muted,
-    fontSize: 11,
-    marginTop: 5,
-  },
-  noteRow: {
-    alignItems: "center",
-    borderTopColor: theme.colors.border,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    minHeight: 58,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-  },
-  cartIcon: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  note: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  itemsSection: {
-    gap: theme.spacing.xs,
-  },
-  sectionHeading: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  table: {
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  tableHeader: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
-    flexDirection: "row",
-    minHeight: 38,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  headerText: {
-    color: theme.colors.text,
-    fontSize: 11,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  numberColumn: {
-    width: 26,
-  },
-  itemColumn: {
-    flex: 0.85,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  descriptionColumn: {
-    flex: 1.35,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  priceColumn: {
-    width: 66,
-  },
-  itemRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    minHeight: 50,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  itemDivider: {
-    borderBottomColor: theme.colors.border,
-    borderBottomWidth: 1,
-  },
-  number: {
-    color: theme.colors.text,
-    fontSize: 11,
-    textAlign: "center",
-  },
-  itemName: {
-    color: theme.colors.text,
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  description: {
-    color: theme.colors.text,
-    fontSize: 11,
-    lineHeight: 15,
-  },
-  price: {
-    color: theme.colors.text,
-    fontSize: 11,
-    fontWeight: "700",
-    textAlign: "right",
-  },
-  emptyItems: {
-    color: theme.colors.muted,
-    fontSize: 12,
-    padding: theme.spacing.md,
-    textAlign: "center",
-  },
-  subtotalCard: {
-    alignItems: "center",
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: theme.spacing.xs,
-    minHeight: 52,
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: theme.spacing.xs,
-  },
-  tagIcon: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: 18,
-    height: 34,
-    justifyContent: "center",
-    width: 34,
-  },
-  subtotalDetails: {
-    flex: 1,
-    gap: 3,
-  },
-  subtotalLabel: {
-    color: theme.colors.text,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  subtotalCount: {
-    color: theme.colors.muted,
-    fontWeight: "400",
-  },
-  estimateNote: {
-    color: theme.colors.muted,
-    fontSize: 11,
-  },
-  subtotalAmount: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "800",
-  },
-}));

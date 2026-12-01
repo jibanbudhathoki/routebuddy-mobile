@@ -30,7 +30,7 @@ export type {
 } from "../types/profile";
 
 export const profileService = {
-  async getProfileSummary(): Promise<ProfileSummary> {
+  async getProfileSummary(): Promise<ProfileSummary | null> {
     const response = await apiRequest<unknown>(
       apiEndpoints.profile.profileSummary,
       { method: "GET" },
@@ -42,7 +42,7 @@ export const profileService = {
     return parsed.data;
   },
 
-  async getProfile(): Promise<UserProfile> {
+  async getProfile(): Promise<UserProfile | null> {
     const response = await apiRequest<unknown>(apiEndpoints.profile.base, {
       method: "GET",
     });
@@ -57,10 +57,16 @@ export const profileService = {
       method: "PUT",
       body: payload,
     });
-    return parseProfileResponse(response);
+    const updatedProfile = parseProfileResponse(response);
+    if (!updatedProfile) {
+      throw new Error("The profile update response did not include a profile.");
+    }
+    return updatedProfile;
   },
 
-  async getNotificationPreferences(): Promise<ProfileNotificationPreferences> {
+  async getNotificationPreferences(): Promise<
+    ProfileNotificationPreferences | null
+  > {
     const response = await apiRequest<unknown>(
       apiEndpoints.profile.getNotificationPreferences,
       { method: "GET" },
@@ -76,7 +82,13 @@ export const profileService = {
       apiEndpoints.profile.updateNotificationPreferences,
       { method: "PATCH", body: payload },
     );
-    return parseNotificationPreferencesResponse(response);
+    const updatedPreferences = parseNotificationPreferencesResponse(response);
+    if (!updatedPreferences) {
+      throw new Error(
+        "The notification preferences response did not include preferences.",
+      );
+    }
+    return updatedPreferences;
   },
 
   async uploadProfilePhoto(
@@ -120,23 +132,29 @@ export const profileService = {
   },
 };
 
-function parseProfileResponse(response: unknown): UserProfile {
+function parseProfileResponse(response: unknown): UserProfile | null {
   const parsedResponse = profileApiResponseSchema.parse(response);
   if (!parsedResponse.success) {
     throw new Error(parsedResponse.message || "The profile request failed.");
+  }
+  if (parsedResponse.data === null) {
+    return null;
   }
   return userProfileSchema.parse(parsedResponse.data);
 }
 
 function parseNotificationPreferencesResponse(
   response: unknown,
-): ProfileNotificationPreferences {
+): ProfileNotificationPreferences | null {
   const parsedResponse =
     profileNotificationPreferencesResponseSchema.parse(response);
   if (!parsedResponse.success) {
     throw new Error(
       parsedResponse.message || "The notification preferences request failed.",
     );
+  }
+  if (parsedResponse.data === null) {
+    return null;
   }
   return profileNotificationPreferencesSchema.parse(parsedResponse.data);
 }

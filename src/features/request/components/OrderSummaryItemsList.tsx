@@ -2,10 +2,12 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
 import type { RequestItem } from "../types/request";
 
 interface OrderSummaryItemsListProps {
   items: RequestItem[];
+  currency?: string;
   onRemoveItem: (id: string) => void;
   onEditItem: (item: RequestItem) => void;
   onAddAnother: () => void;
@@ -13,6 +15,7 @@ interface OrderSummaryItemsListProps {
 
 export function OrderSummaryItemsList({
   items,
+  currency = DEFAULT_PRICING_CURRENCY,
   onRemoveItem,
   onEditItem,
   onAddAnother,
@@ -38,9 +41,8 @@ export function OrderSummaryItemsList({
               )}
             </View>
             <View style={styles.priceContainer}>
-              <Text style={styles.priceSymbol}>$</Text>
-              <Text style={styles.priceText}>
-                {Number(item.estimatedPrice).toFixed(2)}
+              <Text style={styles.priceText} numberOfLines={1}>
+                {currency} {Number(item.estimatedPrice).toFixed(2)}
               </Text>
             </View>
             <View style={styles.actions}>
@@ -139,17 +141,12 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     justifyContent: "flex-end",
     marginRight: theme.spacing.md,
-    width: 60,
-  },
-  priceSymbol: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "bold",
-    marginRight: 4,
+    width: 84,
   },
   priceText: {
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: 12,
+    fontWeight: "600",
   },
   actions: {
     alignItems: "center",

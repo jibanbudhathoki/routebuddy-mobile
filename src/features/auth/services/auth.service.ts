@@ -1,6 +1,16 @@
-import { apiRequest } from '../../../shared/api/apiClient';
+import { ApiError, apiRequest } from '../../../shared/api/apiClient';
 import { apiEndpoints } from '../../../constant/url';
-import { saveAuthSession } from './authStorage';
+import {
+  getAuthSession,
+  saveAuthSession,
+  signOutFirebaseUser,
+} from './authStorage';
+import { deviceTokenStorage } from '../../../shared/storage/deviceTokenStorage';
+import {
+  isRetryableLogoutError,
+  sendLogoutRequest,
+} from './logoutApi';
+import { queueLogoutRetry } from './logoutRetry';
 import type {
   AuthResponse,
   GoogleSessionRequest,
@@ -9,6 +19,12 @@ import type {
   SignUpRequest,
   VerifyEmailRequest,
 } from '../types/auth';
+import {
+  forgotPasswordEmailSchema,
+  authMessageResponseSchema,
+  googleSessionResponseSchema,
+  signUpResponseSchema,
+} from '../validations/auth';
 
 type AuthMessageResponse = {
   success: boolean;
@@ -18,19 +34,30 @@ type AuthMessageResponse = {
 
 export const authService = {
   async signUp(request: SignUpRequest) {
-    const response = await apiRequest<AuthMessageResponse>(
+    const response = await apiRequest<unknown>(
       apiEndpoints.auth.register,
       {
         body: request,
         method: 'POST',
+        skipAuth: true,
       },
     );
 
-    if (!response.success) {
-      throw new Error(response.message || 'Unable to create your account.');
+    const parsedResponse = signUpResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ||
+          'The account creation response was invalid.',
+      );
     }
 
-    return response;
+    if (!parsedResponse.data.success) {
+      throw new Error(
+        parsedResponse.data.message || 'Unable to create your account.',
+      );
+    }
+
+    return parsedResponse.data;
   },
 
   async verifyEmail(request: VerifyEmailRequest) {
@@ -39,6 +66,7 @@ export const authService = {
       {
         body: request,
         method: 'POST',
+        skipAuth: true,
       },
     );
 
@@ -49,12 +77,42 @@ export const authService = {
     return response;
   },
 
+  async resendEmailVerification(email: string) {
+    const validatedEmail = forgotPasswordEmailSchema.parse(email);
+    const response = await apiRequest<unknown>(
+      apiEndpoints.auth.resendEmailVerification,
+      {
+        body: { email: validatedEmail },
+        method: 'POST',
+        skipAuth: true,
+      },
+    );
+
+    const parsedResponse = authMessageResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ||
+          'The resend verification response was invalid.',
+      );
+    }
+
+    if (!parsedResponse.data.success) {
+      throw new Error(
+        parsedResponse.data.message || 'Unable to resend the verification code.',
+      );
+    }
+
+    return parsedResponse.data;
+  },
+
   async forgotPassword(email: string) {
+    const validatedEmail = forgotPasswordEmailSchema.parse(email);
     const response = await apiRequest<AuthMessageResponse>(
       apiEndpoints.auth.forgotPassword,
       {
-        body: { email },
+        body: { email: validatedEmail },
         method: 'POST',
+        skipAuth: true,
       },
     );
 
@@ -71,6 +129,7 @@ export const authService = {
       {
         body: request,
         method: 'POST',
+        skipAuth: true,
       },
     );
 
@@ -82,9 +141,11 @@ export const authService = {
   },
 
   async logIn(request: LoginRequest) {
+    await signOutFirebaseUser();
     const response = await apiRequest<any>(apiEndpoints.auth.login, {
       body: request,
       method: 'POST',
+      skipAuth: true,
     });
 
     const payload = response.data || response;
@@ -106,56 +167,37 @@ export const authService = {
     request: GoogleSessionRequest,
     googleUser: AuthResponse['user'],
   ) {
-    const response = await apiRequest<{
-      success?: boolean;
-      message?: string;
-      data?: {
-        idToken?: string;
-        accessToken?: string;
-        refreshToken?: string;
-        user?: {
-          uid?: string;
-          id?: string;
-          displayName?: string;
-          fullName?: string;
-          email?: string;
-        };
-      };
-      idToken?: string;
-      accessToken?: string;
-      refreshToken?: string;
-      user?: {
-        uid?: string;
-        id?: string;
-        displayName?: string;
-        fullName?: string;
-        email?: string;
-      };
-    }>(apiEndpoints.auth.session, {
+    const response = await apiRequest<unknown>(apiEndpoints.auth.session, {
       body: request,
       method: 'POST',
+      skipAuth: true,
     });
 
-    if (response.success === false) {
-      throw new Error(response.message || 'Unable to sign in with Google.');
+    const parsedResponse = googleSessionResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ||
+          'The Google session response was invalid.',
+      );
     }
 
-    const payload = response.data ?? response;
-    const accessToken = payload.idToken || payload.accessToken;
-    if (!accessToken) {
-      throw new Error(response.message || 'The Google session response did not include an access token.');
+    if (!parsedResponse.data.success) {
+      throw new Error(
+        parsedResponse.data.message || 'Unable to sign in with Google.',
+      );
+    }
+
+    const user = parsedResponse.data.data?.user;
+    if (!user) {
+      throw new Error('The Google session response did not include a user.');
     }
 
     const authSession: AuthResponse = {
-      accessToken,
-      refreshToken: payload.refreshToken,
+      accessToken: request.idToken,
       user: {
-        id: payload.user?.uid || payload.user?.id || googleUser.id,
-        fullName:
-          payload.user?.displayName ||
-          payload.user?.fullName ||
-          googleUser.fullName,
-        email: payload.user?.email || googleUser.email,
+        id: user.uid,
+        fullName: user.displayName ?? googleUser.fullName,
+        email: user.email ?? googleUser.email,
       },
     };
 
@@ -164,11 +206,38 @@ export const authService = {
   },
 
   async logOut(): Promise<void> {
+    const session = await getAuthSession();
+    if (!session?.accessToken) {
+      return;
+    }
+
+    let deviceToken: string | null = null;
     try {
-      await apiRequest<any>(apiEndpoints.auth.logout, {
-        method: 'POST',
-      });
+      deviceToken = await deviceTokenStorage.get();
     } catch (error) {
+      console.warn('Could not read the device token for logout:', error);
+    }
+
+    try {
+      await sendLogoutRequest(session.accessToken, deviceToken);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        return;
+      }
+
+      if (isRetryableLogoutError(error)) {
+        try {
+          await queueLogoutRetry(
+            session.accessToken,
+            deviceToken,
+            session.user.id,
+          );
+        } catch (retryError) {
+          console.warn('Could not persist a pending logout retry:', retryError);
+        }
+        return;
+      }
+
       console.warn('Backend logout error (revoking sessions):', error);
     }
   },

@@ -117,7 +117,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   dropdownValue: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
   },
   statusOption: {
     alignItems: "center",

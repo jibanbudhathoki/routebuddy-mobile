@@ -1,5 +1,5 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   Alert,
@@ -17,6 +17,7 @@ import { useToast } from "../../../shared/components/ToastProvider";
 import { styles } from "../components/tripDetailsScreen.styles";
 import { DeleteTripConfirmationModal } from "../components/DeleteTripConfirmationModal";
 import { TripDetailsContent } from "../components/TripDetailsContent";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import {
   TripOptionsSheet,
   type TripOptionAction,
@@ -28,6 +29,8 @@ import { useToggleTripOrders } from "../hooks/useToggleTripOrders";
 import { useUpdateTripStatus } from "../hooks/useUpdateTripStatus";
 import type { TripOrder, TripStatus } from "../types/trip";
 import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { TripDetailsHeader } from "../components/TripDetailsHeader";
 
 export function TripDetailsScreen() {
   const router = useRouter();
@@ -41,6 +44,7 @@ export function TripDetailsScreen() {
   const toggleTripOrders = useToggleTripOrders();
   const updateTripStatus = useUpdateTripStatus();
   const { data: trip, error, isLoading, refetch } = useTripDetails(tripUid);
+  const storeImageMap = useStoreImageMap();
   const {
     data: orders = [],
     error: ordersError,
@@ -51,43 +55,15 @@ export function TripDetailsScreen() {
   return (
     <AppScreen>
       <View style={styles.screen}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={() => router.back()}
-            style={styles.headerAction}
-          >
-            <MaterialCommunityIcons
-              name="chevron-left"
-              size={25}
-              color={theme.colors.text}
-            />
-          </Pressable>
-          <Text style={styles.headerTitle}>Trip Details</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Trip options"
-            accessibilityState={{ disabled: !trip }}
-            disabled={!trip}
-            onPress={() => setShowOptions(true)}
-            style={styles.headerAction}
-          >
-            <MaterialCommunityIcons
-              name="dots-horizontal"
-              size={22}
-              color={theme.colors.text}
-            />
-          </Pressable>
-        </View>
+        <TripDetailsHeader
+          hasTrip={Boolean(trip)}
+          onBack={() => router.back()}
+          onOpenOptions={() => setShowOptions(true)}
+        />
 
         <ScrollView showsVerticalScrollIndicator={false}>
           {isLoading ? (
-            <View style={styles.stateContent}>
-              <View style={styles.stateCard}>
-                <Text style={styles.stateText}>Loading trip details...</Text>
-              </View>
-            </View>
+            <SkeletonLoader variant="detail" rows={4} />
           ) : error || !trip ? (
             <View style={styles.stateContent}>
               <View style={styles.stateCard}>
@@ -114,6 +90,7 @@ export function TripDetailsScreen() {
           ) : (
             <TripDetailsContent
               trip={trip}
+              storeImageMap={storeImageMap}
               orders={orders}
               isLoadingOrders={isLoadingOrders}
               ordersError={ordersError}

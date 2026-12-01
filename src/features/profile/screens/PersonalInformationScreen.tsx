@@ -10,34 +10,17 @@ import {
 } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { z } from "zod";
-
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { AddressLocationSelectionModal } from "../../../shared/components/AddressLocationSelectionModal";
 import type { LocationOption } from "../../../shared/location/types/location";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { PersonalInformationFields } from "../components/PersonalInformationFields";
 import { useProfile } from "../hooks/useProfile";
 import { useProfilePhoto } from "../hooks/useProfilePhoto";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { styles } from "./personalInformationScreen.styles";
-
-const personalInfoSchema = z.object({
-  displayName: z
-    .string()
-    .trim()
-    .min(1, "Full name is required.")
-    .max(100, "Full name must be 100 characters or fewer."),
-  phone: z
-    .string()
-    .trim()
-    .max(20, "Phone number must be 20 characters or fewer."),
-  cityUid: z.string(),
-  homeTown: z
-    .string()
-    .trim()
-    .max(100, "Hometown must be 100 characters or fewer."),
-});
+import { personalInfoSchema } from "../validations/profile";
 
 export function PersonalInformationScreen() {
   const router = useRouter();
@@ -86,8 +69,8 @@ export function PersonalInformationScreen() {
 
   useEffect(() => {
     if (!profile) return;
-    setDisplayName(profile.displayName);
-    setEmail(profile.email);
+    setDisplayName(profile.displayName ?? "");
+    setEmail(profile.email ?? "");
     setPhone(profile.phone ?? "");
     setHomeTown(profile.homeTown ?? "");
     const profileCityUid =
@@ -182,13 +165,23 @@ export function PersonalInformationScreen() {
         </View>
 
         {isLoading && !profile ? (
-          <View style={styles.statusCard} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={theme.colors.text} />
-            <Text style={styles.statusText}>Loading personal information...</Text>
-          </View>
+          <SkeletonLoader variant="form" rows={4} />
         ) : error && !profile ? (
           <View style={styles.statusCard}>
             <Text style={styles.errorText}>{error}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void refetch()}
+              style={styles.retryButton}
+            >
+              <Text style={styles.retryText}>Try Again</Text>
+            </Pressable>
+          </View>
+        ) : !profile ? (
+          <View style={styles.statusCard}>
+            <Text style={styles.errorText}>
+              Profile information is unavailable.
+            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => void refetch()}

@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { CommunityCard } from "./CommunityCard";
 import type { CommunityTab } from "./CommunityScreenHeader";
 import type { Community } from "../types/community";
@@ -58,7 +59,7 @@ export function CommunityList({
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
-          refreshing={isRefreshing}
+          refreshing={isRefreshing && !isLoading}
           onRefresh={onRefresh}
           tintColor={theme.colors.text}
         />
@@ -77,10 +78,7 @@ export function CommunityList({
         </View>
       ) : null}
       {isLoading && communities.length === 0 ? (
-        <View style={styles.state}>
-          <ActivityIndicator size="large" color={theme.colors.text} />
-          <Text style={styles.stateText}>Loading communities...</Text>
-        </View>
+        <SkeletonLoader variant="list" rows={4} />
       ) : error && communities.length === 0 ? (
         <View style={styles.state}>
           <MaterialCommunityIcons

@@ -8,14 +8,29 @@ const myTripSchema = z.object({
   price: z.union([z.string(), z.number()]).nullable().transform((price) =>
     price == null ? null : String(price),
   ),
+  currency: z.string().min(1).nullable().optional(),
   status: z.string().min(1),
-  origin: z.string(),
-  destination: z.string(),
+  origin: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((value) => value ?? "Location unavailable"),
+  destination: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((value) => value ?? "Location unavailable"),
   driver: z.object({
-    name: z.string(),
+    name: z
+      .string()
+      .nullable()
+      .optional()
+      .transform((value) => value ?? "Driver"),
     photoUrl: z.string().nullable().optional(),
   }),
 });
+
+export const tripListItemSchema = myTripSchema;
 
 export const myTripsResponseSchema = z.object({
   success: z.boolean().optional(),

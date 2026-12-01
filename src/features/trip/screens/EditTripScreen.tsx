@@ -1,9 +1,10 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
@@ -118,42 +119,38 @@ export function EditTripScreen() {
           <View style={styles.headerButton} />
         </View>
 
-        {isLoading || !trip ? (
+        {isLoading ? <SkeletonLoader variant="form" rows={4} /> : null}
+        {!isLoading && !trip ? (
           <View style={styles.state}>
-            {isLoading ? (
-              <ActivityIndicator color={theme.colors.text} />
-            ) : (
-              <>
-                <Text style={styles.errorText}>
-                  {error?.message ?? "Trip details are unavailable."}
-                </Text>
-                <Pressable onPress={() => refetch()}>
-                  <Text style={styles.retry}>Try again</Text>
-                </Pressable>
-              </>
-            )}
+            <Text style={styles.errorText}>
+              {error?.message ?? "Trip details are unavailable."}
+            </Text>
+            <Pressable onPress={() => refetch()}>
+              <Text style={styles.retry}>Try again</Text>
+            </Pressable>
           </View>
-        ) : (
-          <>
-            <EditTripFields
-              trip={trip}
-              form={form}
-              cities={cities}
-              stores={stores}
-              storesLoading={storesLoading}
-              onChange={(updates) =>
-                setForm((current) => ({ ...current, ...updates }))
-              }
+        ) : null}
+        {trip && !isLoading ? (
+          <EditTripFields
+            trip={trip}
+            form={form}
+            cities={cities}
+            stores={stores}
+            storesLoading={storesLoading}
+            onChange={(updates) =>
+              setForm((current) => ({ ...current, ...updates }))
+            }
+          />
+        ) : null}
+        {trip && !isLoading ? (
+          <View style={styles.footer}>
+            <PrimaryButton
+              title={updateTrip.isPending ? "Saving..." : "Save Changes"}
+              onPress={() => void handleSave()}
+              disabled={updateTrip.isPending || citiesLoading || storesLoading}
             />
-            <View style={styles.footer}>
-              <PrimaryButton
-                title={updateTrip.isPending ? "Saving..." : "Save Changes"}
-                onPress={() => void handleSave()}
-                disabled={updateTrip.isPending || citiesLoading || storesLoading}
-              />
-            </View>
-          </>
-        )}
+          </View>
+        ) : null}
       </View>
     </AppScreen>
   );

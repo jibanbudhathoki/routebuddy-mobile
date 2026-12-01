@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, TextInput } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +10,7 @@ import { useCities } from "../../../shared/city/hooks/useCities";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 export function LocationSearchScreen() {
   const insets = useSafeAreaInsets();
@@ -91,7 +92,7 @@ export function LocationSearchScreen() {
         <Text style={styles.recentLabel}>Recent</Text>
 
         {isLoading ? (
-          <ActivityIndicator size="large" color={theme.colors.text} style={{ marginTop: 20 }} />
+          <SkeletonLoader variant="list" rows={4} />
         ) : (
           <View style={styles.listContainer}>
             {cities.map((city) => {

@@ -218,6 +218,6 @@ const styles = StyleSheet.create((theme) => ({
   },
   duration: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
   },
 }));

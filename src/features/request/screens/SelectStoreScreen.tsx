@@ -14,6 +14,7 @@ export function SelectStoreScreen() {
       initialSelectedStores={requestData.stores || []}
       accentColor={theme.colors.request}
       accentSoftColor={theme.colors.requestSoft}
+      onClose={() => router.back()}
       onSave={(selectedStores) => {
         updateRequestData({ stores: selectedStores });
         router.back();

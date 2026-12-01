@@ -128,13 +128,13 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
   },
   listItemTitle: {
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "bold",
     color: theme.colors.text,
     marginBottom: 4,
   },
   listItemSubtitle: {
-    fontSize: 14,
+    fontSize: theme.typography.body,
     color: theme.colors.muted,
   },
   listItemRight: {
@@ -142,7 +142,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   listItemRightText: {
-    fontSize: 14,
+    fontSize: theme.typography.body,
     fontWeight: "600",
     color: theme.colors.text,
     marginRight: theme.spacing.xs,
@@ -160,7 +160,7 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing.xs,
   },
   counterText: {
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "bold",
     color: theme.colors.text,
     marginHorizontal: theme.spacing.sm,

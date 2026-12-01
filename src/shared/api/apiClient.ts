@@ -1,16 +1,17 @@
 import axios, { type AxiosRequestConfig } from 'axios';
+import {
+  ApiError,
+  getApiCode,
+  getApiMessage,
+  isTerminalRefreshFailure,
+  toRefreshApiError,
+} from './apiError';
 
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code?: string;
-  readonly details?: unknown;
+export { ApiError } from './apiError';
 
-  constructor(message: string, status: number, code?: string, details?: unknown) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.details = details;
+declare module 'axios' {
+  export interface AxiosRequestConfig<D = any> {
+    skipAuth?: boolean;
   }
 }
 
@@ -20,7 +21,27 @@ type ApiRequestOptions = Omit<AxiosRequestConfig, 'baseURL' | 'data' | 'headers'
   timeoutMs?: number;
 };
 
-import { clearAuthSession, getAccessToken, getAuthSession, saveAuthSession } from '../../features/auth/services/authStorage';
+export interface ApiAuthSession {
+  refreshToken?: string | null;
+  persistTokens: (
+    accessToken: string,
+    refreshToken?: string | null,
+  ) => Promise<void>;
+}
+
+export interface ApiAuthDependencies {
+  getAccessToken: () => Promise<string | null>;
+  getSession: () => Promise<ApiAuthSession | null>;
+  getFirebaseIdToken: (forceRefresh: boolean) => Promise<string | null>;
+  clearAuthSession: () => Promise<void>;
+  onSessionExpired: () => void;
+}
+
+let authDependencies: ApiAuthDependencies | null = null;
+
+export function configureApiAuth(dependencies: ApiAuthDependencies): void {
+  authDependencies = dependencies;
+}
 
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
 const defaultTimeoutMs = 15_000;
@@ -34,17 +55,24 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use(async (config) => {
-  const token = await getAccessToken();
-  if (token && config.headers) {
+  const token = config.skipAuth
+    ? null
+    : await authDependencies?.getAccessToken();
+  if (!config.skipAuth && token && config.headers && !config.headers.get('Authorization')) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
 
 let isRefreshing = false;
-let failedQueue: Array<{ resolve: (value?: unknown) => void; reject: (reason?: any) => void }> = [];
+type FailedRequest = {
+  resolve: (value: string | null) => void;
+  reject: (reason: unknown) => void;
+};
 
-const processQueue = (error: any, token: string | null = null) => {
+let failedQueue: FailedRequest[] = [];
+
+const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach((prom) => {
     if (error) {
       prom.reject(error);
@@ -59,15 +87,23 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const auth = authDependencies;
     const isAuthRoute =
       originalRequest?.url?.includes('/auth/logout') ||
       originalRequest?.url?.includes('/auth/sign-in') ||
       originalRequest?.url?.includes('/auth/session') ||
       originalRequest?.url?.includes('/auth/delete-account');
 
-    if (error.response?.status === 401 && !originalRequest?._retry && !isAuthRoute) {
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      auth &&
+      !originalRequest?.skipAuth &&
+      !originalRequest?._retry &&
+      !isAuthRoute
+    ) {
       if (isRefreshing) {
-        return new Promise(function (resolve, reject) {
+        return new Promise<string | null>(function (resolve, reject) {
           failedQueue.push({ resolve, reject });
         })
           .then((token) => {
@@ -83,53 +119,97 @@ apiClient.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const session = await getAuthSession();
-        if (!session?.refreshToken) {
-          throw new Error("No refresh token available");
+        const session = await auth.getSession();
+        if (!session) {
+          throw new ApiError(
+            'Your session has expired. Please log in again.',
+            401,
+            'SESSION_EXPIRED',
+          );
         }
 
-        // Import the JSON file directly to read the API key
-        const googleServices = require('../../../google-services.json');
-        const apiKey = googleServices.client[0].api_key[0].current_key;
+        let newAccessToken: string;
+        let newRefreshToken = session.refreshToken;
+        if (session.refreshToken) {
+          const googleServices = require('../../../google-services.json');
+          const apiKey = googleServices.client[0].api_key[0].current_key;
 
-        if (!apiKey) {
-          throw new Error("Could not find API key in google-services.json");
-        }
-
-        // Call Firebase REST API directly using the key from google-services.json
-        const refreshResponse = await axios.post(
-          `https://securetoken.googleapis.com/v1/token?key=${apiKey}`,
-          {
-            grant_type: 'refresh_token',
-            refresh_token: session.refreshToken,
+          if (!apiKey) {
+            throw new Error("Could not find API key in google-services.json");
           }
-        );
 
-        const newAccessToken = refreshResponse.data.id_token;
-        const newRefreshToken = refreshResponse.data.refresh_token;
+          const refreshResponse = await axios.post<{
+            id_token?: unknown;
+            refresh_token?: unknown;
+          }>(
+            `https://securetoken.googleapis.com/v1/token?key=${apiKey}`,
+            new URLSearchParams({
+              grant_type: 'refresh_token',
+              refresh_token: session.refreshToken,
+            }).toString(),
+            {
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+              },
+              timeout: defaultTimeoutMs,
+            },
+          );
 
-        // Save new session
-        await saveAuthSession({
-          accessToken: newAccessToken,
-          refreshToken: newRefreshToken,
-          user: session.user,
-        });
+          const refreshTokenResponse = refreshResponse.data.refresh_token;
+          const accessTokenResponse = refreshResponse.data.id_token;
+          if (
+            typeof accessTokenResponse !== 'string' ||
+            !accessTokenResponse ||
+            typeof refreshTokenResponse !== 'string' ||
+            !refreshTokenResponse
+          ) {
+            throw new ApiError(
+              'The authentication service returned an invalid refresh response.',
+              502,
+              'INVALID_REFRESH_RESPONSE',
+            );
+          }
+          newAccessToken = accessTokenResponse;
+          newRefreshToken = refreshTokenResponse;
+        } else {
+          const firebaseIdToken = await auth.getFirebaseIdToken(true);
+          if (!firebaseIdToken) {
+            throw new ApiError(
+              'Your session has expired. Please log in again.',
+              401,
+              'SESSION_EXPIRED',
+            );
+          }
+          newAccessToken = firebaseIdToken;
+        }
+
+        await session.persistTokens(newAccessToken, newRefreshToken);
 
         processQueue(null, newAccessToken);
         
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
-        await clearAuthSession();
-        return Promise.reject(
-          new ApiError(
-            'Your session has expired. Please log in again.',
-            401,
-            'SESSION_EXPIRED',
-            refreshError,
-          ),
-        );
+        const refreshApiError = toRefreshApiError(refreshError);
+        processQueue(refreshApiError, null);
+
+        if (isTerminalRefreshFailure(refreshError)) {
+          try {
+            await auth.clearAuthSession();
+          } finally {
+            auth.onSessionExpired();
+          }
+
+          return Promise.reject(
+            new ApiError(
+              'Your session has expired. Please log in again.',
+              401,
+              'SESSION_EXPIRED',
+            ),
+          );
+        }
+
+        return Promise.reject(refreshApiError);
       } finally {
         isRefreshing = false;
       }
@@ -200,40 +280,4 @@ export async function apiRequest<T>(
       error,
     );
   }
-}
-
-function getApiMessage(payload: unknown, fallback: string): string {
-  if (typeof payload === 'string' && payload.trim()) {
-    return payload;
-  }
-  
-  if (typeof payload === 'object' && payload !== null) {
-    const record = payload as Record<string, unknown>;
-    
-    if (typeof record.message === 'string' && record.message.trim()) {
-      return record.message;
-    }
-    
-    if (typeof record.error === 'string' && record.error.trim()) {
-      return record.error;
-    }
-    
-    if (typeof record.error === 'object' && record.error !== null) {
-      const nestedError = record.error as Record<string, unknown>;
-      if (typeof nestedError.message === 'string' && nestedError.message.trim()) {
-        return nestedError.message;
-      }
-    }
-  }
-
-  return fallback || 'The request could not be completed.';
-}
-
-function getApiCode(payload: unknown): string | undefined {
-  if (typeof payload === 'object' && payload !== null && 'code' in payload) {
-    const code = payload.code;
-    return typeof code === 'string' ? code : undefined;
-  }
-
-  return undefined;
 }

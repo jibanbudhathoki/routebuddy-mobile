@@ -103,7 +103,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   tagline: {
     color: theme.colors.text,
-    fontSize: 9,
+    fontSize: theme.typography.caption,
     fontWeight: '700',
     letterSpacing: 1.1,
   },

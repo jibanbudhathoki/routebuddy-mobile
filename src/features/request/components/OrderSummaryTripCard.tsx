@@ -2,10 +2,11 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+
 interface OrderSummaryTripCardProps {
   storeName: string;
-  storeLogoText: string;
-  storeLogoSubText: string;
+  storeImage?: string | null;
   routeText: string;
   neededBy?: string;
   latestDeliveryTime?: string;
@@ -13,8 +14,7 @@ interface OrderSummaryTripCardProps {
 
 export function OrderSummaryTripCard({
   storeName,
-  storeLogoText,
-  storeLogoSubText,
+  storeImage,
   routeText,
   neededBy,
   latestDeliveryTime,
@@ -23,16 +23,12 @@ export function OrderSummaryTripCard({
 
   return (
     <View style={styles.tripCard}>
-      <View style={styles.storeLogoContainer}>
-        <Text style={styles.storeLogoText} numberOfLines={1}>
-          {storeLogoText}
-        </Text>
-        {!!storeLogoSubText && (
-          <Text style={styles.storeLogoSubText} numberOfLines={1}>
-            {storeLogoSubText}
-          </Text>
-        )}
-      </View>
+      <StoreLogo
+        imageUrl={storeImage}
+        name={storeName}
+        size={70}
+        fallbackBackgroundColor={theme.colors.request}
+      />
       <View style={styles.tripCardInfo}>
         <Text style={styles.tripCardTitle}>{storeName} Run</Text>
         <Text style={styles.tripCardRoute}>{routeText}</Text>
@@ -93,30 +89,11 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: theme.spacing.xl,
     padding: theme.spacing.md,
   },
-  storeLogoContainer: {
-    alignItems: "center",
-    backgroundColor: theme.colors.request,
-    borderRadius: theme.radius.sm,
-    height: 70,
-    justifyContent: "center",
-    marginRight: theme.spacing.md,
-    width: 70,
-  },
-  storeLogoText: {
-    color: theme.colors.onPrimary,
-    fontSize: 14,
-    fontStyle: "italic",
-    fontWeight: "900",
-  },
-  storeLogoSubText: {
-    color: theme.colors.onPrimary,
-    fontSize: 8,
-    fontWeight: "bold",
-    marginTop: 2,
-  },
   tripCardInfo: {
     flex: 1,
     justifyContent: "center",
+    marginLeft: theme.spacing.md,
+    minWidth: 0,
   },
   tripCardTitle: {
     color: theme.colors.text,

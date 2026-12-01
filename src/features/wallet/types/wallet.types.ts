@@ -1,4 +1,5 @@
 export interface WalletBalance {
+  currency: string;
   totalBalance: number;
   withdrawableBalance: number;
   escrowBalance: number;
@@ -20,23 +21,20 @@ export interface WalletActivity {
 }
 
 export interface ApiWalletSummary {
-  balance?: number;
-  totalBalance?: number;
-  withdrawable?: number;
-  withdrawableBalance?: number;
-  pendingEscrow?: number;
-  escrowBalance?: number;
-  totalEarned?: number;
-  totalWithdrawn?: number;
+  currency: string;
+  totalBalance: number;
+  withdrawable: number;
+  pendingEscrow: number;
 }
 
 export interface ApiWalletActivity {
   id: string;
-  type: string;
+  walletId: string;
+  orderId: string | null;
+  type: "credit" | "debit";
+  reason: "delivery_payout" | "withdrawal" | "reversal";
   amount: number;
-  description: string;
   createdAt: string;
-  status?: string;
 }
 
 export interface WithdrawalRequestItem {
@@ -44,10 +42,10 @@ export interface WithdrawalRequestItem {
   walletId: string;
   amount: number;
   destinationEmail: string;
-  status: "pending" | "paid" | "failed" | string;
+  status: "pending" | "paid" | "failed";
   requestedAt: string;
-  paidAt?: string | null;
-  paidByAdminId?: string | null;
+  paidAt: string | null;
+  paidByAdminId: string | null;
 }
 
 export interface ApiWithdrawalRequest {
@@ -56,10 +54,18 @@ export interface ApiWithdrawalRequest {
 }
 
 export interface ApiWithdrawalResponse {
+  success: true;
   message: string;
-  withdrawalId: string;
-  amount: number;
-  status: string;
+  data: {
+    id: string;
+    walletId: string;
+    amount: string;
+    destinationEmail: string;
+    status: string;
+    requestedAt: string;
+    paidAt: string | null;
+    paidByAdminId: string | null;
+  };
 }
 
 export interface WithdrawInput {
@@ -68,46 +74,28 @@ export interface WithdrawInput {
 }
 
 export interface WithdrawalResult {
-  email: string;
+  message: string;
+  withdrawalId: string;
+  walletId: string;
   amount: number;
-  securityAnswer: string;
-  timestamp: string;
+  destinationEmail: string;
+  status: string;
+  requestedAt: string;
+  paidAt: string | null;
+  paidByAdminId: string | null;
 }
 
-export function mapApiWalletSummary(data: any): WalletBalance {
-  const withdrawable =
-    typeof data?.withdrawable === "number"
-      ? data.withdrawable
-      : typeof data?.withdrawableBalance === "number"
-      ? data.withdrawableBalance
-      : typeof data?.balance === "number"
-      ? data.balance
-      : 0;
-
-  const escrow =
-    typeof data?.pendingEscrow === "number"
-      ? data.pendingEscrow
-      : typeof data?.escrowBalance === "number"
-      ? data.escrowBalance
-      : 0;
-
-  const total =
-    typeof data?.totalBalance === "number"
-      ? data.totalBalance
-      : Number((withdrawable + escrow).toFixed(2));
-
+export function mapApiWalletSummary(data: ApiWalletSummary): WalletBalance {
   return {
-    withdrawableBalance: Number(withdrawable.toFixed(2)),
-    escrowBalance: Number(escrow.toFixed(2)),
-    totalBalance: Number(total.toFixed(2)),
+    currency: data.currency.toUpperCase(),
+    totalBalance: Number(data.totalBalance.toFixed(2)),
+    withdrawableBalance: Number(data.withdrawable.toFixed(2)),
+    escrowBalance: Number(data.pendingEscrow.toFixed(2)),
   };
 }
 
-export function mapApiWalletActivity(item: any): WalletActivity {
-  const isPositive =
-    item.type === "credit" ||
-    item.reason === "delivery_payout" ||
-    item.reason === "reversal";
+export function mapApiWalletActivity(item: ApiWalletActivity): WalletActivity {
+  const isPositive = item.type === "credit";
   const isWithdrawal = item.type === "debit" || item.reason === "withdrawal";
 
   let title = "Transaction";
@@ -119,8 +107,6 @@ export function mapApiWalletActivity(item: any): WalletActivity {
     title = "Withdrawal Request";
   } else if (item.reason === "reversal") {
     title = "Withdrawal Reversal";
-  } else if (item.description) {
-    title = item.description;
   } else if (isWithdrawal) {
     title = "Withdrawal";
   } else {
@@ -128,7 +114,7 @@ export function mapApiWalletActivity(item: any): WalletActivity {
   }
 
   let dateFormatted = "Recent";
-  const dateField = item.createdAt || item.date || item.requestedAt;
+  const dateField = item.createdAt;
   if (dateField) {
     try {
       dateFormatted = new Date(dateField).toLocaleDateString("en-US", {
@@ -140,17 +126,16 @@ export function mapApiWalletActivity(item: any): WalletActivity {
     }
   }
 
-  const rawAmount = Number(item.amount);
-  const amount = !isNaN(rawAmount) ? Math.abs(rawAmount) : 0;
+  const amount = Math.abs(item.amount);
 
   return {
-    id: item.id || String(Math.random()),
+    id: item.id,
     title,
     date: dateFormatted,
     category: isWithdrawal ? "Withdrawal" : "Earnings",
     amount,
     isPositive,
-    status: item.status === "pending" ? "pending" : "completed",
+    status: "completed",
     type: isWithdrawal ? "withdrawal" : "earnings",
   };
 }

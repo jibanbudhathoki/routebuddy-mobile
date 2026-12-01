@@ -31,7 +31,7 @@ export function CheckoutPaymentActions({
           <MaterialCommunityIcons
             name="lock-outline"
             size={18}
-            color={theme.colors.surface}
+            color={theme.colors.onPrimary}
           />
         </View>
         <Text style={styles.securityText}>
@@ -48,13 +48,13 @@ export function CheckoutPaymentActions({
             disabled={isInitializing}
           >
             {isInitializing ? (
-              <ActivityIndicator color={theme.colors.surface} />
+              <ActivityIndicator color={theme.colors.onPrimary} />
             ) : (
               <>
                 <MaterialCommunityIcons
                   name="lock-outline"
                   size={20}
-                  color={theme.colors.surface}
+                  color={theme.colors.onPrimary}
                   style={styles.payIcon}
                 />
                 <Text style={styles.payButtonText}>Try Again</Text>
@@ -72,13 +72,13 @@ export function CheckoutPaymentActions({
           disabled={isInitializing}
         >
           {isInitializing ? (
-            <ActivityIndicator color={theme.colors.surface} />
+            <ActivityIndicator color={theme.colors.onPrimary} />
           ) : (
             <>
               <MaterialCommunityIcons
                 name="lock-outline"
                 size={20}
-                color={theme.colors.surface}
+                color={theme.colors.onPrimary}
                 style={styles.payIcon}
               />
               <Text style={styles.payButtonText}>
@@ -149,7 +149,7 @@ const styles = StyleSheet.create((theme) => ({
     marginRight: theme.spacing.sm,
   },
   payButtonText: {
-    color: theme.colors.surface,
+    color: theme.colors.onPrimary,
     fontSize: 18,
     fontWeight: "bold",
   },

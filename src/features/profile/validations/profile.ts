@@ -23,7 +23,7 @@ const ratingSchema = z
   .pipe(z.number().min(0).max(5));
 
 export const profileSummarySchema: z.ZodType<ProfileSummary> = z.object({
-  displayName: z.string(),
+  displayName: z.string().nullable(),
   photoUrl: z.string().url().nullable(),
   rating: ratingSchema,
 });
@@ -31,7 +31,24 @@ export const profileSummarySchema: z.ZodType<ProfileSummary> = z.object({
 export const profileSummaryResponseSchema = z.object({
   success: z.boolean(),
   message: z.string(),
-  data: profileSummarySchema,
+  data: profileSummarySchema.nullable(),
+});
+
+export const personalInfoSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(1, "Full name is required.")
+    .max(100, "Full name must be 100 characters or fewer."),
+  phone: z
+    .string()
+    .trim()
+    .max(20, "Phone number must be 20 characters or fewer."),
+  cityUid: z.string(),
+  homeTown: z
+    .string()
+    .trim()
+    .max(100, "Hometown must be 100 characters or fewer."),
 });
 
 export const profileNotificationPreferencesSchema: z.ZodType<ProfileNotificationPreferences> =
@@ -78,12 +95,12 @@ const profileLocationSchema: z.ZodType<ProfileLocation> = z.object({
 export const userProfileSchema: z.ZodType<UserProfile> = z.object({
   uid: z.string(),
   slug: z.string(),
-  email: z.string(),
+  email: z.string().nullable(),
   emailVerified: z.boolean(),
-  displayName: z.string(),
+  displayName: z.string().nullable(),
   photoUrl: z.string().nullable(),
   photoKey: z.string().nullable(),
-  provider: z.string().optional(),
+  provider: z.string().nullable().optional(),
   phone: z.string().nullable(),
   city: z.string().nullable().optional(),
   homeTown: z.string().nullable(),

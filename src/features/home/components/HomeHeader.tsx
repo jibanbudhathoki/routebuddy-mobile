@@ -67,12 +67,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   brand: {
     color: theme.colors.text,
-    fontSize: 20,
+    fontSize: theme.typography.heading,
     fontWeight: "800",
   },
   community: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.caption,
     marginTop: 2,
   },
   locationButton: {
@@ -90,7 +90,7 @@ const styles = StyleSheet.create((theme) => ({
   locationText: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "500",
   },
 }));

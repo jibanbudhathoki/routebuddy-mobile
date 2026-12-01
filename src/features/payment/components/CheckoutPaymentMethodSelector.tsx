@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { SkeletonBlock } from "../../../shared/components/SkeletonLoader";
 import type { PaymentMethodItem } from "../types/paymentMethod.types";
 
 interface CheckoutPaymentMethodSelectorProps {
@@ -23,9 +24,23 @@ export function CheckoutPaymentMethodSelector({
       <Text style={styles.sectionTitle}>Payment Method</Text>
 
       {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Loading saved payment methods...</Text>
+        <View style={styles.selector}>
+          <SkeletonBlock
+            width={20}
+            height={20}
+            borderRadius={10}
+            marginRight={theme.spacing.sm}
+          />
+          <SkeletonBlock
+            width={20}
+            height={20}
+            borderRadius={4}
+            marginRight={theme.spacing.sm}
+          />
+          <View style={styles.methodInfo}>
+            <SkeletonBlock width="55%" height={14} />
+            <SkeletonBlock width="38%" height={12} />
+          </View>
         </View>
       ) : (
         <>
@@ -139,16 +154,6 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 16,
     fontWeight: "bold",
     marginBottom: theme.spacing.md,
-  },
-  loadingContainer: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm,
-  },
-  loadingText: {
-    color: theme.colors.muted,
-    fontSize: 13,
   },
   selector: {
     alignItems: "center",

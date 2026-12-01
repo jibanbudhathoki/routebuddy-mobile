@@ -5,7 +5,6 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { getTopSafeAreaInset } from "../utils/safeArea";
@@ -19,6 +18,7 @@ export type { AddressFormData } from "../address/types/addressForm";
 
 interface AddressFormScreenProps {
   onSave: (data: AddressFormData) => void;
+  onClose: () => void;
   isLoading?: boolean;
   initialData?: AddressFormData;
   title?: string;
@@ -120,12 +120,12 @@ function AddressFormFooter({
 
 export function AddressFormScreen({
   onSave,
+  onClose,
   isLoading = false,
   initialData,
   title = "Add New Address",
 }: AddressFormScreenProps) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const {
     formData,
     updateField,
@@ -145,7 +145,7 @@ export function AddressFormScreen({
     <View style={styles.container}>
       <AddressFormHeader
         topInset={insets.top}
-        onClose={() => router.back()}
+        onClose={onClose}
         title={title}
       />
       <ScrollView

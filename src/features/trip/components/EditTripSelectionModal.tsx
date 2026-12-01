@@ -169,7 +169,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   optionDescription: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   empty: {
     color: theme.colors.muted,

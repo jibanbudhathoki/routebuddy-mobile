@@ -1,20 +1,19 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useState } from "react";
 import { useUnistyles } from "react-native-unistyles";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { useCreateConversation } from "../../messages/hooks/useMessages";
 import { messageService } from "../../messages/services/messageService";
 import { RequestDeliveryProofSheet } from "../../request/components/RequestDeliveryProofSheet";
 import { RequestStatusOptionsSheet } from "../../request/components/RequestStatusOptionsSheet";
-import type {
-  RequestAction,
-  RequestDeliveryStatus,
-} from "../../request/types/request";
+import type { RequestDeliveryStatus } from "../../request/types/request";
+import type { RequestAction } from "../../request/types/requestOffer";
 import { useRespondToTripOrder } from "../../request/hooks/useRequestOffers";
 import { useUpdateRequestStatus } from "../../request/hooks/useUpdateRequestStatus";
 import { styles } from "../components/tripOrderDetailsScreen.styles";
@@ -22,6 +21,7 @@ import { TripOrderDetailsContent } from "../components/TripOrderDetailsContent";
 import { useRequestDetails } from "../../request/hooks/useRequestDetails";
 import { tripOrderKeys } from "../hooks/useTripOrders";
 import { useSubmitTripOrderDeliveryProof } from "../hooks/useSubmitTripOrderDeliveryProof";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 
 export function TripOrderDetailsScreen() {
   const router = useRouter();
@@ -42,6 +42,7 @@ export function TripOrderDetailsScreen() {
     refetch,
   } = useRequestDetails(orderUid);
   const deliveryProof = useSubmitTripOrderDeliveryProof(orderUid, order);
+  const storeImageMap = useStoreImageMap();
 
   return (
     <AppScreen>
@@ -86,10 +87,7 @@ export function TripOrderDetailsScreen() {
         </View>
 
         {isLoading ? (
-          <View style={styles.state}>
-            <ActivityIndicator color={theme.colors.text} />
-            <Text style={styles.stateText}>Loading order details...</Text>
-          </View>
+          <SkeletonLoader variant="detail" rows={4} />
         ) : error || !order ? (
           <View style={styles.state}>
             <Text style={styles.stateTitle}>Order details unavailable</Text>
@@ -110,7 +108,10 @@ export function TripOrderDetailsScreen() {
             ) : null}
           </View>
         ) : (
-          <TripOrderDetailsContent order={order} />
+          <TripOrderDetailsContent
+            order={order}
+            storeImageMap={storeImageMap}
+          />
         )}
       </View>
       <RequestStatusOptionsSheet

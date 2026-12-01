@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useStripe, initStripe } from "@stripe/stripe-react-native";
+import { useStripe } from "@stripe/stripe-react-native";
 import { paymentMethodsService } from "../services/paymentMethods.service";
 import {
   PaymentMethodItem,
@@ -17,7 +17,6 @@ export function usePaymentMethods() {
 
   const [selectedMethodForMenu, setSelectedMethodForMenu] =
     useState<PaymentMethodItem | null>(null);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   const {
     data: paymentMethods = [],
@@ -73,43 +72,47 @@ export function usePaymentMethods() {
 
   const addMutation = useMutation({
     mutationFn: async (input: AddPaymentMethodInput) => {
-      try {
-        // 1. Request SetupIntent from backend API: POST /v1/payments/methods/setup-intent
-        const setupIntentRes = await paymentMethodsService.createSetupIntent();
-        if (!setupIntentRes?.clientSecret) {
-          throw new Error("Unable to retrieve payment setup token.");
-        }
+      if (!process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim()) {
+        throw new Error(
+          "Set EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY to the publishable key for the same Stripe account and mode used by the API.",
+        );
+      }
 
-        // If backend provides publishableKey dynamically in SetupIntent response, re-init Stripe SDK
-        const backendPublishableKey =
-          setupIntentRes.publishableKey || setupIntentRes.stripePublishableKey;
-        if (backendPublishableKey) {
-          await initStripe({
-            publishableKey: backendPublishableKey,
-          });
-        }
+      const setupIntentRes = await paymentMethodsService.createSetupIntent();
+      if (!setupIntentRes?.clientSecret) {
+        throw new Error("Unable to retrieve payment setup token.");
+      }
 
-        // 2. Confirm SetupIntent via Stripe Native SDK
-        const { setupIntent, error: stripeError } = await confirmSetupIntent(
-          setupIntentRes.clientSecret,
-          {
-            paymentMethodType: "Card",
-            paymentMethodData: {
-              billingDetails: {
-                name: input.holderName,
+      const { setupIntent, error: stripeError } = await confirmSetupIntent(
+        setupIntentRes.clientSecret,
+        {
+          paymentMethodType: "Card",
+          paymentMethodData: {
+            billingDetails: {
+              name: input.holderName,
+              address: {
+                country: input.countryCode,
               },
             },
           },
-        );
+        },
+      );
 
-        if (stripeError) {
-          throw new Error(stripeError.message || "Failed to save card with Stripe.");
+      if (stripeError) {
+        if (/no such setup.?intent/i.test(stripeError.message)) {
+          throw new Error(
+            "Stripe could not find this SetupIntent. Make sure the app publishable key and API secret key belong to the same Stripe account and both use test mode or both use live mode.",
+          );
         }
-
-        return setupIntent;
-      } catch (err: any) {
-        throw err;
+        throw new Error(
+          stripeError.message || "Failed to save card with Stripe.",
+        );
       }
+      if (!setupIntent) {
+        throw new Error("Stripe did not confirm the card setup.");
+      }
+
+      return setupIntent;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_QUERY_KEY });
@@ -117,7 +120,6 @@ export function usePaymentMethods() {
         title: "Card Added",
         variant: "success",
       });
-      setIsAddModalOpen(false);
     },
     onError: (err: any) => {
       showToast(err?.message || "Failed to add payment method.", {
@@ -135,14 +137,6 @@ export function usePaymentMethods() {
     setSelectedMethodForMenu(null);
   }, []);
 
-  const openAddModal = useCallback(() => {
-    setIsAddModalOpen(true);
-  }, []);
-
-  const closeAddModal = useCallback(() => {
-    setIsAddModalOpen(false);
-  }, []);
-
   return {
     paymentMethods,
     defaultPaymentMethod,
@@ -152,9 +146,6 @@ export function usePaymentMethods() {
     selectedMethodForMenu,
     openMenu,
     closeMenu,
-    isAddModalOpen,
-    openAddModal,
-    closeAddModal,
     setDefault: setDefaultMutation.mutateAsync,
     deletePaymentMethod: deleteMutation.mutateAsync,
     addPaymentMethod: addMutation.mutateAsync,

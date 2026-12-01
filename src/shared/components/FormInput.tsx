@@ -61,7 +61,7 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: 16,
   },
   label: {
-    fontSize: 14,
+    fontSize: theme.typography.body,
     fontWeight: '600',
     color: theme.colors.text,
     marginBottom: 8,
@@ -95,7 +95,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   input: {
     flex: 1,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     color: theme.colors.text,
   },
   inputMultiline: {
@@ -105,7 +105,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   errorText: {
     color: theme.colors.error,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     marginTop: 4,
   },
 }));

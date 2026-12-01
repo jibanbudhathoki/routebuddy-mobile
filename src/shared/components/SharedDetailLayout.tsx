@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { AppScreen } from "./AppScreen";
+import { SkeletonLoader } from "./SkeletonLoader";
 
 interface SharedDetailLayoutProps extends PropsWithChildren {
   title: string;
@@ -49,7 +50,7 @@ export function SharedDetailLayout({
           showsVerticalScrollIndicator={false}
         >
           {isLoading ? (
-            <StateCard message="Loading shared details..." />
+            <SkeletonLoader variant="detail" rows={3} />
           ) : errorMessage ? (
             <View style={styles.stateCard}>
               <Text style={styles.stateTitle}>Could not load shared details</Text>
@@ -76,14 +77,6 @@ export function SharedDetailLayout({
   );
 }
 
-function StateCard({ message }: { message: string }) {
-  return (
-    <View style={styles.stateCard}>
-      <Text style={styles.stateText}>{message}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create((theme) => ({
   screen: {
     flex: 1,
@@ -102,7 +95,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   headerTitle: {
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   content: {
@@ -121,13 +114,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   stateTitle: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
     textAlign: "center",
   },
   stateText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   retryButton: {
@@ -139,7 +132,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   retryButtonText: {
     color: theme.colors.onPrimary,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
 }));

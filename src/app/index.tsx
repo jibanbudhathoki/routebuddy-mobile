@@ -1,9 +1,10 @@
-import { View, ActivityIndicator } from 'react-native';
+import { View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { getAuthSession } from '../features/auth/services/authStorage';
 import { getRefreshToken } from '../features/auth/services/authStorage';
 import { useUnistyles } from 'react-native-unistyles';
+import { SkeletonLoader } from '../shared/components/SkeletonLoader';
 
 export default function Index() {
   const { theme } = useUnistyles();
@@ -45,7 +46,7 @@ export default function Index() {
   if (loading) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.background }}>
-        <ActivityIndicator size="large" color={theme.colors.text} />
+        <SkeletonLoader variant="profile" rows={2} style={{ width: "80%" }} />
       </View>
     );
   }

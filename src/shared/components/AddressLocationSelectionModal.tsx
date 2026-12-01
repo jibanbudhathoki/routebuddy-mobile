@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Modal,
   Text,
@@ -9,7 +8,8 @@ import {
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
-import { LocationOption } from "../location/types/location";
+import { SkeletonBlock } from "./SkeletonLoader";
+import type { LocationOption } from "../location/types/location";
 import { getTopSafeAreaInset } from "../utils/safeArea";
 
 interface AddressLocationSelectionModalProps {
@@ -56,11 +56,14 @@ export function AddressLocationSelectionModal({
           </TouchableOpacity>
         </View>
         {isLoading ? (
-          <ActivityIndicator
-            size="large"
-            color={theme.colors.text}
-            style={{ marginTop: theme.spacing.xl }}
-          />
+          <View style={styles.optionsContent}>
+            {Array.from({ length: 6 }, (_, index) => (
+              <View key={index} style={styles.optionSkeleton}>
+                <SkeletonBlock width="56%" height={16} />
+                <SkeletonBlock width="34%" height={12} />
+              </View>
+            ))}
+          </View>
         ) : (
           <FlatList
             data={options}
@@ -71,7 +74,7 @@ export function AddressLocationSelectionModal({
             ]}
             ListEmptyComponent={
               <Text style={styles.emptyText}>
-                No {title.toLowerCase().replace("select ", "").toLowerCase()} options are available.
+                No {title.toLowerCase().replace("select ", "")} options are available.
               </Text>
             }
             renderItem={({ item }) => (
@@ -128,6 +131,12 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
+  },
+  optionSkeleton: {
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.md,
   },
   optionNameText: {
     fontSize: 16,

@@ -3,14 +3,16 @@ import { useRouter } from "expo-router";
 import { Image, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
 import type { MyRequestListItem } from "../../request/types/request";
 import { formatRequestDate } from "../../request/utils/requestFormatters";
 
 interface HomeRequestCardProps {
   request: MyRequestListItem;
+  storeImageUrl?: string | null;
 }
 
-export function HomeRequestCard({ request }: HomeRequestCardProps) {
+export function HomeRequestCard({ request, storeImageUrl }: HomeRequestCardProps) {
   const router = useRouter();
   const { theme } = useUnistyles();
   const requesterName = request.requester?.name || "Requester";
@@ -71,10 +73,11 @@ export function HomeRequestCard({ request }: HomeRequestCardProps) {
       <View style={styles.detailsRow}>
         {request.stores?.length ? (
           <View style={styles.storeItem}>
-            <MaterialCommunityIcons
-              name="storefront-outline"
-              size={15}
-              color={theme.colors.text}
+            <StoreLogo
+              imageUrl={storeImageUrl}
+              name={request.stores[0]}
+              size={18}
+              fallbackBackgroundColor={theme.colors.request}
             />
             <Text style={styles.storeName} numberOfLines={1}>
               {request.stores[0]}
@@ -165,7 +168,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   avatarInitials: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   requesterInfo: {
@@ -174,7 +177,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   requesterName: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   statusRow: {
@@ -184,7 +187,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   statusText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textTransform: "capitalize",
   },
   routeRow: {
@@ -196,7 +199,7 @@ const styles = StyleSheet.create((theme) => ({
   route: {
     color: theme.colors.text,
     flexShrink: 1,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   detailsRow: {
@@ -219,7 +222,7 @@ const styles = StyleSheet.create((theme) => ({
   detailText: {
     color: theme.colors.muted,
     flexShrink: 1,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
   },
   storeItem: {
     alignItems: "center",
@@ -231,12 +234,12 @@ const styles = StyleSheet.create((theme) => ({
   storeName: {
     color: theme.colors.text,
     flexShrink: 1,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
   },
   moreStoresText: {
     color: theme.colors.text,
-    fontSize: 9,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
     marginLeft: 2,
   },
@@ -249,7 +252,7 @@ const styles = StyleSheet.create((theme) => ({
   totalCost: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "800",
     marginRight: theme.spacing.sm,
   },
@@ -265,7 +268,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   detailsText: {
     color: theme.colors.onPrimary,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
 }));

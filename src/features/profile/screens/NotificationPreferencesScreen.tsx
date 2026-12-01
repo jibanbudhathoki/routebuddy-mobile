@@ -9,8 +9,10 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { useUnistyles } from "react-native-unistyles";
+import { styles } from "./notificationPreferencesScreen.styles";
 
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import type { ProfileNotificationPreferences } from "../types/profile";
 import {
   useNotificationPreferences,
@@ -155,6 +157,8 @@ export function NotificationPreferencesScreen() {
                 ? preferencesQuery.error instanceof Error
                   ? preferencesQuery.error.message
                   : "Unable to load notification preferences."
+                : preferencesQuery.data === null
+                  ? "Notification preferences are unavailable for this profile."
                 : updatePreferences.isError
                   ? updatePreferences.error instanceof Error
                     ? updatePreferences.error.message
@@ -173,7 +177,9 @@ export function NotificationPreferencesScreen() {
           ) : null}
         </View>
 
-        {preferences
+        {preferencesQuery.isLoading ? (
+          <SkeletonLoader variant="list" rows={5} />
+        ) : preferences
           ? sections.map((section) => (
               <View key={section.key} style={styles.section}>
                 <Text style={styles.sectionTitle}>{section.title}</Text>
@@ -230,109 +236,3 @@ export function NotificationPreferencesScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create((theme) => ({
-  screen: {
-    backgroundColor: theme.colors.background,
-    flex: 1,
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 56,
-    paddingHorizontal: theme.spacing.md,
-  },
-  backButton: {
-    alignItems: "center",
-    height: 42,
-    justifyContent: "center",
-    width: 40,
-  },
-  headerTitle: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: 17,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  content: {
-    gap: theme.spacing.md,
-    padding: theme.spacing.md,
-    paddingBottom: theme.spacing.xl,
-  },
-  intro: {
-    color: theme.colors.muted,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  previewNotice: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: theme.radius.sm,
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    padding: theme.spacing.sm,
-  },
-  previewText: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  retryText: {
-    color: theme.colors.text,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  section: {
-    gap: theme.spacing.xs,
-  },
-  sectionTitle: {
-    color: theme.colors.muted,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.5,
-  },
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    paddingHorizontal: theme.spacing.sm,
-  },
-  optionRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    minHeight: 76,
-    paddingVertical: theme.spacing.sm,
-  },
-  optionDivider: {
-    borderTopColor: theme.colors.border,
-    borderTopWidth: 1,
-  },
-  optionIcon: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: theme.radius.sm,
-    height: 38,
-    justifyContent: "center",
-    width: 38,
-  },
-  optionCopy: {
-    flex: 1,
-    gap: 3,
-    minWidth: 0,
-  },
-  optionTitle: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  optionDescription: {
-    color: theme.colors.muted,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-}));

@@ -60,13 +60,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   title: {
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: '600',
     marginBottom: 2,
   },
   subtitle: {
     color: theme.colors.muted,
-    fontSize: 13,
+    fontSize: theme.typography.bodySmall,
   },
   chevronContainer: {
     marginLeft: 16,

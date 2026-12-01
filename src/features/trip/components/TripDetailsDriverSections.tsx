@@ -2,52 +2,58 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { TripDetailsResponse } from "../types/trip";
+import type { SharedTripDetails, TripDetailsResponse } from "../types/trip";
 
 export function TripDetailsDriverSections({
   trip,
 }: {
-  trip: TripDetailsResponse;
+  trip: TripDetailsResponse | SharedTripDetails;
 }) {
   const { theme } = useUnistyles();
 
   return (
     <>
-      <View style={styles.section}>
-        <SectionTitle title="Driver" />
-        <View style={styles.customerRow}>
-          {trip.driver.photoUrl ? (
-            <Image
-              source={{ uri: trip.driver.photoUrl }}
-              style={styles.avatarImage}
-              accessibilityLabel={`${trip.driver.name}'s profile photo`}
-            />
-          ) : (
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {getInitials(trip.driver.name)}
+      {trip.driver ? (
+        <View style={styles.section}>
+          <SectionTitle title="Driver" />
+          <View style={styles.customerRow}>
+            {trip.driver.photoUrl ? (
+              <Image
+                source={{ uri: trip.driver.photoUrl }}
+                style={styles.avatarImage}
+                accessibilityLabel={`${trip.driver.name ?? "Driver"}'s profile photo`}
+              />
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {getInitials(trip.driver.name)}
+                </Text>
+              </View>
+            )}
+            <View style={styles.customerInfo}>
+              <Text style={styles.customerName}>
+                {trip.driver.name ?? "Driver"}
               </Text>
             </View>
-          )}
-          <View style={styles.customerInfo}>
-            <Text style={styles.customerName}>{trip.driver.name}</Text>
           </View>
         </View>
-      </View>
+      ) : null}
 
-      <View style={styles.section}>
-        <SectionTitle title="Delivery Instructions" />
-        <View style={[styles.card, styles.instructions]}>
-          <MaterialCommunityIcons
-            name="message-outline"
-            size={15}
-            color={theme.colors.muted}
-          />
-          <Text style={styles.instructionsText}>
-            {trip.notes || "No delivery instructions were provided."}
-          </Text>
+      {"notes" in trip ? (
+        <View style={styles.section}>
+          <SectionTitle title="Delivery Instructions" />
+          <View style={[styles.card, styles.instructions]}>
+            <MaterialCommunityIcons
+              name="message-outline"
+              size={15}
+              color={theme.colors.muted}
+            />
+            <Text style={styles.instructionsText}>
+              {trip.notes || "No delivery instructions were provided."}
+            </Text>
+          </View>
         </View>
-      </View>
+      ) : null}
 
       <View style={styles.section}>
         <SectionTitle title="Trip Details" />
@@ -62,11 +68,13 @@ export function TripDetailsDriverSections({
             label="Available"
             value={String(trip.availableSeats)}
           />
-          <DetailMetric
-            icon="seatbelt"
-            label="Capacity"
-            value={String(trip.capacity)}
-          />
+          {"capacity" in trip ? (
+            <DetailMetric
+              icon="seatbelt"
+              label="Capacity"
+              value={String(trip.capacity)}
+            />
+          ) : null}
           <MaterialCommunityIcons
             name="chevron-right"
             size={17}
@@ -127,7 +135,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   sectionTitle: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   customerRow: {
@@ -159,7 +167,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   customerName: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   card: {
@@ -202,11 +210,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   metricTitle: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   metricValue: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
     paddingLeft: 18,
   },

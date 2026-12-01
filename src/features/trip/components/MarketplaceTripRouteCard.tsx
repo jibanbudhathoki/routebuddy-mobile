@@ -2,13 +2,17 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { formatLocation } from "./MarketplaceTripOverview";
 import type { TripDetailsResponse } from "../types/trip";
 
 export function MarketplaceTripRouteCard({
   trip,
+  storeImageMap,
 }: {
   trip: TripDetailsResponse;
+  storeImageMap?: StoreImageMap;
 }) {
   const { theme } = useUnistyles();
   const store = trip.stores?.[0];
@@ -35,10 +39,10 @@ export function MarketplaceTripRouteCard({
       </View>
       {store ? (
         <View style={styles.sideStoreCard}>
-          <MaterialCommunityIcons
-            name="store-outline"
-            size={16}
-            color={theme.colors.text}
+          <StoreLogo
+            imageUrl={storeImageMap?.byUid.get(store.uid)}
+            name={store.name}
+            size={40}
           />
           <Text style={styles.sideStoreLabel}>Store</Text>
           <Text style={styles.sideStoreName} numberOfLines={2}>
@@ -159,7 +163,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   routePointLabel: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   routePointLocation: {
     color: theme.colors.text,
@@ -174,15 +178,15 @@ const styles = StyleSheet.create((theme) => ({
   },
   routeStoreName: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   routeStoreAddress: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   routePointAddress: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   sideStoreCard: {
     alignItems: "flex-start",
@@ -196,11 +200,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   sideStoreLabel: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   sideStoreName: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
 }));

@@ -1,7 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMemo } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Text,
   TouchableOpacity,
@@ -19,6 +18,7 @@ import { useChatMessageListScroll } from "../hooks/useChatMessageListScroll";
 import { findRequestOffer } from "../utils/findRequestOffer";
 import { ChatMessageRow } from "./ChatMessageRow";
 import { ConversationSummaryCard } from "./ConversationSummaryCard";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 type ChatListItem =
   | { kind: "date"; id: string; label: string }
@@ -171,7 +171,7 @@ export function ChatMessagesPanel({
       ListEmptyComponent={
         <View style={styles.emptyState}>
           {isLoading ? (
-            <ActivityIndicator color={theme.colors.text} />
+            <SkeletonLoader variant="messages" />
           ) : isError ? (
             <>
               <Text style={styles.emptyText}>

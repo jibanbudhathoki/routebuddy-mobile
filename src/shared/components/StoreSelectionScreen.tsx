@@ -1,16 +1,17 @@
 import React, { useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Image, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Image } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 import { PrimaryButton } from "./PrimaryButton";
 import { useStores } from "../store/hooks/useStores";
 import { getTopSafeAreaInset } from "../utils/safeArea";
+import { SkeletonLoader } from "./SkeletonLoader";
 
 interface StoreSelectionScreenProps {
   initialSelectedStores: string[];
   onSave: (selectedStoreIds: string[]) => void;
+  onClose: () => void;
   accentColor?: string;
   accentSoftColor?: string;
 }
@@ -18,11 +19,11 @@ interface StoreSelectionScreenProps {
 export function StoreSelectionScreen({
   initialSelectedStores,
   onSave,
+  onClose,
   accentColor,
   accentSoftColor,
 }: StoreSelectionScreenProps) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { theme } = useUnistyles();
   
   const { stores, isLoading } = useStores({ limit: 50 }); 
@@ -45,11 +46,11 @@ export function StoreSelectionScreen({
       ]}
     >
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerButton} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.headerButton} onPress={onClose}>
           <MaterialCommunityIcons name="chevron-left" size={32} color={theme.colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Store(s)</Text>
-        <TouchableOpacity style={styles.headerButton} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.headerButton} onPress={onClose}>
           <MaterialCommunityIcons name="close" size={28} color={theme.colors.text} />
         </TouchableOpacity>
       </View>
@@ -61,7 +62,7 @@ export function StoreSelectionScreen({
         </View>
 
         {isLoading ? (
-          <ActivityIndicator size="large" color={theme.colors.text} style={{ marginTop: 20 }} />
+          <SkeletonLoader variant="list" rows={4} />
         ) : (
           stores.map((store) => {
             const isSelected = selectedStores.includes(store.uid);

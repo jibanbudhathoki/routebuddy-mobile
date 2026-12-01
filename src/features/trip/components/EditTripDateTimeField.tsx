@@ -127,7 +127,7 @@ const styles = StyleSheet.create((theme) => ({
   valueText: {
     color: theme.colors.text,
     flexShrink: 1,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
   },
   picker: {

@@ -72,7 +72,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   time: {
     color: theme.colors.muted,
-    fontSize: 9,
+    fontSize: theme.typography.compact,
     marginTop: 4,
   },
 }));

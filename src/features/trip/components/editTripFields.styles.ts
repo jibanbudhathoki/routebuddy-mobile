@@ -17,7 +17,7 @@ export const styles = StyleSheet.create((theme) => ({
   noticeText: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   sectionTitle: {
     borderTopColor: theme.colors.border,
@@ -37,7 +37,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   fieldLabel: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
   },
   selectionField: {
@@ -55,7 +55,7 @@ export const styles = StyleSheet.create((theme) => ({
   selectionValue: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
   },
   capacityRow: {

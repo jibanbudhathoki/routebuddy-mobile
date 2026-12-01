@@ -2,10 +2,12 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
 import type { RequestItem } from "../types/request";
 
 interface RequestItemsEditorProps {
   items: RequestItem[];
+  currency?: string;
   onRemoveItem: (id: string) => void;
   onEditItem: (item: RequestItem) => void;
   onAddItem: () => void;
@@ -13,6 +15,7 @@ interface RequestItemsEditorProps {
 
 export function RequestItemsEditor({
   items,
+  currency = DEFAULT_PRICING_CURRENCY,
   onRemoveItem,
   onEditItem,
   onAddItem,
@@ -28,51 +31,69 @@ export function RequestItemsEditor({
 
       {items.length > 0 ? (
         <View style={styles.itemsList}>
+          <View style={styles.tableHeader}>
+            <Text style={[styles.headerCell, styles.indexColumn]}>#</Text>
+            <Text style={[styles.headerCell, styles.itemColumn]}>Item</Text>
+            <Text style={[styles.headerCell, styles.descriptionColumn]}>
+              Description
+            </Text>
+            <Text style={[styles.headerCell, styles.priceColumn]}>
+              Est. Price{"\n"}({currency})
+            </Text>
+            <Text style={[styles.headerCell, styles.actionsColumn]}>
+              Action
+            </Text>
+          </View>
           {items.map((item, index) => (
-            <View key={item.id} style={styles.itemCard}>
-              <View style={styles.itemHeader}>
-                <View style={styles.itemNumberBadge}>
-                  <Text style={styles.itemNumber}>{index + 1}</Text>
-                </View>
-                <View style={styles.itemDetails}>
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  {item.description ? (
-                    <Text style={styles.itemDescription}>
-                      {item.description}
-                    </Text>
-                  ) : null}
-                </View>
-                <Text style={styles.itemPrice}>
-                  ${Number(item.estimatedPrice).toFixed(2)}
+            <View
+              key={item.id}
+              style={[
+                styles.itemRow,
+                index === items.length - 1 && styles.lastItemRow,
+              ]}
+            >
+              <View style={[styles.bodyCell, styles.indexColumn]}>
+                <Text style={styles.cellText}>{index + 1}</Text>
+              </View>
+              <View style={[styles.bodyCell, styles.itemColumn]}>
+                <Text style={styles.itemName} numberOfLines={2}>
+                  {item.name}
                 </Text>
               </View>
-
-              <View style={styles.itemActions}>
+              <View style={[styles.bodyCell, styles.descriptionColumn]}>
+                <Text style={styles.descriptionText} numberOfLines={3}>
+                  {item.description || "—"}
+                </Text>
+              </View>
+              <View style={[styles.bodyCell, styles.priceColumn]}>
+                <Text style={styles.itemPrice}>
+                  {currency} {Number(item.estimatedPrice).toFixed(2)}
+                </Text>
+              </View>
+              <View style={[styles.bodyCell, styles.actionsColumn]}>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${item.name}`}
                   onPress={() => onEditItem(item)}
-                  style={styles.actionButton}
+                  style={styles.iconButton}
                 >
                   <MaterialCommunityIcons
                     name="pencil-outline"
-                    size={18}
+                    size={17}
                     color={theme.colors.text}
                   />
-                  <Text style={styles.editLabel}>Edit</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${item.name}`}
+                  accessibilityLabel={`Delete ${item.name}`}
                   onPress={() => onRemoveItem(item.id)}
-                  style={styles.actionButton}
+                  style={styles.iconButton}
                 >
                   <MaterialCommunityIcons
                     name="trash-can-outline"
-                    size={18}
+                    size={17}
                     color={theme.colors.error}
                   />
-                  <Text style={styles.removeLabel}>Remove</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -111,13 +132,13 @@ export function RequestItemsEditor({
 const styles = StyleSheet.create((theme) => ({
   sectionTitle: {
     color: theme.colors.text,
-    fontSize: 20,
+    fontSize: theme.typography.heading,
     fontWeight: "bold",
     marginBottom: theme.spacing.xs,
   },
   sectionSubtitle: {
     color: theme.colors.muted,
-    fontSize: 14,
+    fontSize: theme.typography.body,
     marginBottom: theme.spacing.md,
   },
   itemsList: {
@@ -127,72 +148,90 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: theme.spacing.md,
     overflow: "hidden",
   },
-  itemCard: {
+  tableHeader: {
+    alignItems: "stretch",
+    backgroundColor: theme.colors.requestSoft,
+    flexDirection: "row",
+  },
+  itemRow: {
+    alignItems: "flex-start",
     backgroundColor: theme.colors.surface,
     borderBottomColor: theme.colors.border,
     borderBottomWidth: 1,
-    padding: theme.spacing.md,
-  },
-  itemHeader: {
-    alignItems: "flex-start",
     flexDirection: "row",
-    gap: theme.spacing.sm,
   },
-  itemNumberBadge: {
-    alignItems: "center",
-    backgroundColor: theme.colors.requestSoft,
-    borderRadius: theme.radius.sm,
-    height: 30,
-    justifyContent: "center",
-    width: 30,
+  lastItemRow: {
+    borderBottomWidth: 0,
   },
-  itemNumber: {
+  headerCell: {
     color: theme.colors.text,
-    fontSize: 14,
+    borderRightColor: theme.colors.border,
+    borderRightWidth: 1,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
+    paddingHorizontal: 3,
+    paddingVertical: theme.spacing.xs,
+    textAlign: "center",
   },
-  itemDetails: {
-    flex: 1,
+  bodyCell: {
+    alignItems: "center",
+    borderRightColor: theme.colors.border,
+    borderRightWidth: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+    paddingVertical: theme.spacing.sm,
+  },
+  indexColumn: {
+    alignItems: "center",
+    width: 28,
+  },
+  itemColumn: {
+    flex: 0.9,
     minWidth: 0,
+  },
+  descriptionColumn: {
+    flex: 1.2,
+    minWidth: 0,
+  },
+  priceColumn: {
+    alignItems: "center",
+    width: 78,
+  },
+  actionsColumn: {
+    alignItems: "center",
+    borderRightWidth: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    width: 64,
+  },
+  cellText: {
+    color: theme.colors.text,
+    flexShrink: 1,
+    fontSize: theme.typography.caption,
+  },
+  descriptionText: {
+    color: theme.colors.muted,
+    flexShrink: 1,
+    fontSize: theme.typography.caption,
   },
   itemName: {
     color: theme.colors.text,
-    fontSize: 15,
+    flexShrink: 1,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
-  },
-  itemDescription: {
-    color: theme.colors.muted,
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: theme.spacing.xs,
   },
   itemPrice: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
+    flexShrink: 0,
   },
-  itemActions: {
-    flexDirection: "row",
-    gap: theme.spacing.md,
-    justifyContent: "flex-end",
-    marginTop: theme.spacing.sm,
-  },
-  actionButton: {
+  iconButton: {
     alignItems: "center",
-    flexDirection: "row",
-    gap: theme.spacing.xs,
+    justifyContent: "center",
     minHeight: 36,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  editLabel: {
-    color: theme.colors.text,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  removeLabel: {
-    color: theme.colors.error,
-    fontSize: 13,
-    fontWeight: "600",
+    minWidth: 28,
   },
   emptyState: {
     alignItems: "center",
@@ -204,12 +243,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   emptyTitle: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   emptyDescription: {
     color: theme.colors.muted,
-    fontSize: 13,
+    fontSize: theme.typography.bodySmall,
     textAlign: "center",
   },
   addButton: {
@@ -225,7 +264,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   addButtonText: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.body,
     fontWeight: "700",
     marginLeft: theme.spacing.sm,
   },

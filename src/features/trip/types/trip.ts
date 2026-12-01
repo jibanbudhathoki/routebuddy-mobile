@@ -32,6 +32,7 @@ export interface ListMyTripsResponse {
   availableSeats: number;
   capacity: number;
   price: string | null;
+  currency?: string | null;
   status: string;
   origin: string;
   destination: string;
@@ -54,6 +55,7 @@ export interface TripDetailsResponse {
   capacity: number;
   availableSeats: number;
   price: string | null;
+  currency?: string | null;
   notes: string;
   status: string;
   createdAt: string;
@@ -74,11 +76,36 @@ export interface TripDetailsResponse {
   destination: string;
 }
 
+export interface SharedTripDetails {
+  uid: string;
+  status: string;
+  departureAt: string;
+  orderCutoffAt: string;
+  deliveryLatestBy: string;
+  availableSeats: number;
+  currency: string;
+  price: string | null;
+  origin: string;
+  destination: string;
+  originAddress: AddressLocation;
+  destinationAddress: AddressLocation;
+  stores: Array<{
+    uid: string;
+    name: string;
+    location: AddressLocation;
+  }>;
+  driver: {
+    name: string | null;
+    photoUrl: string | null;
+  } | null;
+}
+
 export interface TripOrder {
   uid: string;
   neededBy: string;
   latestDeliveryBy: string;
   status: string;
+  currency: string;
   totalCost: string;
   deliveryCity: string;
   origin: string;

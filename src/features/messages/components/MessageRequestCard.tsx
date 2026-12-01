@@ -212,7 +212,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: 5,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   statusSummary: {
@@ -242,6 +242,6 @@ const styles = StyleSheet.create((theme) => ({
   },
   time: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
   },
 }));

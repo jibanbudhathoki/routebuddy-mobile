@@ -2,17 +2,19 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueries } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
 import { useToast } from "../../../shared/components/ToastProvider";
 import { AppScreen } from "../../../shared/components/AppScreen";
 import { Button } from "../../../shared/components/Button";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { getRequestDetails } from "../../request/services/request.service";
 import { useTripOrders } from "../hooks/useTripOrders";
 import { shoppingChecklistStorage } from "../services/shoppingChecklistStorage";
 import { TripShoppingListContent, type ShoppingOrder } from "../components/TripShoppingListContent";
 import { styles } from "../components/tripShoppingScreen.styles";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 
 export function TripShoppingScreen() {
   const router = useRouter();
@@ -20,6 +22,7 @@ export function TripShoppingScreen() {
   const { showToast } = useToast();
   const params = useLocalSearchParams<{ uid?: string }>();
   const tripUid = typeof params.uid === "string" ? params.uid : "";
+  const storeImageMap = useStoreImageMap();
   const tripOrders = useTripOrders(tripUid);
   const acceptedOrders = (tripOrders.data ?? []).filter(
     (order) => order.status.trim().toLowerCase() === "accepted",
@@ -113,10 +116,7 @@ export function TripShoppingScreen() {
           showsVerticalScrollIndicator={false}
         >
           {isLoadingDetails || isLoadingSavedItems ? (
-            <View style={styles.state}>
-              <ActivityIndicator color={theme.colors.text} />
-              <Text style={styles.stateText}>Loading shopping list...</Text>
-            </View>
+            <SkeletonLoader variant="list" rows={3} />
           ) : storageError ? (
             <View style={styles.state}>
               <Text style={styles.stateTitle}>Saved list unavailable</Text>
@@ -158,6 +158,7 @@ export function TripShoppingScreen() {
           ) : (
             <TripShoppingListContent
               orders={shoppingOrders}
+              storeImageMap={storeImageMap}
               checkedItems={checkedItems}
               onToggleItem={toggleItem}
             />

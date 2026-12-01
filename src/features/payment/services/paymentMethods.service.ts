@@ -6,27 +6,45 @@ import {
   SetupIntentResponse,
   mapApiPaymentMethod,
 } from "../types/paymentMethod.types";
+import { setupIntentResponseSchema } from "../validations/setupIntent";
+import { paymentMethodsResponseSchema } from "../validations/paymentMethodsResponse";
+import { deletePaymentMethodResponseSchema } from "../validations/deletePaymentMethodResponse";
+import { setDefaultPaymentMethodResponseSchema } from "../validations/setDefaultPaymentMethodResponse";
 
 export const paymentMethodsService = {
   getPaymentMethods: async (): Promise<PaymentMethodItem[]> => {
-    const response = await apiRequest<any>(apiEndpoints.payments.methods, {
+    const response = await apiRequest<unknown>(apiEndpoints.payments.methods, {
       method: "GET",
     });
 
-    const list: ApiPaymentMethod[] = Array.isArray(response)
-      ? response
-      : response?.data && Array.isArray(response.data)
-      ? response.data
-      : [];
+    const parsedResponse = paymentMethodsResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The payment methods response was invalid.",
+      );
+    }
 
-    return list.map(mapApiPaymentMethod);
+    const methods: ApiPaymentMethod[] = parsedResponse.data;
+    return methods.map(mapApiPaymentMethod);
   },
 
   createSetupIntent: async (): Promise<SetupIntentResponse> => {
-    const res = await apiRequest<any>(apiEndpoints.payments.setupIntent, {
-      method: "POST",
-    });
-    return res?.data ?? res;
+    const response = await apiRequest<unknown>(
+      apiEndpoints.payments.setupIntent,
+      {
+        method: "POST",
+      },
+    );
+    const parsedResponse = setupIntentResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The setup intent response was invalid.",
+      );
+    }
+
+    return parsedResponse.data;
   },
 
   setDefaultPaymentMethod: async (id: string): Promise<void> => {
@@ -34,9 +52,22 @@ export const paymentMethodsService = {
       ":id",
       encodeURIComponent(id),
     );
-    await apiRequest<{ message?: string }>(endpoint, {
+    const response = await apiRequest<unknown>(endpoint, {
       method: "PUT",
     });
+    const parsedResponse =
+      setDefaultPaymentMethodResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The default payment method response was invalid.",
+      );
+    }
+    if (parsedResponse.data !== id) {
+      throw new Error(
+        "The server did not confirm the requested default payment method.",
+      );
+    }
   },
 
   deletePaymentMethod: async (id: string): Promise<void> => {
@@ -44,8 +75,21 @@ export const paymentMethodsService = {
       ":id",
       encodeURIComponent(id),
     );
-    await apiRequest<{ message?: string }>(endpoint, {
+    const response = await apiRequest<unknown>(endpoint, {
       method: "DELETE",
     });
+    const parsedResponse =
+      deletePaymentMethodResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The deleted payment method response was invalid.",
+      );
+    }
+    if (parsedResponse.data !== id) {
+      throw new Error(
+        "The server did not confirm deletion of the requested payment method.",
+      );
+    }
   },
 };

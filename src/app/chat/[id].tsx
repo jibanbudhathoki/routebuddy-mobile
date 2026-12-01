@@ -16,7 +16,7 @@ import {
   useRespondToTripOrder,
 } from "../../features/request/hooks/useRequestOffers";
 import { useRequestDetails } from "../../features/request/hooks/useRequestDetails";
-import { useConfirmDelivery } from "../../features/request/hooks/useDeliveryProof";
+import { useConfirmDelivery } from "../../features/payment/hooks/useConfirmDelivery";
 import { useTripDetails } from "../../features/trip/hooks/useTripDetails";
 
 export default function ChatScreen() {
@@ -128,9 +128,10 @@ export default function ChatScreen() {
         }}
         onConfirmDelivery={async (requestId) => {
           await confirmDelivery.mutateAsync(requestId);
-          await queryClient.invalidateQueries({
-            queryKey: ["trips", "orders"],
-          });
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["requests"] }),
+            queryClient.invalidateQueries({ queryKey: ["trips", "orders"] }),
+          ]);
         }}
         onDeliveryConfirmed={() => {
           if (ratingRequestUid && request?.rating == null) {

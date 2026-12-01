@@ -41,3 +41,33 @@ export const signUpSchema = z
     message: "Passwords do not match.",
     path: ["confirmPassword"],
   });
+
+export const googleSessionResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string(),
+  data: z
+    .object({
+      user: z.object({
+        uid: z.string().min(1),
+        displayName: z.string().nullable().optional(),
+        email: z.string().nullable().optional(),
+      }),
+    })
+    .optional(),
+});
+
+export const signUpResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string(),
+  data: z
+    .object({
+      otpSent: z.boolean().optional(),
+    })
+    .passthrough(),
+});
+
+export const authMessageResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string(),
+  data: z.record(z.string(), z.unknown()),
+});

@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, RefreshControl, ScrollView, Share, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { useState } from "react";
 import { useUnistyles } from "react-native-unistyles";
 
@@ -17,6 +17,7 @@ import { RequestAssignedDriver } from "../components/RequestAssignedDriver";
 import { RequestOffersList } from "../components/RequestOffersList";
 import { RequestShoppingList } from "../components/RequestShoppingList";
 import { RequestStatusTimeline } from "../components/RequestStatusTimeline";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { ReportRequestIssueDialog } from "../components/ReportRequestIssueDialog";
 import { useRespondToRequestOffer } from "../hooks/useRequestOffers";
 import {
@@ -25,7 +26,8 @@ import {
   useReportRequestIssue,
 } from "../hooks/useRequestActions";
 import { useRequestDetails } from "../hooks/useRequestDetails";
-import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { useRequestDetailsActions } from "../hooks/useRequestDetailsActions";
 
 type RequestConfirmation = "cancel" | "delete" | null;
 
@@ -40,10 +42,13 @@ export function RequestDetailsScreen() {
   const createConversation = useCreateConversation();
   const requestUid = typeof uid === "string" ? uid : "";
   const { data: request, error, isLoading, refetch } = useRequestDetails(requestUid);
+  const storeImageMap = useStoreImageMap();
   const respondToOffer = useRespondToRequestOffer(requestUid);
   const cancelRequest = useCancelRequest(requestUid);
   const deleteRequest = useDeleteRequest(requestUid);
   const reportIssue = useReportRequestIssue(requestUid);
+  const { shareRequest, handleMessageDriver } =
+    useRequestDetailsActions(request, createConversation, showToast);
 
   return (
     <AppScreen>
@@ -90,9 +95,7 @@ export function RequestDetailsScreen() {
           }
         >
           {isLoading ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>Loading request details...</Text>
-            </View>
+            <SkeletonLoader variant="detail" rows={4} />
           ) : error || !request ? (
             <View style={styles.stateCard}>
               <Text style={styles.stateTitle}>Could not load request details</Text>
@@ -114,7 +117,10 @@ export function RequestDetailsScreen() {
             </View>
           ) : (
             <View style={styles.sections}>
-              <RequestDetailsOverview request={request} />
+              <RequestDetailsOverview
+                request={request}
+                storeImageMap={storeImageMap}
+              />
               {request.status.toLowerCase() === "accepted" && request.driver ? (
                 <RequestAssignedDriver driver={request.driver} />
               ) : null}
@@ -147,7 +153,10 @@ export function RequestDetailsScreen() {
                 }
               />
               <RequestStatusTimeline request={request} />
-              <RequestShoppingList request={request} />
+              <RequestShoppingList
+                request={request}
+                storeImageMap={storeImageMap}
+              />
               <RequestDetailsSummary request={request} />
             </View>
           )}
@@ -234,52 +243,6 @@ export function RequestDetailsScreen() {
       />
     </AppScreen>
   );
-
-  async function shareRequest() {
-    if (!request) return;
-    try {
-      const link = createSharedDetailLink("request", request.uid);
-      await Share.share({
-        message: `Request: ${request.origin} to ${request.destination}.\n${link}`,
-        url: link,
-      });
-    } catch (failure) {
-      showToast(
-        failure instanceof Error
-          ? failure.message
-          : "Unable to share this request.",
-      );
-    }
-  }
-
-  async function handleMessageDriver() {
-    if (createConversation.isPending) return;
-    if (!request?.driver?.uid) {
-      showToast("A driver has not been assigned to this request yet.");
-      return;
-    }
-
-    try {
-      const conversation = await createConversation.mutateAsync({
-        requestId: request.uid,
-        userId: request.driver.uid,
-      });
-      router.push({
-        pathname: "/chat/[id]",
-        params: {
-          id: conversation.id,
-          requestUid: request.uid,
-          recipientName: request.driver.name,
-        },
-      });
-    } catch (failure) {
-      showToast(
-        failure instanceof Error
-          ? failure.message
-          : "Unable to start a conversation with the driver.",
-      );
-    }
-  }
 
   function performConfirmation() {
     if (confirmation === "cancel") {

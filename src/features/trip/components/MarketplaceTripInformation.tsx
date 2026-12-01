@@ -207,16 +207,16 @@ const styles = StyleSheet.create((theme) => ({
   },
   cardEyebrow: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   driverName: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   driverAvailability: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   summaryCard: {
     alignItems: "stretch",
@@ -243,18 +243,18 @@ const styles = StyleSheet.create((theme) => ({
   },
   summaryTitle: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   summaryValue: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     textAlign: "center",
   },
   summaryDetail: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   infoCard: {
@@ -273,17 +273,17 @@ const styles = StyleSheet.create((theme) => ({
   sectionTitle: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 12,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   infoValue: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.body,
     fontWeight: "600",
   },
   infoText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     lineHeight: 16,
   },
 }));

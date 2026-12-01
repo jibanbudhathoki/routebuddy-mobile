@@ -1,23 +1,29 @@
 export interface CreatePaymentIntentRequest {
   amount: number;
   currency?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface PaymentIntentResponse {
+  transactionUid: string;
   clientSecret: string;
-  paymentIntentId: string;
-  amount: number;
-  currency: string;
 }
 
 export interface PaymentHistoryItem {
-  id: string;
+  uid: string;
   amount: number;
   currency: string;
-  status: "succeeded" | "pending" | "failed" | string;
-  type: string;
+  status: "PENDING" | "SUCCESS" | "FAILED";
+  paymentGateway: string;
+  gatewayReference: string | null;
+  metadata: Record<string, unknown> | null;
   createdAt: string;
+  updatedAt: string;
+  user: {
+    uid: string;
+    displayName: string;
+    photoUrl: string | null;
+  };
 }
 
 export interface CheckoutRequest {
@@ -30,26 +36,18 @@ export interface CheckoutResponse {
   message?: string;
   data: {
     clientSecret: string;
-    captureBefore: string;
+    captureBefore: string | null;
   };
 }
 
 export interface ConfirmDeliveryResponse {
-  success?: boolean;
-  message?: string;
-  payoutAmount?: number;
-  data?: {
-    success: boolean;
+  success: true;
+  message: string;
+  data: {
+    success: true;
     payoutAmount: number;
+    paymentRequired?: boolean;
   };
 }
 
-export interface PaymentDetail {
-  id: string;
-  amount: number;
-  currency: string;
-  status: string;
-  type: string;
-  metadata?: Record<string, any>;
-  createdAt: string;
-}
+export type PaymentDetail = PaymentHistoryItem;

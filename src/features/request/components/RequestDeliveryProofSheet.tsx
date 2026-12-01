@@ -16,7 +16,7 @@ import {
 import { useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { DeliveryProofPhoto } from "../types/request";
+import type { DeliveryProofPhoto } from "../types/requestDeliveryProof";
 import { styles } from "./requestDeliveryProofSheet.styles";
 
 interface RequestDeliveryProofSheetProps {

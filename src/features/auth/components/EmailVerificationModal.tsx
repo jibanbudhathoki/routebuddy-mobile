@@ -17,7 +17,9 @@ import { useVerifyEmail } from '../hooks/useVerifyEmail';
 
 type EmailVerificationModalProps = {
   email: string;
+  emailSent: boolean;
   visible: boolean;
+  onResent: () => void;
   onVerified: () => void;
 };
 
@@ -25,12 +27,19 @@ const codeLength = 6;
 
 export function EmailVerificationModal({
   email,
+  emailSent,
   visible,
+  onResent,
   onVerified,
 }: EmailVerificationModalProps) {
   const [code, setCode] = useState('');
   const codeInputRef = useRef<TextInput>(null);
-  const { isSubmitting, verifyEmail } = useVerifyEmail(email);
+  const {
+    isResending,
+    isSubmitting,
+    resendVerificationCode,
+    verifyEmail,
+  } = useVerifyEmail(email);
 
   async function handleVerify() {
     if (code.length !== codeLength || isSubmitting) {
@@ -68,7 +77,9 @@ export function EmailVerificationModal({
           </View>
           <Text style={styles.title}>Verify your email</Text>
           <Text style={styles.description}>
-            We’ve sent a 6-digit code to
+            {emailSent
+              ? "We’ve sent a 6-digit code to"
+              : "We couldn’t send your code yet. Resend it to try again."}
           </Text>
           <Text style={styles.email}>{email}</Text>
 
@@ -106,6 +117,21 @@ export function EmailVerificationModal({
           <Text style={styles.helperText}>
             Didn’t get a code? Check your spam or junk folder.
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Resend verification code"
+            disabled={isResending || isSubmitting}
+            onPress={() => {
+              void resendVerificationCode().then((success) => {
+                if (success) onResent();
+              });
+            }}
+            style={styles.resendButton}
+          >
+            <Text style={styles.resendButtonText}>
+              {isResending ? 'Sending code...' : 'Resend code'}
+            </Text>
+          </Pressable>
 
           <Button
             title="Verify"
@@ -205,6 +231,15 @@ const styles = StyleSheet.create((theme) => ({
     lineHeight: 18,
     marginTop: theme.spacing.md,
     textAlign: 'center',
+  },
+  resendButton: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+  },
+  resendButtonText: {
+    color: theme.colors.primary,
+    fontSize: 14,
+    fontWeight: '700',
   },
   verifyButton: {
     marginTop: theme.spacing.lg,

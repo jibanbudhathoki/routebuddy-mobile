@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useAddresses } from "../../../shared/address/hooks/useAddresses";
 import type { Address } from "../../../shared/address/types/address";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 export function SavedAddressesScreen() {
   const router = useRouter();
@@ -78,7 +79,7 @@ export function SavedAddressesScreen() {
           Manage delivery addresses for your RouteBuddy orders.
         </Text>
         {isLoading ? (
-          <ActivityIndicator color={theme.colors.text} style={styles.loading} />
+          <SkeletonLoader variant="list" rows={3} style={styles.loading} />
         ) : error ? (
           <View style={styles.stateCard}>
             <Text style={styles.stateText}>{error}</Text>

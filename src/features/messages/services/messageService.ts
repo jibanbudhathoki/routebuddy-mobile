@@ -1,12 +1,11 @@
 import { apiRequest } from "../../../shared/api/apiClient";
-import {
+import type {
   ConversationMessagesResponse,
   CreateConversationData,
   CreateConversationApiResponse,
   CreateConversationResponse,
   InboxMessageResponse,
   MessageActionResponse,
-  MessageResponse,
   SendMessageApiResponse,
   InboxMessage,
   Message,
@@ -17,9 +16,11 @@ import {
 import { apiEndpoints } from "../../../constant/url";
 import { getAuthSession } from "../../auth/services/authStorage";
 import { formatMessagePreview } from "../utils/messagePreview";
-import { parseRequestOfferMessage } from "../utils/requestOfferMessage";
+import { normalizeMessage } from "../utils/normalizeMessage";
 import { resolveAvatarUrl } from "../utils/resolveAvatarUrl";
 import { getConversationParticipantAvatar } from "../utils/conversationAvatar";
+
+export { normalizeMessage } from "../utils/normalizeMessage";
 
 export const messageService = {
   listMessages: async (): Promise<InboxMessage[]> => {
@@ -49,7 +50,9 @@ export const messageService = {
       );
       return {
         msgId,
-        recipientName: item.recipientName ?? "Conversation",
+        recipientUid: item.recipient?.uid,
+        recipientName:
+          item.recipient?.displayName ?? item.recipientName ?? "Conversation",
         latestMsg: formatMessagePreview(
           latestMsg,
           latestMsgType,
@@ -62,6 +65,7 @@ export const messageService = {
           (item.requestId ? "request" : item.tripId ? "trip" : "direct"),
         isRead: item.isRead,
         avatarUrl:
+          resolveAvatarUrl(item.recipient?.photoUrl) ??
           resolveAvatarUrl(item.avatarUrl) ??
           resolveAvatarUrl(item.recipientImage),
         timestamp: item.timestamp ?? item.lastMessage?.createdAt ?? item.createdAt,
@@ -260,65 +264,6 @@ export const messageService = {
     return normalizeMessage(response.data);
   },
 };
-
-function normalizeMessage(
-  message: MessageResponse,
-  conversationUid?: string,
-): Message {
-  const id = message.id || message.uid;
-  if (!id) {
-    throw new Error("The message response did not include a message ID.");
-  }
-
-  const parsedOfferMessage = parseRequestOfferMessage(
-    message.text ?? message.content ?? "",
-  );
-
-  return {
-    id,
-    conversationUid:
-      message.conversationUid ?? message.conversationId ?? conversationUid,
-    senderId: message.senderId ?? message.senderUid ?? null,
-    text: parsedOfferMessage.visibleMessage,
-    requestOffer: parsedOfferMessage.requestOffer,
-    tripOrderUid: parsedOfferMessage.tripOrderUid,
-    tripOrderDriverUid: parsedOfferMessage.tripOrderDriverUid,
-    deliveryProof: parsedOfferMessage.deliveryProof,
-    createdAt: message.createdAt,
-    type: message.type,
-    mediaUrl: resolveMessageMediaUrl(
-      message.type,
-      message.mediaUrl ?? message.content ?? message.text,
-    ),
-    replyToUid: message.replyToUid ?? null,
-    reactions: message.reactions ?? null,
-    isRead: message.isRead,
-    readBy: message.readBy,
-    deletedAt: message.deletedAt ?? null,
-    updatedAt: message.updatedAt,
-    sender: message.sender ?? null,
-  };
-}
-
-function resolveMessageMediaUrl(
-  type: Message["type"],
-  value: string | undefined,
-) {
-  if ((type !== "image" && type !== "voice") || !value) return null;
-  if (/^https?:\/\//i.test(value)) return value;
-
-  const baseUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
-  if (!baseUrl) return null;
-  const path = value.startsWith("/") ? value : `/${value}`;
-  if (/^\/(?:v\d+\/)?media\//i.test(path)) {
-    return `${baseUrl.replace(/\/v\d+\/?$/i, "")}${path}`;
-  }
-  const key = value
-    .split("/")
-    .map((segment) => encodeURIComponent(segment))
-    .join("/");
-  return `${baseUrl.replace(/\/v\d+\/?$/i, "")}/v1/media/${key}`;
-}
 
 function assertActionSuccess(
   response: MessageActionResponse,

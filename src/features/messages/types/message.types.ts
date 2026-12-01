@@ -153,6 +153,7 @@ export interface SendMessageData {
 
 export interface InboxMessage {
   msgId: string;
+  recipientUid?: string;
   recipientName: string;
   latestMsg: string;
   latestMsgIsOwn?: boolean;
@@ -169,6 +170,11 @@ export interface InboxMessage {
 export interface InboxMessageResponse {
   msgId?: string;
   uid?: string;
+  recipient?: {
+    uid?: string;
+    displayName?: string;
+    photoUrl?: string | null;
+  } | null;
   recipientName?: string;
   latestMsg?: string;
   latestMsgType?: Message["type"];

@@ -7,28 +7,33 @@ const assignedRequestSchema = z
     latestDeliveryBy: z.string(),
     status: z.string().min(1),
     totalCost: z.union([z.string(), z.number()]).nullable().optional(),
-    deliveryCity: z.string().optional(),
-    origin: z.string().optional(),
-    destination: z.string().optional(),
+    currency: z.string().min(1).nullable().optional(),
+    deliveryCity: z.string().nullable().optional(),
+    origin: z.string().nullable().optional(),
+    destination: z.string().nullable().optional(),
     stores: z.array(z.string()).optional(),
     requester: z
       .object({
-        name: z.string().optional(),
-        fName: z.string().optional(),
+        name: z.string().nullable().optional(),
+        fName: z.string().nullable().optional(),
         photoUrl: z.string().nullable().optional(),
       })
       .optional(),
     driver: z
       .object({
-        name: z.string().optional(),
-        fName: z.string().optional(),
+        name: z.string().nullable().optional(),
+        fName: z.string().nullable().optional(),
         photoUrl: z.string().nullable().optional(),
       })
       .nullable()
       .optional(),
   })
   .transform((request) => {
-    const deliveryCity = request.deliveryCity ?? request.destination ?? "";
+    const deliveryCity =
+      request.deliveryCity ??
+      request.destination ??
+      request.origin ??
+      "Location unavailable";
     return {
       uid: request.uid,
       neededBy: request.neededBy,
@@ -36,6 +41,7 @@ const assignedRequestSchema = z
       status: request.status,
       totalCost:
         request.totalCost == null ? null : String(request.totalCost),
+      currency: request.currency,
       deliveryCity,
       origin: request.origin ?? deliveryCity,
       destination: request.destination ?? deliveryCity,

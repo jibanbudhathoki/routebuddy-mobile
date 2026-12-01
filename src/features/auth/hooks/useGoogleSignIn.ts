@@ -56,18 +56,35 @@ export function useGoogleSignIn() {
         throw new Error('Google did not return an ID token. Please try again.');
       }
 
+      const {
+        getAuth,
+        GoogleAuthProvider,
+        signInWithCredential,
+        signOut,
+      } = await import('@react-native-firebase/auth');
+      const auth = getAuth();
+      const firebaseCredential = GoogleAuthProvider.credential(idToken);
+      const firebaseSession = await signInWithCredential(auth, firebaseCredential);
+      const firebaseIdToken = await firebaseSession.user.getIdToken();
+
       await withDeviceTokenSessionLock(async () => {
-        const session = await authService.createGoogleSession(
-          {
-            idToken,
-            platform: Platform.OS,
-          },
-          {
-            id: response.data.user.id,
-            fullName: response.data.user.name ?? '',
-            email: response.data.user.email,
-          },
-        );
+        let session;
+        try {
+          session = await authService.createGoogleSession(
+            {
+              idToken: firebaseIdToken,
+              platform: Platform.OS,
+            },
+            {
+              id: response.data.user.id,
+              fullName: response.data.user.name ?? '',
+              email: response.data.user.email,
+            },
+          );
+        } catch (sessionError) {
+          await signOut(auth);
+          throw sessionError;
+        }
         await registerDeviceTokenIfAvailable(session.user.id);
       });
       return true;

@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import type { TripOrder } from "../types/trip";
 
 interface TripOrdersSectionProps {
@@ -29,10 +30,7 @@ export function TripOrdersSection({
     <View style={styles.section}>
       <Text style={styles.title}>Orders ({acceptedOrders.length})</Text>
       {isLoading ? (
-        <View style={styles.stateCard}>
-          <ActivityIndicator color={theme.colors.text} />
-          <Text style={styles.stateText}>Loading orders...</Text>
-        </View>
+        <SkeletonLoader variant="list" rows={2} />
       ) : error ? (
         <View style={styles.stateCard}>
           <Text style={styles.stateText}>{error.message}</Text>
@@ -92,19 +90,30 @@ export function TripOrdersSection({
 export function RequesterAvatar({
   name,
   photoUrl,
+  size = 44,
 }: {
   name: string;
   photoUrl: string | null;
+  size?: number;
 }) {
   return photoUrl ? (
     <Image
       accessibilityLabel={`${name}'s profile photo`}
       contentFit="cover"
       source={{ uri: photoUrl }}
-      style={styles.avatar}
+      style={[
+        styles.avatar,
+        { height: size, width: size, borderRadius: size / 2 },
+      ]}
     />
   ) : (
-    <View style={[styles.avatar, styles.avatarFallback]}>
+    <View
+      style={[
+        styles.avatar,
+        styles.avatarFallback,
+        { height: size, width: size, borderRadius: size / 2 },
+      ]}
+    >
       <Text style={styles.initials}>{getInitials(name)}</Text>
     </View>
   );
@@ -186,7 +195,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   orderStatus: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
   },
   stateCard: {
