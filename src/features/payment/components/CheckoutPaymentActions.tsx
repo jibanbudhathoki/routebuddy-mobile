@@ -10,7 +10,7 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 interface CheckoutPaymentActionsProps {
   hasFailed: boolean;
   isInitializing: boolean;
-  total: number;
+  total: number | null;
   onPay: () => void;
   onReset: () => void;
 }
@@ -82,7 +82,7 @@ export function CheckoutPaymentActions({
                 style={styles.payIcon}
               />
               <Text style={styles.payButtonText}>
-                Pay ${total.toFixed(2)} CAD
+                {total === null ? "Pay now" : `Pay $${total.toFixed(2)} CAD`}
               </Text>
             </>
           )}

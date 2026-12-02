@@ -15,6 +15,7 @@ import { useCreateRequest } from "../hooks/useRequests";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { useStores } from "../../../shared/store/hooks/useStores";
+import { useProvince } from "../../../shared/location/hooks/useProvince";
 import { calculateEstimate } from "../../../shared/utils/pricing";
 import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
@@ -36,8 +37,24 @@ export function OrderSummaryScreen() {
     useRequestCreation();
   const { createRequest, isLoading: isCreatingRequest } = useCreateRequest();
   const items = requestData.items || [];
-  const estimate = calculateEstimate(items);
   const [editingItem, setEditingItem] = useState<RequestItem | null>(null);
+  const { stores } = useStores({ limit: 100 });
+  const { cities } = useCities();
+  const selectedStore = stores.find((store) =>
+    requestData.stores?.includes(store.uid),
+  );
+  const destinationCity = cities.find(
+    (city) => city.uid === requestData.deliveryCityUid,
+  );
+  const destinationProvinceUid =
+    typeof destinationCity?.province === "object"
+      ? destinationCity.province.uid
+      : "";
+  const {
+    province: destinationProvince,
+    error: taxRateError,
+  } = useProvince(destinationProvinceUid);
+  const estimate = calculateEstimate(items, destinationProvince?.taxRate ?? null);
 
   const handleContinue = async () => {
     const validation = validateOpenRequest({
@@ -76,7 +93,11 @@ export function OrderSummaryScreen() {
         await queryClient.invalidateQueries({ queryKey: ["requests"] });
         router.push({
           pathname: "/(modals)/request/checkout",
-          params: { postId: response.data.postId, clearRequestDraft: "true" },
+          params: {
+            postId: response.data.postId,
+            totalCost: response.data.totalCost,
+            clearRequestDraft: "true",
+          },
         });
       } else if (response?.data?.status === "open") {
         setCheckoutPayment(null);
@@ -86,6 +107,7 @@ export function OrderSummaryScreen() {
           params: {
             resultType: "request-published",
             requestUid: response.data.postId,
+            totalCost: response.data.totalCost,
             clearRequestDraft: "true",
           },
         });
@@ -117,16 +139,8 @@ export function OrderSummaryScreen() {
 
   const handleCloseEditor = () => setEditingItem(null);
 
-  const { stores } = useStores({ limit: 100 });
-  const { cities } = useCities();
-  const selectedStore = stores.find((store) =>
-    requestData.stores?.includes(store.uid),
-  );
   const storeName = selectedStore?.name || "Unknown Store";
   const originCity = selectedStore?.city;
-  const destinationCity = cities.find(
-    (city) => city.uid === requestData.deliveryCityUid,
-  );
   const originProv =
     typeof selectedStore?.province === "string"
       ? selectedStore.province
@@ -192,6 +206,7 @@ export function OrderSummaryScreen() {
           estimate={estimate}
           itemCount={items.length}
           currency={DEFAULT_PRICING_CURRENCY}
+          taxRateError={taxRateError}
         />
       </ScrollView>
 

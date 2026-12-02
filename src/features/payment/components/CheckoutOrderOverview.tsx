@@ -16,10 +16,10 @@ interface CheckoutOrderOverviewProps {
   latestDeliveryBy?: string;
   breakdownRows: Array<{
     label: string;
-    value: number;
+    value: number | null;
     showInfo?: boolean;
   }>;
-  total: number;
+  total: number | null;
   showBreakdown: boolean;
 }
 
@@ -105,9 +105,15 @@ export function CheckoutOrderOverview({
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total to Pay</Text>
           <View style={styles.totalValueContainer}>
-            <Text style={styles.totalSymbol}>$</Text>
-            <Text style={styles.totalValue}>{total.toFixed(2)}</Text>
-            <Text style={styles.totalCurrency}>CAD</Text>
+            {total === null ? (
+              <Text style={styles.totalValue}>Calculated at checkout</Text>
+            ) : (
+              <>
+                <Text style={styles.totalSymbol}>$</Text>
+                <Text style={styles.totalValue}>{total.toFixed(2)}</Text>
+                <Text style={styles.totalCurrency}>CAD</Text>
+              </>
+            )}
           </View>
         </View>
       </View>
@@ -121,7 +127,7 @@ function SummaryRow({
   showInfo = false,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   showInfo?: boolean;
 }) {
   const { theme } = useUnistyles();
@@ -139,10 +145,12 @@ function SummaryRow({
           />
         ) : null}
       </View>
-      <View style={styles.summaryValueContainer}>
-        <Text style={styles.summarySymbol}>$</Text>
-        <Text style={styles.summaryValue}>{value.toFixed(2)}</Text>
-      </View>
+      {value === null ? null : (
+        <View style={styles.summaryValueContainer}>
+          <Text style={styles.summarySymbol}>$</Text>
+          <Text style={styles.summaryValue}>{value.toFixed(2)}</Text>
+        </View>
+      )}
     </View>
   );
 }

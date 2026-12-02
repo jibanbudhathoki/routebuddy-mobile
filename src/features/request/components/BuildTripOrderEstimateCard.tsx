@@ -9,11 +9,13 @@ import {
 interface BuildTripOrderEstimateCardProps {
   estimate: PricingEstimate;
   currency?: string;
+  taxRateError?: string | null;
 }
 
 export function BuildTripOrderEstimateCard({
   estimate,
   currency = DEFAULT_PRICING_CURRENCY,
+  taxRateError,
 }: BuildTripOrderEstimateCardProps) {
   return (
     <View style={styles.summaryCard}>
@@ -29,7 +31,11 @@ export function BuildTripOrderEstimateCard({
         currency={currency}
       />
       <SummaryRow
-        label="Estimated taxes"
+        label={
+          estimate.taxRate === null
+            ? "Tax calculated at checkout"
+            : `Estimated taxes (${estimate.taxRate}%)`
+        }
         value={estimate.taxes}
         currency={currency}
       />
@@ -40,13 +46,15 @@ export function BuildTripOrderEstimateCard({
       />
       <View style={styles.totalDivider} />
       <SummaryRow
-        label="Total"
+        label={estimate.taxRate === null ? "Total before tax" : "Total"}
         value={estimate.total}
         currency={currency}
         bold
       />
       <Text style={styles.estimateNote}>
-        Final charges may vary based on actual item prices.
+        {taxRateError
+          ? `Province tax rate could not be loaded: ${taxRateError}. Tax will be calculated at checkout.`
+          : "Final charges may vary based on actual item prices."}
       </Text>
     </View>
   );
@@ -59,7 +67,7 @@ function SummaryRow({
   bold = false,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   currency: string;
   bold?: boolean;
 }) {
@@ -68,9 +76,11 @@ function SummaryRow({
       <Text style={[styles.summaryLabel, bold && styles.totalText]}>
         {label}
       </Text>
-      <Text style={[styles.summaryValue, bold && styles.totalText]}>
-        {currency} {value.toFixed(2)}
-      </Text>
+      {value === null ? null : (
+        <Text style={[styles.summaryValue, bold && styles.totalText]}>
+          {currency} {value.toFixed(2)}
+        </Text>
+      )}
     </View>
   );
 }

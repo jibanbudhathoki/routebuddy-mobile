@@ -17,6 +17,7 @@ import type { PaymentMethodItem } from "../types/paymentMethod.types";
 interface UseCheckoutPaymentFlowParams {
   postId: string;
   clearRequestDraft?: string;
+  fallbackTotalCost?: string;
   isTripOrder: boolean;
   nameOnCard: string;
   isFormValid: boolean;
@@ -27,6 +28,7 @@ interface UseCheckoutPaymentFlowParams {
 export function useCheckoutPaymentFlow({
   postId,
   clearRequestDraft,
+  fallbackTotalCost,
   isTripOrder,
   nameOnCard,
   isFormValid,
@@ -35,17 +37,10 @@ export function useCheckoutPaymentFlow({
 }: UseCheckoutPaymentFlowParams) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const {
-    resetRequestData,
-    setCheckoutPayment,
-    setTripOrderConversation,
-  } = useRequestCreation();
-  const {
-    initiateCheckout,
-    syncCheckout,
-    isInitializing,
-    error: paymentError,
-  } = usePayment();
+  const { resetRequestData, setCheckoutPayment, setTripOrderConversation } =
+    useRequestCreation();
+  const { initiateCheckout, syncCheckout, isInitializing, error: paymentError } =
+    usePayment();
   const { confirmPayment } = useStripe();
   const { showToast } = useToast();
   const [savedMethods, setSavedMethods] = useState<PaymentMethodItem[]>([]);
@@ -102,13 +97,19 @@ export function useCheckoutPaymentFlow({
 
     router.push({
       pathname: "/(modals)/request/payment-success",
-      params: {
-        ...(isTripOrder
-          ? { orderUid: postId }
-          : { resultType: "request-published", requestUid: postId }),
-        clearRequestDraft:
-          clearRequestDraft === "true" ? "true" : undefined,
-      },
+      params: isTripOrder
+        ? {
+            orderUid: postId,
+            clearRequestDraft:
+              clearRequestDraft === "true" ? "true" : undefined,
+          }
+        : {
+            resultType: "request-published",
+            requestUid: postId,
+            totalCost: fallbackTotalCost,
+            clearRequestDraft:
+              clearRequestDraft === "true" ? "true" : undefined,
+          },
     });
   };
 

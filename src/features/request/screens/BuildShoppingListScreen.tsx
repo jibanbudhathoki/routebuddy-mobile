@@ -14,6 +14,7 @@ import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { NotificationBellButton } from "../../../shared/components/NotificationBellButton";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useCities } from "../../../shared/city/hooks/useCities";
+import { useProvince } from "../../../shared/location/hooks/useProvince";
 import { useStores } from "../../../shared/store/hooks/useStores";
 import { AddRequestItemModal } from "../components/AddRequestItemModal";
 import { OrderSummaryEstimateCard } from "../components/OrderSummaryEstimateCard";
@@ -40,7 +41,6 @@ export function BuildShoppingListScreen() {
   const currency = DEFAULT_PRICING_CURRENCY;
   const [isAddingItem, setIsAddingItem] = useState(false);
   const [editingItem, setEditingItem] = useState<RequestItem | null>(null);
-  const estimate = calculateEstimate(items);
 
   const selectedStores = stores.filter((store) =>
     requestData.stores?.includes(store.uid),
@@ -54,14 +54,24 @@ export function BuildShoppingListScreen() {
   const destinationCity = cities.find(
     (city) => city.uid === requestData.deliveryCityUid,
   );
-  const destinationProvince =
+  const destinationProvinceUid =
+    typeof destinationCity?.province === "object"
+      ? destinationCity.province.uid
+      : "";
+  const { province: destinationProvinceDetails, error: taxRateError } =
+    useProvince(destinationProvinceUid);
+  const estimate = calculateEstimate(
+    items,
+    destinationProvinceDetails?.taxRate ?? null,
+  );
+  const destinationProvinceName =
     typeof destinationCity?.province === "string"
       ? destinationCity.province
       : destinationCity?.province?.name;
   const routeText = [
     selectedStore?.city?.name || "Origin",
     destinationCity?.name
-      ? `${destinationCity.name}${destinationProvince ? `, ${destinationProvince}` : ""}`
+      ? `${destinationCity.name}${destinationProvinceName ? `, ${destinationProvinceName}` : ""}`
       : "Destination",
   ].join(" → ");
 
@@ -158,6 +168,7 @@ export function BuildShoppingListScreen() {
             estimate={estimate}
             itemCount={items.length}
             currency={currency}
+            taxRateError={taxRateError}
           />
         ) : null}
       </ScrollView>

@@ -75,6 +75,7 @@ export function CheckoutScreen() {
   } = useCheckoutPaymentFlow({
     postId,
     clearRequestDraft,
+    fallbackTotalCost,
     isTripOrder,
     nameOnCard,
     isFormValid,

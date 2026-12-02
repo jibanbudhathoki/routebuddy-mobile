@@ -26,6 +26,7 @@ import { useAddresses } from "../../../shared/address/hooks/useAddresses";
 import type { Address } from "../../../shared/address/types/address";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { useProvince } from "../../../shared/location/hooks/useProvince";
 import {
   calculateEstimate,
   DEFAULT_PRICING_CURRENCY,
@@ -71,7 +72,10 @@ export function BuildTripOrderScreen() {
     () => addresses.find((address) => address.uid === selectedAddressUid),
     [addresses, selectedAddressUid],
   );
-  const estimate = calculateEstimate(items);
+  const destinationProvinceUid = trip?.destinationAddress.province.uid ?? "";
+  const { province: destinationProvince, error: taxRateError } =
+    useProvince(destinationProvinceUid);
+  const estimate = calculateEstimate(items, destinationProvince?.taxRate ?? null);
   const currency =
     trip?.currency?.trim().toUpperCase() || DEFAULT_PRICING_CURRENCY;
 
@@ -198,6 +202,7 @@ export function BuildTripOrderScreen() {
             <BuildTripOrderEstimateCard
               estimate={estimate}
               currency={currency}
+              taxRateError={taxRateError}
             />
           </>
         )}

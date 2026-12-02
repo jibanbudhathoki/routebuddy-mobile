@@ -17,9 +17,9 @@ import { useRequestCreation } from "../../request/context/RequestCreationContext
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { useStores } from "../../../shared/store/hooks/useStores";
 import { useToast } from "../../../shared/components/ToastProvider";
-import { calculateEstimate } from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { createTripOrderMessage } from "../../messages/utils/requestOfferMessage";
+import { usePaymentSuccessRequestSummary } from "../hooks/usePaymentSuccessRequestSummary";
 import {
   formatCurrency,
   formatDateTime,
@@ -37,9 +37,14 @@ export function PaymentSuccessScreen() {
     useLocalSearchParams<{ requestUid?: string }>();
   const requestUid =
     typeof routeRequestUid === "string" ? routeRequestUid : "";
-  const { resultType, clearRequestDraft } = useLocalSearchParams<{
+  const {
+    resultType,
+    clearRequestDraft,
+    totalCost: fallbackTotalCost,
+  } = useLocalSearchParams<{
     resultType?: string;
     clearRequestDraft?: string;
+    totalCost?: string;
   }>();
   const isRequestPublished = resultType === "request-published";
   const shouldClearRequestDraft = clearRequestDraft === "true";
@@ -60,8 +65,13 @@ export function PaymentSuccessScreen() {
     useState<number | null>(null);
   const conversationAttempted = useRef(false);
 
+  const requestSummary = usePaymentSuccessRequestSummary({
+    requestUid,
+    isRequestPublished,
+    fallbackTotalCost,
+  });
+
   const items = requestData.items || [];
-  const { subtotal, serviceFee, taxes, total } = calculateEstimate(items);
   const currentTripOrderTotal =
     tripOrderConversation?.orderUid === orderUid
       ? Number(tripOrderConversation.total)
@@ -264,12 +274,18 @@ export function PaymentSuccessScreen() {
           routeText={routeText}
           neededBy={requestData.dayNeeded}
           latestDeliveryTime={requestData.latestDeliveryTime}
-          itemCount={items.length}
-          subtotal={subtotal}
-          serviceFee={serviceFee}
-          taxes={taxes}
-          total={currentTripOrderTotal ?? confirmedTripOrderTotal ?? total}
-          showEstimatedBreakdown={!isTripOrder}
+          itemCount={
+            isRequestPublished ? requestSummary.itemCount : items.length
+          }
+          subtotal={isRequestPublished ? requestSummary.subtotal : null}
+          serviceFee={isRequestPublished ? requestSummary.serviceFee : null}
+          taxes={isRequestPublished ? requestSummary.taxes : null}
+          total={
+            isRequestPublished
+              ? requestSummary.total
+              : currentTripOrderTotal ?? confirmedTripOrderTotal
+          }
+          showRequestBreakdown={isRequestPublished}
           conversationError={conversationError}
           isCreatingConversation={isCreatingConversation}
           onRetryConversation={retryDriverConversation}

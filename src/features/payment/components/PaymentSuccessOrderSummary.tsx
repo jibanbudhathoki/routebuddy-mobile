@@ -12,11 +12,11 @@ interface PaymentSuccessOrderSummaryProps {
   neededBy?: string;
   latestDeliveryTime?: string;
   itemCount: number;
-  subtotal: number;
-  serviceFee: number;
-  taxes: number;
-  total: number;
-  showEstimatedBreakdown?: boolean;
+  subtotal: number | null;
+  serviceFee: number | null;
+  taxes: number | null;
+  total: number | null;
+  showRequestBreakdown?: boolean;
 }
 
 export function PaymentSuccessOrderSummary({
@@ -31,7 +31,7 @@ export function PaymentSuccessOrderSummary({
   serviceFee,
   taxes,
   total,
-  showEstimatedBreakdown = true,
+  showRequestBreakdown = true,
 }: PaymentSuccessOrderSummaryProps) {
   const { theme } = useUnistyles();
 
@@ -76,14 +76,22 @@ export function PaymentSuccessOrderSummary({
       </View>
 
       <View style={styles.summaryDivider} />
-      {showEstimatedBreakdown ? (
+      {showRequestBreakdown ? (
         <>
+          {subtotal === null ? null : (
+            <SummaryRow
+              label={`Items Subtotal (${itemCount} items)`}
+              value={subtotal}
+            />
+          )}
+          {serviceFee === null ? null : (
+            <SummaryRow label="Service Fee" value={serviceFee} showInfo />
+          )}
           <SummaryRow
-            label={`Items Subtotal (${itemCount} items)`}
-            value={subtotal}
+            label={taxes === null ? "Tax calculated at checkout" : "Tax"}
+            value={taxes}
+            showInfo={taxes !== null}
           />
-          <SummaryRow label="Service Fee (15%)" value={serviceFee} showInfo />
-          <SummaryRow label="Estimated Taxes (5%)" value={taxes} showInfo />
         </>
       ) : (
         <Text style={styles.summaryLabel}>
@@ -93,13 +101,17 @@ export function PaymentSuccessOrderSummary({
       <View style={styles.summaryDivider} />
       <View style={styles.totalRow}>
         <Text style={styles.totalLabel}>
-          {isRequestPublished ? "Estimated Total" : "Total Paid"}
+          {isRequestPublished ? "Total" : "Total Paid"}
         </Text>
-        <View style={styles.totalValueContainer}>
-          <Text style={styles.totalSymbol}>$</Text>
-          <Text style={styles.totalValue}>{total.toFixed(2)}</Text>
-          <Text style={styles.totalCurrency}>CAD</Text>
-        </View>
+        {total === null ? (
+          <Text style={styles.summaryLabel}>Calculated at checkout</Text>
+        ) : (
+          <View style={styles.totalValueContainer}>
+            <Text style={styles.totalSymbol}>$</Text>
+            <Text style={styles.totalValue}>{total.toFixed(2)}</Text>
+            <Text style={styles.totalCurrency}>CAD</Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -111,7 +123,7 @@ function SummaryRow({
   showInfo = false,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   showInfo?: boolean;
 }) {
   const { theme } = useUnistyles();
@@ -129,10 +141,12 @@ function SummaryRow({
           />
         ) : null}
       </View>
-      <View style={styles.summaryValueContainer}>
-        <Text style={styles.summarySymbol}>$</Text>
-        <Text style={styles.summaryValue}>{value.toFixed(2)}</Text>
-      </View>
+      {value === null ? null : (
+        <View style={styles.summaryValueContainer}>
+          <Text style={styles.summarySymbol}>$</Text>
+          <Text style={styles.summaryValue}>{value.toFixed(2)}</Text>
+        </View>
+      )}
     </View>
   );
 }

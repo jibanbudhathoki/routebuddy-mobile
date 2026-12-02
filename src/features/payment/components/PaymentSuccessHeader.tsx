@@ -3,7 +3,7 @@ import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 interface PaymentSuccessHeaderProps {
-  total: number;
+  total: number | null;
   isRequestPublished?: boolean;
   conversationError: string;
   isCreatingConversation: boolean;
@@ -66,7 +66,9 @@ export function PaymentSuccessHeader({
       <Text style={styles.subtitle}>
         {isRequestPublished
           ? "Your request is live. Drivers can now review it and send you offers."
-          : `Your payment of $${total.toFixed(2)} CAD has been received and is securely held in escrow.`}
+          : total === null
+            ? "Your payment has been received and is securely held in escrow."
+            : `Your payment of $${total.toFixed(2)} CAD has been received and is securely held in escrow.`}
       </Text>
       {!isRequestPublished && conversationError ? (
         <View style={styles.conversationError}>

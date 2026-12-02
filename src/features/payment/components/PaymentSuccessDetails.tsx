@@ -10,11 +10,11 @@ interface PaymentSuccessDetailsProps {
   neededBy?: string;
   latestDeliveryTime?: string;
   itemCount: number;
-  subtotal: number;
-  serviceFee: number;
-  taxes: number;
-  total: number;
-  showEstimatedBreakdown?: boolean;
+  subtotal: number | null;
+  serviceFee: number | null;
+  taxes: number | null;
+  total: number | null;
+  showRequestBreakdown?: boolean;
   conversationError: string;
   isCreatingConversation: boolean;
   onRetryConversation: () => void;
@@ -44,7 +44,7 @@ export function PaymentSuccessDetails(props: PaymentSuccessDetailsProps) {
         serviceFee={props.serviceFee}
         taxes={props.taxes}
         total={props.total}
-        showEstimatedBreakdown={props.showEstimatedBreakdown}
+        showRequestBreakdown={props.showRequestBreakdown}
       />
       <PaymentSuccessNextSteps
         isRequestPublished={props.isRequestPublished}

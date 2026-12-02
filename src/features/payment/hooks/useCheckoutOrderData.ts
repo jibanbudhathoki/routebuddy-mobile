@@ -42,13 +42,13 @@ export function useCheckoutOrderData({
     : isMatchingCreationContext
       ? (requestData.items ?? [])
       : [];
-  const estimate = calculateEstimate(items);
+  const estimate = calculateEstimate(items, null);
   const tripOrderTotal = matchingTripOrder
     ? parseCurrencyAmount(matchingTripOrder.total)
     : null;
   const detailTotal = parseCurrencyAmount(pendingRequestDetails?.total);
   const listTotal = parseCurrencyAmount(fallbackTotalCost);
-  const totalToPay = tripOrderTotal ?? detailTotal ?? listTotal ?? estimate.total;
+  const totalToPay = tripOrderTotal ?? detailTotal ?? listTotal;
 
   const { stores } = useStores({ limit: 100 });
   const { cities } = useCities();
@@ -115,16 +115,16 @@ export function useCheckoutOrderData({
     matchingTripOrder?.latestDeliveryBy;
   const storeImage =
     selectedStore?.image ?? fallbackStoreImageUrl ?? null;
-  const { subtotal, serviceFee, taxes, paymentProcessing } = estimate;
-  const estimatedBreakdown = [
+  const { subtotal, serviceFee, paymentProcessing } = estimate;
+  const estimatedBreakdown: BreakdownRow[] = [
     { label: `Items Subtotal (${items.length} items)`, value: subtotal },
     { label: "Service Fee (15%)", value: serviceFee, showInfo: true },
-    { label: "Estimated Taxes (5%)", value: taxes, showInfo: true },
+    ...(items.length
+      ? [{ label: "Tax calculated at checkout", value: null, showInfo: true }]
+      : []),
     { label: "Payment Processing Fee", value: paymentProcessing },
-  ].filter((row) => row.value > 0);
-  const serverSubtotal = parseCurrencyAmount(
-    pendingRequestDetails?.itemSubtotal,
-  );
+  ].filter((row) => row.value === null || row.value > 0);
+  const serverSubtotal = parseCurrencyAmount(pendingRequestDetails?.itemSubtotal);
   const serverServiceFee = parseCurrencyAmount(
     pendingRequestDetails?.serviceFee,
   );
@@ -135,7 +135,7 @@ export function useCheckoutOrderData({
     pendingRequestDetails?.platformFee,
   );
   const serverTaxes = parseCurrencyAmount(pendingRequestDetails?.tax);
-  const breakdownRows = pendingRequestDetails
+  const breakdownRows: BreakdownRow[] = pendingRequestDetails
     ? [
         {
           label: `Items Subtotal (${items.length} items)`,
@@ -149,24 +149,34 @@ export function useCheckoutOrderData({
         { label: "Driver Fee", value: serverDriverFee },
         { label: "Platform Fee", value: serverPlatformFee },
         {
-          label: "Tax",
-          value: serverTaxes ?? (items.length ? taxes : null),
+          label: serverTaxes === null ? "Tax calculated at checkout" : "Tax",
+          value: serverTaxes,
           showInfo: true,
         },
-      ].filter(
-        (row): row is { label: string; value: number; showInfo?: boolean } =>
-          row.value !== null && row.value > 0,
+      ].filter((row) =>
+        row.value === null
+          ? row.label === "Tax calculated at checkout"
+          : row.value > 0,
       )
     : isMatchingCreationContext
       ? estimatedBreakdown
       : [];
   const breakdownTotal = breakdownRows.reduce(
-    (sum, row) => sum + Number(row.value.toFixed(2)),
+    (sum, row) => sum + Number((row.value ?? 0).toFixed(2)),
     0,
   );
-  const additionalAmount =
-    Math.round((Number(totalToPay.toFixed(2)) - breakdownTotal) * 100) / 100;
-  if (breakdownRows.length && Math.abs(additionalAmount) >= 0.01) {
+  const additionalAmount = totalToPay === null
+    ? 0
+    : Math.round((totalToPay - breakdownTotal) * 100) / 100;
+  const includesUnknownTax = breakdownRows.some(
+    (row) => row.label === "Tax calculated at checkout",
+  );
+  if (
+    breakdownRows.length &&
+    totalToPay !== null &&
+    !includesUnknownTax &&
+    Math.abs(additionalAmount) >= 0.01
+  ) {
     breakdownRows.push({
       label: additionalAmount > 0 ? "Additional fees" : "Adjustment",
       value: additionalAmount,
@@ -185,6 +195,12 @@ export function useCheckoutOrderData({
     storeName,
     totalToPay,
   };
+}
+
+interface BreakdownRow {
+  label: string;
+  value: number | null;
+  showInfo?: boolean;
 }
 
 function parseCurrencyAmount(

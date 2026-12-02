@@ -12,12 +12,14 @@ interface OrderSummaryEstimateCardProps {
   estimate: PricingEstimate;
   itemCount: number;
   currency?: string;
+  taxRateError?: string | null;
 }
 
 export function OrderSummaryEstimateCard({
   estimate,
   itemCount,
   currency = DEFAULT_PRICING_CURRENCY,
+  taxRateError,
 }: OrderSummaryEstimateCardProps) {
   const { theme } = useUnistyles();
 
@@ -36,7 +38,11 @@ export function OrderSummaryEstimateCard({
         showInfo
       />
       <SummaryRow
-        label={`Estimated Taxes (${formatRate(PRICING_RATES.TAX_RATE)}%)`}
+        label={
+          estimate.taxRate === null
+            ? "Tax calculated at checkout"
+            : `Estimated Taxes (${estimate.taxRate}%)`
+        }
         value={estimate.taxes}
         currency={currency}
         showInfo
@@ -51,7 +57,11 @@ export function OrderSummaryEstimateCard({
       />
       <View style={styles.divider} />
       <View style={styles.totalRow}>
-        <Text style={styles.totalLabel}>Estimated Total</Text>
+        <Text style={styles.totalLabel}>
+          {estimate.taxRate === null
+            ? "Estimated Total before tax"
+            : "Estimated Total"}
+        </Text>
         <Text style={styles.totalValue}>
           {currency} {estimate.total.toFixed(2)}
         </Text>
@@ -68,6 +78,12 @@ export function OrderSummaryEstimateCard({
           substitutions.
         </Text>
       </View>
+      {taxRateError ? (
+        <Text accessibilityRole="alert" style={styles.taxRateError}>
+          Province tax rate could not be loaded: {taxRateError}. Tax will be
+          calculated at checkout.
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -79,7 +95,7 @@ function SummaryRow({
   showInfo = false,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   currency: string;
   showInfo?: boolean;
 }) {
@@ -98,9 +114,11 @@ function SummaryRow({
           />
         ) : null}
       </View>
-      <Text style={styles.summaryValue}>
-        {currency} {value.toFixed(2)}
-      </Text>
+      {value === null ? null : (
+        <Text style={styles.summaryValue}>
+          {currency} {value.toFixed(2)}
+        </Text>
+      )}
     </View>
   );
 }
@@ -189,5 +207,10 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     fontSize: 12,
     lineHeight: 18,
+  },
+  taxRateError: {
+    color: theme.colors.error,
+    fontSize: 12,
+    marginTop: theme.spacing.sm,
   },
 }));

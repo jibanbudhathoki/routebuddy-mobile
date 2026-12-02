@@ -1,10 +1,13 @@
 import { apiEndpoints } from "../../../constant/url";
 import { apiRequest } from "../../api/apiClient";
+import {
+  provinceResponseSchema,
+  provincesResponseSchema,
+} from "../validations/location";
 import type {
   CountriesResponse,
   Country,
   Province,
-  ProvincesResponse,
 } from "../types/location";
 
 export const locationService = {
@@ -25,13 +28,22 @@ export const locationService = {
       page: "1",
       limit: "100",
     });
-    const response = await apiRequest<ProvincesResponse>(
+    const response = await apiRequest<unknown>(
       `${apiEndpoints.provinces}?${params.toString()}`,
       { method: "GET" },
     );
-    if (!Array.isArray(response?.data)) {
-      throw new Error("The provinces response did not include a valid list.");
+    return provincesResponseSchema.parse(response).data;
+  },
+
+  async getProvince(uid: string): Promise<Province> {
+    const response = await apiRequest<unknown>(
+      `${apiEndpoints.provinces}/${encodeURIComponent(uid)}`,
+      { method: "GET" },
+    );
+    const parsedResponse = provinceResponseSchema.parse(response);
+    if (parsedResponse.success === false) {
+      throw new Error(parsedResponse.message || "Failed to load province.");
     }
-    return response.data;
+    return parsedResponse.data;
   },
 };
