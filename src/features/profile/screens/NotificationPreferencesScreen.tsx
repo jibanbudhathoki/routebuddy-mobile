@@ -1,6 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Notifications from "expo-notifications";
+import { useCallback, useEffect, useState } from "react";
 import {
+  Alert,
+  AppState,
   ActivityIndicator,
+  Linking,
+  Platform,
   ScrollView,
   Switch,
   Text,
@@ -13,6 +19,7 @@ import { useUnistyles } from "react-native-unistyles";
 import { styles } from "./notificationPreferencesScreen.styles";
 
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import type { ProfileNotificationPreferences } from "../types/profile";
 import {
   useNotificationPreferences,
@@ -89,6 +96,52 @@ export function NotificationPreferencesScreen() {
   const preferencesQuery = useNotificationPreferences();
   const updatePreferences = useUpdateNotificationPreferences();
   const preferences = preferencesQuery.data;
+  const [devicePermission, setDevicePermission] = useState<
+    "checking" | "enabled" | "disabled" | "error"
+  >("checking");
+  const [devicePermissionError, setDevicePermissionError] = useState<string | null>(
+    null,
+  );
+
+  const checkDevicePermission = useCallback(async () => {
+    setDevicePermission("checking");
+    setDevicePermissionError(null);
+    try {
+      const permission = await Notifications.getPermissionsAsync();
+      setDevicePermission(permission.granted ? "enabled" : "disabled");
+    } catch (error) {
+      setDevicePermission("error");
+      setDevicePermissionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to check device notification permission.",
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+
+    void checkDevicePermission();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void checkDevicePermission();
+    });
+
+    return () => subscription.remove();
+  }, [checkDevicePermission]);
+
+  const openDeviceSettings = async () => {
+    try {
+      await Linking.openSettings();
+    } catch (error) {
+      Alert.alert(
+        "Unable to open settings",
+        error instanceof Error
+          ? error.message
+          : "Open your device settings and enable notifications for RouteBuddy.",
+      );
+    }
+  };
 
   const togglePreference = (
     key: keyof ProfileNotificationPreferences,
@@ -120,10 +173,79 @@ export function NotificationPreferencesScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <AppRefreshControl
+            refreshing={
+              preferencesQuery.isRefetching && !updatePreferences.isPending
+            }
+            onRefresh={() => {
+              if (!updatePreferences.isPending) {
+                void preferencesQuery.refetch();
+              }
+            }}
+          />
+        }
       >
         <Text style={styles.intro}>
           Choose which RouteBuddy updates you’d like to receive.
         </Text>
+        {Platform.OS !== "web" ? (
+          <View style={styles.devicePermissionNotice}>
+            <View style={styles.devicePermissionCopy}>
+              {devicePermission === "checking" ? (
+                <ActivityIndicator
+                  size="small"
+                  color={theme.colors.text}
+                  accessibilityLabel="Checking device notification permission"
+                />
+              ) : (
+                <MaterialCommunityIcons
+                  name={
+                    devicePermission === "enabled"
+                      ? "bell-check-outline"
+                      : devicePermission === "disabled"
+                        ? "bell-off-outline"
+                        : "alert-circle-outline"
+                  }
+                  size={18}
+                  color={
+                    devicePermission === "disabled" || devicePermission === "error"
+                      ? theme.colors.error
+                      : theme.colors.text
+                  }
+                />
+              )}
+              <Text style={styles.previewText}>
+                {devicePermission === "checking"
+                  ? "Checking device notification access..."
+                  : devicePermission === "enabled"
+                    ? "Device notifications are enabled. This is separate from the preferences below."
+                    : devicePermission === "disabled"
+                      ? Platform.OS === "android"
+                        ? "Device notifications are off. Android may reset permissions for apps that have not been used for a while."
+                        : "Device notifications are off. Turn them on in your device settings."
+                      : devicePermissionError}
+              </Text>
+            </View>
+            {devicePermission === "disabled" ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => void openDeviceSettings()}
+                style={styles.deviceSettingsButton}
+              >
+                <Text style={styles.retryText}>Open Settings</Text>
+              </TouchableOpacity>
+            ) : devicePermission === "error" ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => void checkDevicePermission()}
+                style={styles.deviceSettingsButton}
+              >
+                <Text style={styles.retryText}>Retry</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
         <View style={styles.previewNotice}>
           {preferencesQuery.isLoading || updatePreferences.isPending ? (
             <ActivityIndicator

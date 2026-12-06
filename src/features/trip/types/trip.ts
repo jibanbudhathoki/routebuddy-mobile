@@ -1,18 +1,22 @@
 import type { AddressLocation } from "../../../shared/address/types/address";
+import type { StoreLocation } from "../../../shared/store/types/store";
 
 export interface CreateTripRequest {
   originCityUid: string;
-  originCityName?: string;
   destinationCityUid: string;
-  destinationCityName?: string;
   stores: string[];
   departureAt: string;
   orderCutoffAt: string;
   deliveryLatestBy: string;
   capacity: number;
   price?: number;
-  notes: string | null;
+  notes?: string | null;
 }
+
+export type TripCreationFormData = Partial<CreateTripRequest> & {
+  originCityName?: string;
+  destinationCityName?: string;
+};
 
 export interface UpdateTripPayload {
   originCityUid?: string;
@@ -29,6 +33,8 @@ export interface UpdateTripPayload {
 export interface ListMyTripsResponse {
   uid: string;
   departureAt: string;
+  deliveryLatestBy: string;
+  stores: string[];
   availableSeats: number;
   capacity: number;
   price: string | null;
@@ -64,7 +70,7 @@ export interface TripDetailsResponse {
   stores: Array<{
     uid: string;
     name: string;
-    location: AddressLocation;
+    location: StoreLocation;
   }>;
   originAddress: AddressLocation;
   destinationAddress: AddressLocation;
@@ -93,7 +99,7 @@ export interface SharedTripDetails {
   stores: Array<{
     uid: string;
     name: string;
-    location: AddressLocation;
+    location: StoreLocation;
   }>;
   driver: {
     name: string | null;

@@ -3,6 +3,8 @@ import { z } from "zod";
 const myTripSchema = z.object({
   uid: z.string().min(1),
   departureAt: z.string().min(1),
+  deliveryLatestBy: z.string().min(1),
+  stores: z.array(z.string()).optional().default([]),
   availableSeats: z.number(),
   capacity: z.number(),
   price: z.union([z.string(), z.number()]).nullable().transform((price) =>

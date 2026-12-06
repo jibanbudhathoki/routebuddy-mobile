@@ -17,6 +17,7 @@ import { AddPaymentMethodCard } from "../components/AddPaymentMethodCard";
 import { StripeSecurityBanner } from "../components/StripeSecurityBanner";
 import { PaymentMethodActionModal } from "../components/PaymentMethodActionModal";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 
 export function ManagePaymentMethodsScreen() {
   const router = useRouter();
@@ -44,6 +45,9 @@ export function ManagePaymentMethodsScreen() {
     defaultPaymentMethod,
     savedPaymentMethods,
     isLoading,
+    isRefetching,
+    error,
+    refetch,
     selectedMethodForMenu,
     openMenu,
     closeMenu,
@@ -74,40 +78,45 @@ export function ManagePaymentMethodsScreen() {
         </TouchableOpacity>
 
         <View style={styles.headerTitles}>
-          <Text style={styles.title}>Manage Payment Methods</Text>
+          <Text style={styles.title}>Payment Methods</Text>
           <Text style={styles.subtitle}>
-            Add, edit, or remove payment methods from your account.
+            Add or remove payment methods from your account.
           </Text>
         </View>
-
-        <TouchableOpacity
-          onPress={handleAddNew}
-          style={styles.addNewButton}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityRole="button"
-          accessibilityLabel="Add New Payment Method"
-        >
-          <MaterialCommunityIcons
-            name="plus-circle-outline"
-            size={26}
-            color={theme.colors.text}
-          />
-          <Text style={styles.addNewText}>Add New</Text>
-        </TouchableOpacity>
+        <View style={styles.headerActionSpacer} />
       </View>
 
       {/* Main Content */}
       {isLoading ? (
         <SkeletonLoader variant="list" rows={3} style={styles.scrollContent} />
+      ) : error ? (
+        <View style={styles.center}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => void refetch()}
+          >
+            <Text style={styles.retryText}>Try again</Text>
+          </TouchableOpacity>
+        </View>
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <AppRefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => void refetch()}
+            />
+          }
         >
           {/* Default Payment Method Section */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Default Payment Method</Text>
-            <DefaultPaymentMethodCard paymentMethod={defaultPaymentMethod} />
+            <DefaultPaymentMethodCard
+              paymentMethod={defaultPaymentMethod}
+              onOptionsPress={openMenu}
+            />
           </View>
 
           {/* Saved Payment Methods Section */}
@@ -162,11 +171,20 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
     alignItems: "center",
   },
+  errorText: {
+    color: theme.colors.error,
+    marginBottom: theme.spacing.md,
+    textAlign: "center",
+  },
+  retryText: {
+    color: theme.colors.primary,
+    fontWeight: "600",
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
   },
@@ -194,19 +212,11 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: 4,
     lineHeight: 16,
   },
-  addNewButton: {
+  headerActionSpacer: {
     width: 52,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  addNewText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: theme.colors.text,
-    marginTop: 2,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xl + 20,
     gap: theme.spacing.lg,

@@ -60,8 +60,9 @@ export function useCheckoutPaymentFlow({
           methods.find((method) => method.isDefault) ?? methods[0];
         setSelectedMethodId(selectedMethod?.id ?? null);
       } catch (error) {
-        console.warn("Could not load saved methods:", error);
-        if (isMounted) setSelectedMethodId(null);
+        if (!isMounted) return;
+        setSelectedMethodId(null);
+        showToast(error instanceof Error ? error.message : "Could not load saved payment methods.", { title: "Saved cards unavailable", variant: "error" });
       } finally {
         if (isMounted) setIsLoadingMethods(false);
       }
@@ -256,7 +257,7 @@ export function useCheckoutPaymentFlow({
     } catch (error) {
       showToast(
         error instanceof Error
-          ? `Unable to discard the unpaid order: ${error.message}`
+          ? error instanceof ApiError ? error.message : `Unable to discard the unpaid order: ${error.message}`
           : "Unable to discard the unpaid order. Please try again.",
         { title: "Order not cancelled", variant: "error" },
       );

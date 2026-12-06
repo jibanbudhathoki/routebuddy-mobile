@@ -32,7 +32,7 @@ export function WalletBalanceCard({ balance }: WalletBalanceCardProps) {
           <MaterialCommunityIcons
             name="wallet-outline"
             size={22}
-            color={theme.colors.white}
+            color={theme.colors.text}
           />
         </View>
         <View style={styles.topTextCol}>

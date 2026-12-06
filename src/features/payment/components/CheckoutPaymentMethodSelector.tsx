@@ -3,6 +3,7 @@ import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SkeletonBlock } from "../../../shared/components/SkeletonLoader";
 import type { PaymentMethodItem } from "../types/paymentMethod.types";
+import { getPaymentMethodDisplayName } from "../utils/getPaymentMethodDisplayName";
 
 interface CheckoutPaymentMethodSelectorProps {
   savedMethods: PaymentMethodItem[];
@@ -70,8 +71,12 @@ export function CheckoutPaymentMethodSelector({
                 />
 
                 <View style={styles.methodInfo}>
-                  <Text style={styles.methodText}>
-                    {method.brandDisplayName} •••• {method.last4}
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="middle"
+                    style={styles.methodText}
+                  >
+                    {getPaymentMethodDisplayName(method)}
                   </Text>
                   <Text style={styles.expiryText}>
                     Expires {method.expiryMonth}/{method.expiryYear}

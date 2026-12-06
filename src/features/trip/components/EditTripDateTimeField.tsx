@@ -5,25 +5,35 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import {
+  formatTripCalendarDate,
+  parseTripCalendarDate,
+} from "../utils/tripDate";
 
 type PickerMode = "date" | "time";
 
 interface EditTripDateTimeFieldProps {
   label: string;
   value: string;
+  dateOnly?: boolean;
   minimumDate?: Date;
+  maximumDate?: Date;
   onChange: (value: string) => void;
 }
 
 export function EditTripDateTimeField({
   label,
   value,
+  dateOnly = false,
   minimumDate,
+  maximumDate,
   onChange,
 }: EditTripDateTimeFieldProps) {
   const { theme } = useUnistyles();
   const [pickerMode, setPickerMode] = useState<PickerMode | null>(null);
-  const date = new Date(value);
+  const date = dateOnly
+    ? parseTripCalendarDate(value) ?? new Date()
+    : new Date(value);
 
   const handleChange = (
     event: DateTimePickerEvent,
@@ -33,7 +43,13 @@ export function EditTripDateTimeField({
       setPickerMode(null);
       return;
     }
-    if (selectedDate) onChange(selectedDate.toISOString());
+    if (selectedDate) {
+      onChange(
+        dateOnly
+          ? formatTripCalendarDate(selectedDate)
+          : selectedDate.toISOString(),
+      );
+    }
     if (Platform.OS !== "ios") setPickerMode(null);
   };
 
@@ -53,23 +69,25 @@ export function EditTripDateTimeField({
           />
           <Text style={styles.valueText}>{date.toLocaleDateString()}</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setPickerMode("time")}
-          style={styles.valueButton}
-        >
-          <MaterialCommunityIcons
-            name="clock-outline"
-            size={17}
-            color={theme.colors.text}
-          />
-          <Text style={styles.valueText}>
-            {date.toLocaleTimeString([], {
-              hour: "numeric",
-              minute: "2-digit",
-            })}
-          </Text>
-        </Pressable>
+        {!dateOnly ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPickerMode("time")}
+            style={styles.valueButton}
+          >
+            <MaterialCommunityIcons
+              name="clock-outline"
+              size={17}
+              color={theme.colors.text}
+            />
+            <Text style={styles.valueText}>
+              {date.toLocaleTimeString([], {
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
       {pickerMode ? (
         <View style={styles.picker}>
@@ -78,9 +96,11 @@ export function EditTripDateTimeField({
               <Pressable onPress={() => setPickerMode("date")}>
                 <Text style={styles.pickerAction}>Date</Text>
               </Pressable>
-              <Pressable onPress={() => setPickerMode("time")}>
-                <Text style={styles.pickerAction}>Time</Text>
-              </Pressable>
+              {!dateOnly ? (
+                <Pressable onPress={() => setPickerMode("time")}>
+                  <Text style={styles.pickerAction}>Time</Text>
+                </Pressable>
+              ) : null}
               <Pressable onPress={() => setPickerMode(null)}>
                 <Text style={styles.pickerAction}>Done</Text>
               </Pressable>
@@ -91,6 +111,7 @@ export function EditTripDateTimeField({
             mode={pickerMode}
             display={Platform.OS === "ios" ? "spinner" : "default"}
             minimumDate={pickerMode === "date" ? minimumDate : undefined}
+            maximumDate={pickerMode === "date" ? maximumDate : undefined}
             onChange={handleChange}
           />
         </View>

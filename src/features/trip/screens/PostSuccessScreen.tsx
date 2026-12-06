@@ -20,9 +20,8 @@ export function PostSuccessScreen() {
     capacity?: string;
   }>();
 
-  const navigateFromSuccess = (href: "/(tabs)/trips" | "/(tabs)/index") => {
-    router.dismissAll();
-    router.navigate(href);
+  const navigateFromSuccess = (href: "/(tabs)/trips" | "/(tabs)") => {
+    router.replace(href);
   };
 
   return (
@@ -49,7 +48,7 @@ export function PostSuccessScreen() {
         />
         <TouchableOpacity
           style={styles.outlineButton}
-          onPress={() => navigateFromSuccess("/(tabs)/index")}
+          onPress={() => navigateFromSuccess("/(tabs)")}
         >
           <Text style={styles.outlineButtonText}>Back to Home</Text>
         </TouchableOpacity>
@@ -64,17 +63,17 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.xl,
     paddingBottom: theme.spacing.xl,
   },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
   },
   outlineButton: {
-    height: 56,
+    height: theme.sizes.actionButtonHeight,
     borderWidth: 1,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.md,

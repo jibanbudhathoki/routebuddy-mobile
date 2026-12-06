@@ -15,7 +15,7 @@ import { HomeHeader } from "../components/HomeHeader";
 import { HomeResultsList } from "../components/HomeResultsList";
 import {
   createTextFilterOptions,
-  getFilterDateKey,
+  matchesFilterDateRange,
   normalizeFilterValue,
 } from "../utils/homeFilterOptions";
 
@@ -29,19 +29,23 @@ export function HomeScreen() {
     useState(false);
   const [mode, setMode] = useState<BrowseMode>("trips");
   const [search, setSearch] = useState("");
-  const [locationFilter, setLocationFilter] = useState("");
-  const [dateFilter, setDateFilter] = useState("");
+  const [originFilter, setOriginFilter] = useState("");
+  const [destinationFilter, setDestinationFilter] = useState("");
+  const [dateFromFilter, setDateFromFilter] = useState("");
+  const [dateToFilter, setDateToFilter] = useState("");
   const [storeFilter, setStoreFilter] = useState("");
   const {
     data: trips,
     error,
     isLoading,
+    isRefetching: isRefetchingTrips,
     refetch,
   } = useListAllTrips(mode === "trips");
   const {
     data: requests,
     error: requestsError,
     isLoading: areRequestsLoading,
+    isRefetching: isRefetchingRequests,
     refetch: refetchRequests,
   } = useListAllRequests(mode === "requests");
   const visibleTrips = useMemo(
@@ -67,20 +71,23 @@ export function HomeScreen() {
     communityOptions.find((option) => option.value === selectedCommunityUid)
       ?.label ?? "All communities";
 
-  const locationOptions = useMemo(
+  const originOptions = useMemo(
     () =>
       createTextFilterOptions(
         mode === "trips"
-          ? visibleTrips.flatMap((trip) => [
-              trip.origin,
-              trip.destination,
-            ])
-          : visibleRequests.flatMap((request) => [
-              request.origin,
-              request.destination,
-              request.deliveryCity,
-            ]),
-        "All locations",
+          ? visibleTrips.map((trip) => trip.origin)
+          : visibleRequests.map((request) => request.origin),
+        "All origin cities",
+      ),
+    [mode, visibleRequests, visibleTrips],
+  );
+  const destinationOptions = useMemo(
+    () =>
+      createTextFilterOptions(
+        mode === "trips"
+          ? visibleTrips.map((trip) => trip.destination)
+          : visibleRequests.map((request) => request.destination),
+        "All destination cities",
       ),
     [mode, visibleRequests, visibleTrips],
   );
@@ -99,14 +106,20 @@ export function HomeScreen() {
     const query = search.trim().toLowerCase();
 
     return visibleTrips.filter((trip) => {
-      const selectedLocation = normalizeFilterValue(locationFilter);
+      const selectedOrigin = normalizeFilterValue(originFilter);
+      const selectedDestination = normalizeFilterValue(destinationFilter);
       const selectedStore = normalizeFilterValue(storeFilter);
-      const matchesLocation =
-        !selectedLocation ||
-        normalizeFilterValue(trip.origin) === selectedLocation ||
-        normalizeFilterValue(trip.destination) === selectedLocation;
-      const matchesDate =
-        !dateFilter || getFilterDateKey(trip.departureAt) === dateFilter;
+      const matchesOrigin =
+        !selectedOrigin ||
+        normalizeFilterValue(trip.origin) === selectedOrigin;
+      const matchesDestination =
+        !selectedDestination ||
+        normalizeFilterValue(trip.destination) === selectedDestination;
+      const matchesDate = matchesFilterDateRange(
+        trip.departureAt,
+        dateFromFilter,
+        dateToFilter,
+      );
       const matchesStore =
         !selectedStore ||
         trip.stores.some(
@@ -124,28 +137,42 @@ export function HomeScreen() {
         .toLowerCase();
 
       return (
-        matchesLocation &&
+        matchesOrigin &&
+        matchesDestination &&
         matchesDate &&
         matchesStore &&
         (!query || searchableText.includes(query))
       );
     });
-  }, [dateFilter, locationFilter, search, storeFilter, visibleTrips]);
+  }, [
+    dateFromFilter,
+    dateToFilter,
+    destinationFilter,
+    originFilter,
+    search,
+    storeFilter,
+    visibleTrips,
+  ]);
 
   const filteredRequests = useMemo(() => {
     const query = search.trim().toLowerCase();
 
     return visibleRequests.filter((request) => {
-      const selectedLocation = normalizeFilterValue(locationFilter);
+      const selectedOrigin = normalizeFilterValue(originFilter);
+      const selectedDestination = normalizeFilterValue(destinationFilter);
       const selectedStore = normalizeFilterValue(storeFilter);
-      const matchesLocation =
-        !selectedLocation ||
-        normalizeFilterValue(request.origin) === selectedLocation ||
-        normalizeFilterValue(request.destination) === selectedLocation ||
-        normalizeFilterValue(request.deliveryCity) === selectedLocation;
-      const matchesDate =
-        !dateFilter ||
-        getFilterDateKey(request.neededBy, true) === dateFilter;
+      const matchesOrigin =
+        !selectedOrigin ||
+        normalizeFilterValue(request.origin) === selectedOrigin;
+      const matchesDestination =
+        !selectedDestination ||
+        normalizeFilterValue(request.destination) === selectedDestination;
+      const matchesDate = matchesFilterDateRange(
+        request.neededBy,
+        dateFromFilter,
+        dateToFilter,
+        true,
+      );
       const matchesStore =
         !selectedStore ||
         request.stores.some(
@@ -164,32 +191,45 @@ export function HomeScreen() {
         .toLowerCase();
 
       return (
-        matchesLocation &&
+        matchesOrigin &&
+        matchesDestination &&
         matchesDate &&
         matchesStore &&
         (!query || searchableText.includes(query))
       );
     });
-  }, [dateFilter, locationFilter, search, storeFilter, visibleRequests]);
+  }, [
+    dateFromFilter,
+    dateToFilter,
+    destinationFilter,
+    originFilter,
+    search,
+    storeFilter,
+    visibleRequests,
+  ]);
 
   const clearFilters = () => {
     setSearch("");
-    setLocationFilter("");
-    setDateFilter("");
+    setOriginFilter("");
+    setDestinationFilter("");
+    setDateFromFilter("");
+    setDateToFilter("");
     setStoreFilter("");
   };
 
   const changeMode = (nextMode: BrowseMode) => {
     if (nextMode !== mode) {
-      setLocationFilter("");
-      setDateFilter("");
+      setOriginFilter("");
+      setDestinationFilter("");
+      setDateFromFilter("");
+      setDateToFilter("");
       setStoreFilter("");
     }
     setMode(nextMode);
   };
 
   return (
-    <AppScreen>
+    <AppScreen includeBottomSafeArea={false}>
       <HomeHeader
         communityName={selectedCommunityName}
         onCommunityPress={() => setIsCommunityPickerVisible(true)}
@@ -216,15 +256,20 @@ export function HomeScreen() {
       <HomeBrowseControls
         mode={mode}
         search={search}
-        locationFilter={locationFilter}
-        dateFilter={dateFilter}
+        originFilter={originFilter}
+        destinationFilter={destinationFilter}
+        dateFromFilter={dateFromFilter}
+        dateToFilter={dateToFilter}
         storeFilter={storeFilter}
-        locationOptions={locationOptions}
+        originOptions={originOptions}
+        destinationOptions={destinationOptions}
         storeOptions={storeOptions}
         onModeChange={changeMode}
         onSearchChange={setSearch}
-        onLocationFilterChange={setLocationFilter}
-        onDateFilterChange={setDateFilter}
+        onOriginFilterChange={setOriginFilter}
+        onDestinationFilterChange={setDestinationFilter}
+        onDateFromFilterChange={setDateFromFilter}
+        onDateToFilterChange={setDateToFilter}
         onStoreFilterChange={setStoreFilter}
       />
       <HomeResultsList
@@ -237,6 +282,12 @@ export function HomeScreen() {
         tripsError={error ?? null}
         isRequestsLoading={areRequestsLoading}
         requestsError={requestsError ?? null}
+        refreshing={
+          mode === "trips" ? isRefetchingTrips : isRefetchingRequests
+        }
+        onRefresh={() =>
+          void (mode === "trips" ? refetch() : refetchRequests())
+        }
         onRetryTrips={() => refetch()}
         onRetryRequests={() => refetchRequests()}
         onResetFilters={clearFilters}

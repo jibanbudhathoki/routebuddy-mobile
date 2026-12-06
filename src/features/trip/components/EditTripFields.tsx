@@ -6,6 +6,7 @@ import { useUnistyles } from "react-native-unistyles";
 import { FormInput } from "../../../shared/components/FormInput";
 import type { City } from "../../../shared/city/types/city";
 import type { Store } from "../../../shared/store/types/store";
+import { formatStoreCoverage } from "../../../shared/store/formatStoreCoverage";
 import { EditTripDateTimeField } from "./EditTripDateTimeField";
 import {
   EditTripSelectionModal,
@@ -14,6 +15,7 @@ import {
 import { styles } from "./editTripFields.styles";
 import type { TripDetailsResponse } from "../types/trip";
 import type { EditTripFormValues } from "../types/editTripForm";
+import { getTripDepartureDayBounds } from "../utils/tripDate";
 
 type SelectionKind = "origin" | "destination" | "stores" | null;
 
@@ -40,6 +42,7 @@ export function EditTripFields({
   const destinationCity = cities.find(
     (city) => city.uid === form.destinationCityUid,
   );
+  const departureBounds = getTripDepartureDayBounds(form.departureAt);
   const selectedStores = useMemo(
     () => stores.filter((store) => form.stores.includes(store.uid)),
     [form.stores, stores],
@@ -51,9 +54,7 @@ export function EditTripFields({
   const storeOptions: EditTripOption[] = stores.map((store) => ({
     uid: store.uid,
     label: store.name,
-    description: [store.city?.name, store.province?.name]
-      .filter(Boolean)
-      .join(", "),
+    description: formatStoreCoverage(store),
   }));
   const selectedUids =
     selection === "origin"
@@ -110,19 +111,27 @@ export function EditTripFields({
 
         <Text style={styles.sectionTitle}>Trip Date &amp; Time</Text>
         <EditTripDateTimeField
-          label="Departure Date & Time"
+          label="Departure Date"
           value={form.departureAt}
+          dateOnly
           onChange={(departureAt) => onChange({ departureAt })}
         />
         <EditTripDateTimeField
           label="Order Cut-off Time"
           value={form.orderCutoffAt}
+          maximumDate={
+            departureBounds
+              ? new Date(departureBounds.endExclusive - 1)
+              : undefined
+          }
           onChange={(orderCutoffAt) => onChange({ orderCutoffAt })}
         />
         <EditTripDateTimeField
           label="Latest Delivery By"
           value={form.deliveryLatestBy}
-          minimumDate={new Date(form.departureAt)}
+          minimumDate={
+            departureBounds ? new Date(departureBounds.startAt) : undefined
+          }
           onChange={(deliveryLatestBy) => onChange({ deliveryLatestBy })}
         />
 

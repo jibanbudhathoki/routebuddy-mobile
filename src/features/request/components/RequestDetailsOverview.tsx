@@ -8,6 +8,7 @@ import type {
   RequestDetailsResponse,
   SharedRequestDetails,
 } from "../types/request";
+import { useRequestRouteLocations } from "../hooks/useRequestRouteLocations";
 import { formatRequestDate, formatRequestTime } from "../utils/requestFormatters";
 
 export function RequestDetailsOverview({
@@ -23,6 +24,7 @@ export function RequestDetailsOverview({
     request.requester?.name ??
     ("fName" in request.requester ? request.requester.fName : undefined) ??
     "Requester";
+  const routeLocations = useRequestRouteLocations(request);
 
   return (
     <View style={styles.card}>
@@ -47,10 +49,7 @@ export function RequestDetailsOverview({
           </Text>
           <View style={styles.routeRow}>
             <Text style={styles.routeText}>
-              {formatRouteLocation(
-                request.origin ?? "Location unavailable",
-                request,
-              )}
+              {routeLocations.origin}
             </Text>
             <MaterialCommunityIcons
               name="arrow-right"
@@ -58,10 +57,7 @@ export function RequestDetailsOverview({
               color={theme.colors.request}
             />
             <Text style={styles.routeText}>
-              {formatRouteLocation(
-                request.destination ?? "Location unavailable",
-                request,
-              )}
+              {routeLocations.destination}
             </Text>
           </View>
           <View style={styles.dateRows}>
@@ -124,30 +120,6 @@ function MetaItem({ icon, label }: { icon: string; label: string }) {
       </Text>
     </View>
   );
-}
-
-function formatRouteLocation(
-  name: string,
-  request: RequestDetailsResponse | SharedRequestDetails,
-) {
-  const locations = [
-    request.deliveryLocation,
-    ...(request.stores ?? []).map((store) => store.location),
-  ];
-  const location = locations.find(
-    (candidate) =>
-      candidate?.city?.name?.toLowerCase() === name.trim().toLowerCase(),
-  );
-
-  if (!location) return name;
-
-  return [
-    location.country?.name,
-    location.province?.name,
-    location.city?.name,
-  ]
-    .filter(Boolean)
-    .join(" ");
 }
 
 const styles = StyleSheet.create((theme) => ({

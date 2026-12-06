@@ -1,5 +1,11 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
 import type { ChatDeliveryProof, ChatTripOrder } from "../types/message.types";
@@ -24,9 +30,17 @@ export function DeliveryProofMessageCard({
   onConfirm,
 }: DeliveryProofMessageCardProps) {
   const { theme } = useUnistyles();
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = Math.min(
+    270,
+    Math.max(
+      1,
+      (screenWidth - theme.spacing.md * 2) * 0.84,
+    ),
+  );
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { width: cardWidth }]}>
       <View style={styles.heading}>
         <MaterialCommunityIcons
           name={isConfirmed ? "check-decagram" : "package-variant-closed-check"}
@@ -40,20 +54,11 @@ export function DeliveryProofMessageCard({
           </Text>
         </View>
       </View>
-      <ScrollView
-        horizontal
-        contentContainerStyle={styles.photoList}
-        showsHorizontalScrollIndicator={false}
-      >
-        {proof.itemPhotoUrls.map((url, index) => (
-          <View
-            key={`${url}-${index}`}
-            style={styles.photo}
-          >
-            <ChatMessageMedia type="image" uri={url} />
-          </View>
-        ))}
-      </ScrollView>
+      <ChatMessageMedia
+        type="image"
+        uri={proof.itemPhotoUrls[0] ?? null}
+        imageUris={proof.itemPhotoUrls}
+      />
       {proof.note ? <Text style={styles.note}>{proof.note}</Text> : null}
       {canConfirm && !isConfirmed && order.status.toLowerCase() === "delivered" ? (
         <Pressable

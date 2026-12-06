@@ -1,15 +1,12 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useUnistyles } from "react-native-unistyles";
 
 import { PaymentSuccessDetails } from "../components/PaymentSuccessDetails";
 import { useCreateOrderConversation } from "../../messages/hooks/useCreateOrderConversation";
@@ -48,7 +45,6 @@ export function PaymentSuccessScreen() {
   }>();
   const isRequestPublished = resultType === "request-published";
   const shouldClearRequestDraft = clearRequestDraft === "true";
-  const { theme } = useUnistyles();
   const { showToast } = useToast();
   const {
     requestData,
@@ -93,11 +89,11 @@ export function PaymentSuccessScreen() {
     requestData.stores?.includes(store.uid),
   );
   const storeName = selectedStore?.name || "Unknown Store";
-  const originCity = selectedStore?.city;
+  const originCity = selectedStore?.cities?.[0];
   const destinationCity = cities.find(
     (city) => city.uid === requestData.deliveryCityUid,
   );
-  const routeText = `${originCity?.name || "Origin"}${formatProvince(selectedStore?.province)} → ${destinationCity?.name || "Destination"}${formatProvince(destinationCity?.province)}`;
+  const routeText = `${originCity?.name || "Origin"}${formatProvince(selectedStore?.provinces?.[0])} → ${destinationCity?.name || "Destination"}${formatProvince(destinationCity?.province)}`;
 
   const startDriverConversation = useCallback(async () => {
     if (!tripOrderConversation) return;
@@ -184,8 +180,7 @@ export function PaymentSuccessScreen() {
 
   const handleGoHome = useCallback(() => {
     if (shouldClearRequestDraft) resetRequestData();
-    router.dismissAll();
-    router.navigate("/(tabs)/index");
+    router.replace("/(tabs)");
   }, [resetRequestData, router, shouldClearRequestDraft]);
 
   const handleViewDetails = useCallback(() => {
@@ -197,8 +192,7 @@ export function PaymentSuccessScreen() {
         return;
       }
       if (shouldClearRequestDraft) resetRequestData();
-      router.dismissAll();
-      router.navigate({
+      router.replace({
         pathname: "/request-details",
         params: { uid: requestUid },
       });
@@ -210,8 +204,7 @@ export function PaymentSuccessScreen() {
       return;
     }
     if (shouldClearRequestDraft) resetRequestData();
-    router.dismissAll();
-    router.navigate({
+    router.replace({
       pathname: "/trip-order/[uid]",
       params: { uid: orderUid },
     });
@@ -247,22 +240,6 @@ export function PaymentSuccessScreen() {
         },
       ]}
     >
-      <View style={styles.header}>
-        <View style={styles.headerSpacer} />
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Close payment confirmation"
-          style={styles.headerButton}
-          onPress={handleGoHome}
-        >
-          <MaterialCommunityIcons
-            name="close"
-            size={28}
-            color={theme.colors.text}
-          />
-        </TouchableOpacity>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}

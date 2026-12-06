@@ -14,7 +14,7 @@ export const styles = StyleSheet.create((theme) => ({
     borderBottomWidth: 1,
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   backButton: {
@@ -33,7 +33,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   scrollContent: {
     gap: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing.xl + 20,
   },

@@ -14,7 +14,7 @@ export const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: 16,
     paddingBottom: 8,
   },
@@ -41,7 +41,7 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     marginTop: 16,
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
   },
   skeletonProfileInfo: {
     flex: 1,

@@ -7,7 +7,14 @@ import {
 } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-type SkeletonVariant = "detail" | "form" | "list" | "messages" | "profile";
+type SkeletonVariant =
+  | "detail"
+  | "form"
+  | "list"
+  | "messages"
+  | "notifications"
+  | "conversations"
+  | "profile";
 
 interface SkeletonBlockProps {
   width?: ViewStyle["width"];
@@ -121,6 +128,30 @@ export function SkeletonLoader({
             <SkeletonBlock key={index} height={58} borderRadius={12} />
           ))}
         </>
+      ) : variant === "notifications" ? (
+        rowKeys.map((index) => (
+          <View key={index} style={styles.notificationRow}>
+            <SkeletonBlock width={44} height={44} borderRadius={22} />
+            <View style={styles.notificationCopy}>
+              <SkeletonBlock width="62%" height={15} />
+              <SkeletonBlock width="92%" height={13} />
+              <SkeletonBlock width="28%" height={11} />
+            </View>
+          </View>
+        ))
+      ) : variant === "conversations" ? (
+        rowKeys.map((index) => (
+          <View key={index} style={styles.conversationRow}>
+            <SkeletonBlock width={54} height={54} borderRadius={27} />
+            <View style={styles.conversationCopy}>
+              <View style={styles.conversationHeader}>
+                <SkeletonBlock width="48%" height={16} />
+                <SkeletonBlock width="20%" height={11} />
+              </View>
+              <SkeletonBlock width="80%" height={13} />
+            </View>
+          </View>
+        ))
       ) : (
         rowKeys.map((index) => (
           <View key={index} style={styles.listRow}>
@@ -168,5 +199,42 @@ const styles = StyleSheet.create((theme) => ({
   profileTitle: {
     flex: 1,
     gap: theme.spacing.sm,
+  },
+  notificationRow: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+  },
+  notificationCopy: {
+    flex: 1,
+    gap: theme.spacing.sm,
+  },
+  conversationRow: {
+    alignItems: "center",
+    backgroundColor: theme.colors.background,
+    flexDirection: "row",
+    minHeight: 78,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+  },
+  conversationCopy: {
+    alignSelf: "stretch",
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flex: 1,
+    gap: theme.spacing.sm,
+    justifyContent: "center",
+    marginLeft: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+  },
+  conversationHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
 }));

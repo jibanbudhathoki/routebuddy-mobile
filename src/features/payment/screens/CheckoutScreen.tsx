@@ -190,7 +190,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -203,7 +203,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   scrollContent: {
     paddingBottom: theme.spacing.xl,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
   },
   errorBanner: {
     alignItems: "flex-start",

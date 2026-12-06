@@ -22,6 +22,10 @@ import { ToastProvider } from "../shared/components/ToastProvider";
 import { configureApiAuth } from "../shared/api/apiClient";
 import { resumePendingLogoutRetry } from "../features/auth/services/logoutRetry";
 import { DeviceTokenRefreshListener } from "../features/auth/components/DeviceTokenRefreshListener";
+import {
+  applyThemePreference,
+  getThemePreference,
+} from "../shared/theme/themePreference";
 
 import { StripeProvider } from "@stripe/stripe-react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -71,6 +75,18 @@ export default function RootLayout() {
     void resumePendingLogoutRetry().catch((error: unknown) => {
       console.warn("Could not resume a pending logout retry:", error);
     });
+  }, []);
+
+  useEffect(() => {
+    void getThemePreference()
+      .then((preference) => {
+        if (preference) {
+          applyThemePreference(preference);
+        }
+      })
+      .catch((error: unknown) => {
+        console.warn("Could not restore the appearance preference:", error);
+      });
   }, []);
 
   return (
@@ -219,6 +235,10 @@ export default function RootLayout() {
                         {/* Wallet Flow */}
                         <Stack.Screen
                           name="wallet/index"
+                          options={{ headerShown: false }}
+                        />
+                        <Stack.Screen
+                          name="wallet/transactions"
                           options={{ headerShown: false }}
                         />
                         <Stack.Screen

@@ -1,4 +1,5 @@
 import type { AddressLocation } from "../../../shared/address/types/address";
+import type { StoreLocation } from "../../../shared/store/types/store";
 import type { RequestDeliveryProof } from "./requestDeliveryProof";
 import type { RequestOffer } from "./requestOffer";
 import type { RequestAction as RequestOfferAction } from "./requestOffer";
@@ -127,7 +128,7 @@ export interface TripOrder {
   stores: Array<{
     uid: string;
     name: string;
-    location: AddressLocation;
+    location: StoreLocation;
   }>;
   requester: {
     uid: string;
@@ -223,7 +224,7 @@ export interface RequestDetailsResponse {
   stores: Array<{
     uid: string;
     name: string;
-    location: AddressLocation;
+    location: StoreLocation;
   }>;
   requester: {
     uid: string;
@@ -265,7 +266,7 @@ export interface SharedRequestDetails {
   stores: Array<{
     uid: string;
     name: string;
-    location: AddressLocation;
+    location: StoreLocation;
   }>;
   deliveryLocation: AddressLocation;
   origin: string;

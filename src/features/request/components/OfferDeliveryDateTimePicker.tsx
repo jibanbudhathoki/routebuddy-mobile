@@ -1,10 +1,8 @@
-import DateTimePicker, {
-  type DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { DateSelectionScreen } from "../../../shared/components/DateSelectionScreen";
 
 interface OfferDeliveryDateTimePickerProps {
   value: Date;
@@ -13,8 +11,6 @@ interface OfferDeliveryDateTimePickerProps {
   onChange: (value: Date) => void;
 }
 
-type PickerMode = "date" | "time";
-
 export function OfferDeliveryDateTimePicker({
   value,
   minimumDate,
@@ -22,23 +18,7 @@ export function OfferDeliveryDateTimePicker({
   onChange,
 }: OfferDeliveryDateTimePickerProps) {
   const { theme } = useUnistyles();
-  const [pickerMode, setPickerMode] = useState<PickerMode | null>(null);
-
-  const handlePickerChange = (
-    event: DateTimePickerEvent,
-    selectedDate?: Date,
-  ) => {
-    if (event.type === "dismissed") {
-      setPickerMode(null);
-      return;
-    }
-    if (selectedDate) {
-      onChange(selectedDate);
-    }
-    if (Platform.OS !== "ios") {
-      setPickerMode(null);
-    }
-  };
+  const [isPickerVisible, setPickerVisible] = useState(false);
 
   return (
     <View style={styles.container}>
@@ -46,7 +26,7 @@ export function OfferDeliveryDateTimePicker({
       <View style={styles.dateTimeRow}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => setPickerMode("date")}
+          onPress={() => setPickerVisible(true)}
           style={styles.dateTimeButton}
         >
           <MaterialCommunityIcons
@@ -58,7 +38,7 @@ export function OfferDeliveryDateTimePicker({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={() => setPickerMode("time")}
+          onPress={() => setPickerVisible(true)}
           style={styles.dateTimeButton}
         >
           <MaterialCommunityIcons
@@ -74,45 +54,28 @@ export function OfferDeliveryDateTimePicker({
           </Text>
         </Pressable>
       </View>
-      {pickerMode ? (
-        <View style={styles.pickerContainer}>
-          <View style={styles.pickerTabs}>
-            <Pressable
-              onPress={() => setPickerMode("date")}
-              style={[
-                styles.pickerTab,
-                pickerMode === "date" && styles.pickerTabSelected,
-              ]}
-            >
-              <Text style={styles.pickerTabText}>Date</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setPickerMode("time")}
-              style={[
-                styles.pickerTab,
-                pickerMode === "time" && styles.pickerTabSelected,
-              ]}
-            >
-              <Text style={styles.pickerTabText}>Time</Text>
-            </Pressable>
-            {Platform.OS === "ios" ? (
-              <Pressable
-                onPress={() => setPickerMode(null)}
-                style={styles.donePicker}
-              >
-                <Text style={styles.donePickerText}>Done</Text>
-              </Pressable>
-            ) : null}
-          </View>
-          <DateTimePicker
-            value={value}
-            mode={pickerMode}
-            display={Platform.OS === "ios" ? "spinner" : "default"}
-            minimumDate={pickerMode === "date" ? minimumDate : undefined}
-            maximumDate={pickerMode === "date" ? maximumDate : undefined}
-            onChange={handlePickerChange}
+      {isPickerVisible ? (
+        <Modal
+          animationType="slide"
+          visible
+          onRequestClose={() => setPickerVisible(false)}
+        >
+          <DateSelectionScreen
+            headerTitle="Proposed Delivery"
+            title="Proposed latest delivery"
+            subtitle="Choose when you can deliver this request."
+            initialDate={value}
+            minimumDate={minimumDate}
+            maximumDate={maximumDate}
+            includeTime
+            timeLabel="Delivery time"
+            onContinue={(date) => {
+              if (date) onChange(date);
+              setPickerVisible(false);
+            }}
+            onClose={() => setPickerVisible(false)}
           />
-        </View>
+        </Modal>
       ) : null}
     </View>
   );
@@ -148,41 +111,5 @@ const styles = StyleSheet.create((theme) => ({
     flexShrink: 1,
     fontSize: 12,
     fontWeight: "600",
-  },
-  pickerContainer: {
-    backgroundColor: theme.colors.background,
-    borderRadius: theme.radius.sm,
-    overflow: "hidden",
-  },
-  pickerTabs: {
-    alignItems: "center",
-    borderBottomColor: theme.colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    paddingHorizontal: theme.spacing.sm,
-  },
-  pickerTab: {
-    borderBottomColor: "transparent",
-    borderBottomWidth: 2,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  pickerTabSelected: {
-    borderBottomColor: theme.colors.primary,
-  },
-  pickerTabText: {
-    color: theme.colors.text,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  donePicker: {
-    marginLeft: "auto",
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm,
-  },
-  donePickerText: {
-    color: theme.colors.text,
-    fontSize: 12,
-    fontWeight: "700",
   },
 }));

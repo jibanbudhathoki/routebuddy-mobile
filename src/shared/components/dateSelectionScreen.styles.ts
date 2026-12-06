@@ -9,7 +9,7 @@ export const dateSelectionScreenStyles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -21,7 +21,7 @@ export const dateSelectionScreenStyles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.xl,
   },
   titleSection: {
@@ -76,7 +76,7 @@ export const dateSelectionScreenStyles = StyleSheet.create((theme) => ({
     fontWeight: "500",
   },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
   },

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Modal,
   View,
@@ -6,10 +6,18 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import {
+  StyleSheet,
+  UnistylesRuntime,
+  useUnistyles,
+} from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { UnistylesRuntime } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  applyThemePreference,
+  saveThemePreference,
+  type ThemePreference,
+} from "../../../shared/theme/themePreference";
 
 interface AppearanceModalProps {
   visible: boolean;
@@ -19,15 +27,33 @@ interface AppearanceModalProps {
 export function AppearanceModal({ visible, onClose }: AppearanceModalProps) {
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
+  const [savingMode, setSavingMode] = useState<ThemePreference | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const handleSelect = (mode: "system" | "light" | "dark") => {
-    if (mode === "system") {
-      UnistylesRuntime.setAdaptiveThemes(true);
-    } else {
-      UnistylesRuntime.setAdaptiveThemes(false);
-      UnistylesRuntime.setTheme(mode);
+  const handleSelect = async (mode: ThemePreference) => {
+    setSavingMode(mode);
+    setSaveError(null);
+
+    try {
+      applyThemePreference(mode);
+    } catch (error) {
+      console.warn("Could not apply the appearance preference:", error);
+      setSaveError("We couldn't apply that theme. Please try again.");
+      setSavingMode(null);
+      return;
     }
-    onClose();
+
+    try {
+      await saveThemePreference(mode);
+      onClose();
+    } catch (error) {
+      console.warn("Could not save the appearance preference:", error);
+      setSaveError(
+        "Your theme changed, but we couldn't save your preference. It may reset when you reopen the app.",
+      );
+    } finally {
+      setSavingMode(null);
+    }
   };
 
   // Determine current active selection for highlighting
@@ -57,6 +83,7 @@ export function AppearanceModal({ visible, onClose }: AppearanceModalProps) {
               <TouchableOpacity
                 style={styles.optionRow}
                 onPress={() => handleSelect("system")}
+                disabled={savingMode !== null}
               >
                 <MaterialCommunityIcons
                   name="cellphone-cog"
@@ -77,6 +104,7 @@ export function AppearanceModal({ visible, onClose }: AppearanceModalProps) {
               <TouchableOpacity
                 style={styles.optionRow}
                 onPress={() => handleSelect("light")}
+                disabled={savingMode !== null}
               >
                 <MaterialCommunityIcons
                   name="white-balance-sunny"
@@ -97,6 +125,7 @@ export function AppearanceModal({ visible, onClose }: AppearanceModalProps) {
               <TouchableOpacity
                 style={styles.optionRow}
                 onPress={() => handleSelect("dark")}
+                disabled={savingMode !== null}
               >
                 <MaterialCommunityIcons
                   name="weather-night"
@@ -113,6 +142,12 @@ export function AppearanceModal({ visible, onClose }: AppearanceModalProps) {
                   />
                 )}
               </TouchableOpacity>
+
+              {saveError ? (
+                <Text accessibilityRole="alert" style={styles.errorText}>
+                  {saveError}
+                </Text>
+              ) : null}
 
               <View style={styles.cancelContainer}>
                 <TouchableOpacity style={styles.cancelButton} onPress={onClose}>
@@ -177,6 +212,12 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 16,
     color: theme.colors.text,
     fontWeight: "500",
+  },
+  errorText: {
+    width: "100%",
+    color: theme.colors.error,
+    fontSize: theme.typography.bodySmall,
+    marginTop: theme.spacing.md,
   },
   cancelContainer: {
     alignItems: "center",

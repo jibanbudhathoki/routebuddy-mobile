@@ -124,6 +124,7 @@ const styles = StyleSheet.create((theme) => ({
   itemDetails: {
     flex: 1,
     marginRight: theme.spacing.sm,
+    minWidth: 0,
   },
   itemName: {
     color: theme.colors.text,
@@ -139,14 +140,18 @@ const styles = StyleSheet.create((theme) => ({
   priceContainer: {
     alignItems: "center",
     flexDirection: "row",
+    flexShrink: 1,
     justifyContent: "flex-end",
     marginRight: theme.spacing.md,
+    minWidth: 0,
     width: 84,
   },
   priceText: {
     color: theme.colors.text,
+    flexShrink: 1,
     fontSize: 12,
     fontWeight: "600",
+    minWidth: 0,
   },
   actions: {
     alignItems: "center",

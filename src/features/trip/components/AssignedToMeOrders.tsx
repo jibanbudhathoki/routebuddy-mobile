@@ -3,14 +3,17 @@ import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
+import { RequestCard } from "../../../shared/components/RequestCard";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { formatRequestDate } from "../../request/utils/requestFormatters";
 import { useListMyAssignedRequests } from "../../request/hooks/useListMyAssignedRequests";
-import { RequesterAvatar } from "./TripOrdersSection";
 import { styles } from "./assignedToMeOrders.styles";
 
 export function AssignedToMeOrders() {
   const router = useRouter();
   const { theme } = useUnistyles();
+  const storeImageMap = useStoreImageMap();
   const {
     data: orders = [],
     error,
@@ -57,51 +60,30 @@ export function AssignedToMeOrders() {
   }
 
   return (
-    <View style={styles.orderList}>
+    <View>
       {orders.map((order) => (
-        <Pressable
+        <RequestCard
           key={order.uid}
-          accessibilityRole="button"
-          accessibilityLabel={`View order from ${order.requester.name}`}
-          onPress={() =>
+          requesterName={order.requester.name}
+          requesterPhotoUrl={order.requester.photoUrl}
+          status={order.status}
+          origin={order.origin}
+          destination={order.destination}
+          neededDate={formatRequestDate(order.neededBy)}
+          latestDate={formatRequestDate(order.latestDeliveryBy)}
+          stores={order.stores}
+          totalCost={order.totalCost ?? "-"}
+          storeImagesByName={storeImageMap.byName}
+          detailsLabel="Order Details"
+          detailsAccessibilityLabel={`View order from ${order.requester.name}`}
+          onDetailsPress={() =>
             router.push({
               pathname: "/trip-order/[uid]",
               params: { uid: order.uid },
             })
           }
-          style={({ pressed }) => [
-            styles.orderCard,
-            pressed && styles.orderCardPressed,
-          ]}
-        >
-          <RequesterAvatar
-            name={order.requester.name}
-            photoUrl={order.requester.photoUrl ?? null}
-            size={38}
-          />
-          <View style={styles.orderSummary}>
-            <Text numberOfLines={1} style={styles.requesterName}>
-              {order.requester.name}
-            </Text>
-            <Text numberOfLines={1} style={styles.route}>
-              {order.origin} → {order.destination}
-            </Text>
-            <Text style={styles.orderStatus}>{formatStatus(order.status)}</Text>
-          </View>
-          <Text style={styles.total}>{order.totalCost}</Text>
-          <MaterialCommunityIcons
-            name="chevron-right"
-            size={20}
-            color={theme.colors.muted}
-          />
-        </Pressable>
+        />
       ))}
     </View>
-  );
-}
-
-function formatStatus(status: string) {
-  return status.replace(/[_-]/g, " ").replace(/\b\w/g, (letter) =>
-    letter.toUpperCase(),
   );
 }

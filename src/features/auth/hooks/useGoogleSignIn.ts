@@ -67,7 +67,7 @@ export function useGoogleSignIn() {
       const firebaseSession = await signInWithCredential(auth, firebaseCredential);
       const firebaseIdToken = await firebaseSession.user.getIdToken();
 
-      await withDeviceTokenSessionLock(async () => {
+      const userId = await withDeviceTokenSessionLock(async () => {
         let session;
         try {
           session = await authService.createGoogleSession(
@@ -85,7 +85,14 @@ export function useGoogleSignIn() {
           await signOut(auth);
           throw sessionError;
         }
-        await registerDeviceTokenIfAvailable(session.user.id);
+        return session.user.id;
+      });
+      void withDeviceTokenSessionLock(() =>
+        registerDeviceTokenIfAvailable(userId),
+      ).catch((error: unknown) => {
+        if (__DEV__) {
+          console.warn("Could not start notification registration.", error);
+        }
       });
       return true;
     } catch (signInError) {

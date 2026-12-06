@@ -9,7 +9,7 @@ export const buildTripOrderScreenStyles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -25,13 +25,13 @@ export const buildTripOrderScreenStyles = StyleSheet.create((theme) => ({
   },
   scrollContent: {
     paddingBottom: theme.spacing.xl,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
   },
   footer: {
     backgroundColor: theme.colors.surface,
     borderTopColor: theme.colors.border,
     borderTopWidth: 1,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
   },
   errorText: {

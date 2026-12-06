@@ -4,31 +4,6 @@ export const styles = StyleSheet.create((theme) => ({
   screen: {
     flex: 1,
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    height: 48,
-    justifyContent: "space-between",
-  },
-  headerAction: {
-    alignItems: "center",
-    height: 40,
-    justifyContent: "center",
-    width: 34,
-  },
-  headerActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    width: 68,
-  },
-  headerTitle: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: theme.typography.sectionTitle,
-    fontWeight: "700",
-    textAlign: "center",
-  },
   content: {
     gap: theme.spacing.sm,
     paddingBottom: theme.spacing.sm,

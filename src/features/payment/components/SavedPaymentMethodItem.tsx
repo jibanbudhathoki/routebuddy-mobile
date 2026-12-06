@@ -4,6 +4,7 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { PaymentMethodItem } from "../types/paymentMethod.types";
 import { CardBrandBadge } from "./CardBrandBadge";
+import { getPaymentMethodDisplayName } from "../utils/getPaymentMethodDisplayName";
 
 interface SavedPaymentMethodItemProps {
   paymentMethod: PaymentMethodItem;
@@ -24,8 +25,8 @@ export function SavedPaymentMethodItem({
       />
 
       <View style={styles.infoContainer}>
-        <Text style={styles.title} numberOfLines={1}>
-          {paymentMethod.brandDisplayName} ending in {paymentMethod.last4}
+        <Text style={styles.title} numberOfLines={1} ellipsizeMode="middle">
+          {getPaymentMethodDisplayName(paymentMethod)}
         </Text>
         <Text style={styles.subtitle}>
           Expires {paymentMethod.expiryMonth}/{paymentMethod.expiryYear}
@@ -37,7 +38,7 @@ export function SavedPaymentMethodItem({
         onPress={() => onOptionsPress(paymentMethod)}
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         accessibilityRole="button"
-        accessibilityLabel={`Options for ${paymentMethod.brandDisplayName} ending in ${paymentMethod.last4}`}
+        accessibilityLabel={`Options for ${getPaymentMethodDisplayName(paymentMethod)}`}
       >
         <MaterialCommunityIcons
           name="dots-horizontal"

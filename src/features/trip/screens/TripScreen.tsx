@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useUnistyles } from 'react-native-unistyles';
 import { useRouter } from 'expo-router';
 import { AppScreen } from '../../../shared/components/AppScreen';
+import { AppRefreshControl } from '../../../shared/components/AppRefreshControl';
 import { NotificationBellButton } from '../../../shared/components/NotificationBellButton';
 import { SkeletonLoader } from '../../../shared/components/SkeletonLoader';
 import { useUnreadNotificationCount } from '../../notifications/hooks/useNotifications';
@@ -16,6 +17,8 @@ import {
 } from '../components/RequestOrderModeDropdown';
 import { TripCard } from '../components/TripCard';
 import { useListMyTrip } from '../hooks/listMyTrip';
+import { useListMyRequests } from '../../request/hooks/useListMyRequests';
+import { useStoreImageMap } from '../../../shared/store/hooks/useStoreImageMap';
 import { styles } from './tripScreen.styles';
 
 type TripMode = 'driving' | 'ordering';
@@ -27,7 +30,12 @@ export function TripScreen() {
     useState<RequestOrderMode>('posted');
   const { theme } = useUnistyles();
   const unreadCount = useUnreadNotificationCount();
-  const { data: assignedRequests } = useListMyAssignedRequests();
+  const storeImageMap = useStoreImageMap();
+  const assignedRequestsQuery = useListMyAssignedRequests();
+  const { data: assignedRequests } = assignedRequestsQuery;
+  const myRequestsQuery = useListMyRequests(
+    tripMode === 'ordering' && requestOrderMode === 'posted',
+  );
   const activeAssignedRequestCount =
     assignedRequests?.filter((request) =>
       isActiveAssignedRequest(request.status),
@@ -36,14 +44,35 @@ export function TripScreen() {
     data: trips,
     error,
     isLoading,
+    isRefetching: isRefetchingTrips,
     refetch,
   } = useListMyTrip(tripMode === 'driving');
+  const isRefreshing =
+    assignedRequestsQuery.isRefetching ||
+    (tripMode === 'driving'
+      ? isRefetchingTrips
+      : requestOrderMode === 'posted' && myRequestsQuery.isRefetching);
+  const handleRefresh = () => {
+    const refetchers =
+      tripMode === 'driving'
+        ? [refetch, assignedRequestsQuery.refetch]
+        : requestOrderMode === 'posted'
+          ? [myRequestsQuery.refetch, assignedRequestsQuery.refetch]
+          : [assignedRequestsQuery.refetch];
+    void Promise.all(refetchers.map((refetchQuery) => refetchQuery()));
+  };
 
   return (
-    <AppScreen>
+    <AppScreen includeBottomSafeArea={false}>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <AppRefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+          />
+        }
       >
         <View style={styles.header}>
           <Text style={styles.title}>My Trips</Text>
@@ -162,7 +191,11 @@ export function TripScreen() {
             ) : trips?.length ? (
               <View style={styles.tripList}>
                 {trips.map((trip) => (
-                  <TripCard key={trip.uid} trip={trip} />
+                  <TripCard
+                    key={trip.uid}
+                    trip={trip}
+                    storeImagesByName={storeImageMap.byName}
+                  />
                 ))}
               </View>
             ) : (

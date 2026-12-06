@@ -88,7 +88,7 @@ export function ProfileHeader({
 const styles = StyleSheet.create((theme) => ({
   container: {
     flexDirection: "row",
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
     alignItems: "center",
     marginTop: 16,
   },

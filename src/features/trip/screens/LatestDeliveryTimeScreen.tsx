@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { DateSelectionScreen } from "../../../shared/components/DateSelectionScreen";
 import { useTripCreation } from "../context/TripCreationContext";
 import { useToast } from "../../../shared/components/ToastProvider";
-import { isTripDateOnOrBefore } from "../validations/trip";
+import { getTripDepartureDayBounds } from "../utils/tripDate";
 
 export function LatestDeliveryTimeScreen() {
   const router = useRouter();
@@ -12,11 +12,11 @@ export function LatestDeliveryTimeScreen() {
 
   const handleContinue = (date: Date | null) => {
     if (date) {
-      if (
-        tripData.departureAt &&
-        !isTripDateOnOrBefore(new Date(tripData.departureAt), date)
-      ) {
-        showToast("Latest delivery date must be on or after departure.");
+      const departureBounds = tripData.departureAt
+        ? getTripDepartureDayBounds(tripData.departureAt)
+        : null;
+      if (departureBounds && date.getTime() < departureBounds.startAt) {
+        showToast("Latest delivery must be on or after the departure day starts.");
         return;
       }
 
@@ -29,13 +29,21 @@ export function LatestDeliveryTimeScreen() {
   const initialDate = tripData.deliveryLatestBy
     ? new Date(tripData.deliveryLatestBy)
     : new Date();
+  const departureBounds = tripData.departureAt
+    ? getTripDepartureDayBounds(tripData.departureAt)
+    : null;
 
   return (
     <DateSelectionScreen
-      headerTitle="Latest Delivery Time"
-      title="Latest Delivery Time"
-      subtitle="Select the day you'll deliver the items by."
+      headerTitle="Latest Delivery By"
+      title="Latest Delivery By"
+      subtitle="Select the latest date and time you can deliver the items."
       initialDate={initialDate}
+      minimumDate={
+        departureBounds ? new Date(departureBounds.startAt) : undefined
+      }
+      includeTime
+      timeLabel="Latest delivery time"
       onContinue={handleContinue}
       onClose={() => router.back()}
     />

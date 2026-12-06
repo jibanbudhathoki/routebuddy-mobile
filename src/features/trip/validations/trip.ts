@@ -1,27 +1,21 @@
 import { z } from 'zod';
 
-import type { CreateTripRequest } from '../types/trip';
+import type {
+  CreateTripRequest,
+  TripCreationFormData,
+} from '../types/trip';
+import {
+  formatTripCalendarDate,
+  getTripDepartureDayBounds,
+  parseTripCalendarDate,
+} from '../utils/tripDate';
 
 type TripDataValidation =
   | { isValid: true; data: CreateTripRequest }
   | { isValid: false; error: string };
 
-export function isTripDateOnOrBefore(first: Date, second: Date) {
-  const firstDay = new Date(
-    first.getFullYear(),
-    first.getMonth(),
-    first.getDate(),
-  ).getTime();
-  const secondDay = new Date(
-    second.getFullYear(),
-    second.getMonth(),
-    second.getDate(),
-  ).getTime();
-  return firstDay <= secondDay;
-}
-
 export function validateTripData(
-  tripData: Partial<CreateTripRequest>,
+  tripData: TripCreationFormData,
 ): TripDataValidation {
   if (!tripData.stores || tripData.stores.length === 0) {
     return { isValid: false, error: 'Please select at least one store.' };
@@ -56,12 +50,14 @@ export function validateTripData(
   }
 
   const orderCutoffDate = new Date(tripData.orderCutoffAt);
-  const departureDate = new Date(tripData.departureAt);
+  const departureDate = parseTripCalendarDate(tripData.departureAt);
+  const departureBounds = getTripDepartureDayBounds(tripData.departureAt);
   const deliveryDate = new Date(tripData.deliveryLatestBy);
 
   if (
     Number.isNaN(orderCutoffDate.getTime()) ||
-    Number.isNaN(departureDate.getTime()) ||
+    !departureDate ||
+    !departureBounds ||
     Number.isNaN(deliveryDate.getTime())
   ) {
     return { isValid: false, error: 'Please select valid trip dates.' };
@@ -71,29 +67,50 @@ export function validateTripData(
     .string()
     .datetime({ offset: true })
     .safeParse(tripData.orderCutoffAt);
-  if (!cutoffDateTimeValidation.success) {
+  const deliveryDateTimeValidation = z
+    .string()
+    .datetime({ offset: true })
+    .safeParse(tripData.deliveryLatestBy);
+  if (
+    !cutoffDateTimeValidation.success ||
+    !deliveryDateTimeValidation.success
+  ) {
     return {
       isValid: false,
-      error: 'Please select both a valid Ordering Cut-off date and time.',
+      error: 'Please select valid trip dates and times.',
     };
   }
-  if (orderCutoffDate.getTime() <= Date.now()) {
+  if (orderCutoffDate.getTime() >= departureBounds.endExclusive) {
     return {
       isValid: false,
-      error: 'Ordering Cut-off must be a future date and time.',
+      error: 'Ordering cut-off must be no later than the end of the departure day.',
     };
   }
-
-  if (!isTripDateOnOrBefore(orderCutoffDate, departureDate)) {
+  if (deliveryDate.getTime() < departureBounds.startAt) {
     return {
       isValid: false,
-      error: 'Ordering Cut-off date must be on or before the Day of Departure.',
+      error: 'Latest delivery must be on or after the start of the departure day.',
     };
   }
-  if (!isTripDateOnOrBefore(departureDate, deliveryDate)) {
+  if (orderCutoffDate.getTime() >= deliveryDate.getTime()) {
     return {
       isValid: false,
-      error: 'Day of Departure must be on or before the Latest Delivery By date.',
+      error: 'Ordering cut-off must be before the latest delivery time.',
+    };
+  }
+  if (
+    tripData.price !== undefined &&
+    (!Number.isFinite(tripData.price) || tripData.price < 0)
+  ) {
+    return {
+      isValid: false,
+      error: 'Enter a valid price or leave it blank.',
+    };
+  }
+  if (tripData.notes != null && tripData.notes.length > 500) {
+    return {
+      isValid: false,
+      error: 'Notes must be 500 characters or fewer.',
     };
   }
 
@@ -101,16 +118,14 @@ export function validateTripData(
     isValid: true,
     data: {
       originCityUid: tripData.originCityUid,
-      originCityName: tripData.originCityName,
       destinationCityUid: tripData.destinationCityUid,
-      destinationCityName: tripData.destinationCityName,
       stores: tripData.stores,
-      departureAt: tripData.departureAt,
+      departureAt: formatTripCalendarDate(departureDate),
       orderCutoffAt: tripData.orderCutoffAt,
       deliveryLatestBy: tripData.deliveryLatestBy,
       capacity: tripData.capacity,
       price: tripData.price,
-      notes: tripData.notes ?? '',
+      notes: tripData.notes,
     },
   };
 }

@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useRef } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,32 +20,44 @@ export function ReviewTripScreen() {
   const { showToast } = useToast();
   const { tripData, resetTripData } = useTripCreation();
   const { createTrip, isLoading } = useCreateTrip();
+  const submitLock = useRef(false);
 
   const handlePostTrip = async () => {
+    if (submitLock.current) return;
+
     const validation = validateTripData(tripData);
     if (!validation.isValid) {
       showToast(validation.error);
       return;
     }
 
-    const payload = validation.data;
-    const result = await createTrip(payload);
-    if (result.success) {
-      resetTripData();
-      router.replace({
-        pathname: "/(modals)/trip/post-success",
-        params: {
-          originCityName: payload.originCityName || "Origin",
-          destinationCityName: payload.destinationCityName || "Destination",
-          departureAt: payload.departureAt,
-          orderCutoffAt: payload.orderCutoffAt,
-          deliveryLatestBy: payload.deliveryLatestBy,
-          storesCount: String(payload.stores.length),
-          capacity: String(payload.capacity),
-        },
-      } as never);
-    } else {
-      showToast(result.error ?? "Failed to post trip. Please try again.");
+    submitLock.current = true;
+    let tripCreated = false;
+    try {
+      const result = await createTrip(validation.data);
+      if (result.success) {
+        tripCreated = true;
+        const createdTrip = result.data;
+        resetTripData();
+        router.replace({
+          pathname: "/(modals)/trip/post-success",
+          params: {
+            originCityName: createdTrip.originAddress.city.name,
+            destinationCityName: createdTrip.destinationAddress.city.name,
+            departureAt: createdTrip.departureAt,
+            orderCutoffAt: createdTrip.orderCutoffAt,
+            deliveryLatestBy: createdTrip.deliveryLatestBy,
+            storesCount: String(createdTrip.stores.length),
+            capacity: String(createdTrip.capacity),
+          },
+        } as never);
+      } else {
+        showToast(result.error ?? "Failed to post trip. Please try again.");
+      }
+    } finally {
+      if (!tripCreated) {
+        submitLock.current = false;
+      }
     }
   };
 
@@ -126,7 +139,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -138,7 +151,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.xl,
   },
   titleSection: {
@@ -158,12 +171,12 @@ const styles = StyleSheet.create((theme) => ({
     lineHeight: 24,
   },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
   },
   secondaryButton: {
-    height: 56,
+    height: theme.sizes.actionButtonHeight,
     justifyContent: "center",
     alignItems: "center",
     marginTop: theme.spacing.sm,

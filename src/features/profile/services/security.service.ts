@@ -19,7 +19,7 @@ import type {
 export const securityService = {
   async changePassword(data: ChangePasswordInput): Promise<{ message?: string }> {
     const session = await getAuthSession();
-    if (!session?.accessToken || !session?.user?.email) {
+    if (!session?.accessToken) {
       throw new Error("You must be signed in to change your password.");
     }
 
@@ -29,7 +29,7 @@ export const securityService = {
         method: "POST",
         body: {
           idToken: session.accessToken,
-          email: session.user.email,
+          currentPassword: data.currentPassword,
           password: data.password,
           confirmPassword: data.confirmPassword,
         },

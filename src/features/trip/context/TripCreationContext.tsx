@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useState, ReactNode } from "react";
-import type { CreateTripRequest } from "../types/trip";
+import type { TripCreationFormData } from "../types/trip";
 
 interface TripCreationContextType {
-  tripData: Partial<CreateTripRequest>;
-  updateTripData: (data: Partial<CreateTripRequest>) => void;
+  tripData: TripCreationFormData;
+  updateTripData: (data: Partial<TripCreationFormData>) => void;
   resetTripData: () => void;
 }
 
@@ -12,13 +12,13 @@ const TripCreationContext = createContext<TripCreationContextType | undefined>(
 );
 
 export function TripCreationProvider({ children }: { children: ReactNode }) {
-  const [tripData, setTripData] = useState<Partial<CreateTripRequest>>({
+  const [tripData, setTripData] = useState<TripCreationFormData>({
     capacity: 1,
     stores: [],
     notes: "",
   });
 
-  const updateTripData = (newData: Partial<CreateTripRequest>) => {
+  const updateTripData = (newData: Partial<TripCreationFormData>) => {
     setTripData((prev) => ({ ...prev, ...newData }));
   };
 

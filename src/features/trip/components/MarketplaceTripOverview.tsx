@@ -3,14 +3,18 @@ import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { StoreLogo } from "../../../shared/components/StoreLogo";
+import type { AddressLocation } from "../../../shared/address/types/address";
 import type { TripDetailsResponse } from "../types/trip";
+import { formatTripDepartureDate } from "../utils/tripDate";
 
 export function MarketplaceTripOverview({
   trip,
   storeImageUrl,
+  statusLabel,
 }: {
   trip: TripDetailsResponse;
   storeImageUrl?: string | null;
+  statusLabel?: string;
 }) {
   const { theme } = useUnistyles();
   const storeName = trip.stores?.[0]?.name || "Store";
@@ -18,8 +22,8 @@ export function MarketplaceTripOverview({
   const destination =
     formatLocation(trip.destinationAddress) || trip.destination;
   const status =
-    trip.status.toLowerCase() === "open" ? "Upcoming Trip" : trip.status;
-  const tripCode = trip.uid.replace(/^trip_/, "").slice(0, 8).toUpperCase();
+    statusLabel ??
+    (trip.status.toLowerCase() === "open" ? "Upcoming Trip" : trip.status);
 
   return (
     <>
@@ -28,7 +32,12 @@ export function MarketplaceTripOverview({
           <View style={styles.statusDot} />
           <Text style={styles.statusText}>{status}</Text>
         </View>
-        <Text style={styles.tripCode}>Trip ID: #{tripCode}</Text>
+        <View style={styles.tripPrice}>
+          <Text style={styles.tripPriceLabel}>Price</Text>
+          <Text style={styles.tripPriceValue} numberOfLines={1}>
+            {trip.price ?? "-"}
+          </Text>
+        </View>
       </View>
       <View style={styles.storeHeader}>
         <StoreLogo
@@ -49,7 +58,7 @@ export function MarketplaceTripOverview({
               color={theme.colors.muted}
             />
             <Text style={styles.inlineMetadataText}>
-              {formatDate(trip.departureAt)}
+              {formatTripDepartureDate(trip.departureAt)}
             </Text>
             <MaterialCommunityIcons
               name="clock-outline"
@@ -68,15 +77,14 @@ export function MarketplaceTripOverview({
 
 export function formatLocation(
   location:
-    | TripDetailsResponse["originAddress"]
-    | TripDetailsResponse["destinationAddress"]
-    | TripDetailsResponse["stores"][number]["location"]
+    | AddressLocation
     | undefined,
 ) {
   if (!location) return "";
-  return [location.city?.name, location.province?.name]
-    .filter(Boolean)
-    .join(", ");
+  const city = location.city.name.trim();
+  const province = location.province.name.trim();
+  if (city && province) return `${city}, ${province}`;
+  return city || province;
 }
 
 export function formatDate(value: string) {
@@ -140,9 +148,17 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "600",
     textTransform: "capitalize",
   },
-  tripCode: {
+  tripPrice: {
+    alignItems: "flex-end",
+  },
+  tripPriceLabel: {
     color: theme.colors.muted,
     fontSize: theme.typography.caption,
+  },
+  tripPriceValue: {
+    color: theme.colors.text,
+    fontSize: theme.typography.body,
+    fontWeight: "800",
   },
   storeHeader: {
     alignItems: "center",

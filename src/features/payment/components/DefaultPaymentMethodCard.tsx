@@ -1,16 +1,19 @@
 import React from "react";
-import { View, Text } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { PaymentMethodItem } from "../types/paymentMethod.types";
 import { CardBrandBadge } from "./CardBrandBadge";
+import { getPaymentMethodDisplayName } from "../utils/getPaymentMethodDisplayName";
 
 interface DefaultPaymentMethodCardProps {
   paymentMethod?: PaymentMethodItem;
+  onOptionsPress: (paymentMethod: PaymentMethodItem) => void;
 }
 
 export function DefaultPaymentMethodCard({
   paymentMethod,
+  onOptionsPress,
 }: DefaultPaymentMethodCardProps) {
   const { theme } = useUnistyles();
 
@@ -31,16 +34,31 @@ export function DefaultPaymentMethodCard({
         />
 
         <View style={styles.infoContainer}>
-          <Text style={styles.title} numberOfLines={1}>
-            {paymentMethod.brandDisplayName} ending in {paymentMethod.last4}
+          <Text style={styles.title} numberOfLines={1} ellipsizeMode="middle">
+            {getPaymentMethodDisplayName(paymentMethod)}
           </Text>
           <Text style={styles.subtitle}>
             Expires {paymentMethod.expiryMonth}/{paymentMethod.expiryYear}
           </Text>
         </View>
 
-        <View style={styles.defaultBadge}>
-          <Text style={styles.defaultBadgeText}>Default</Text>
+        <View style={styles.actions}>
+          <View style={styles.defaultBadge}>
+            <Text style={styles.defaultBadgeText}>Default</Text>
+          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`Options for ${getPaymentMethodDisplayName(paymentMethod)}`}
+            hitSlop={8}
+            onPress={() => onOptionsPress(paymentMethod)}
+            style={styles.optionsButton}
+          >
+            <MaterialCommunityIcons
+              name="dots-horizontal"
+              size={22}
+              color={theme.colors.text}
+            />
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -93,6 +111,16 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
+  },
+  actions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+  },
+  optionsButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: theme.spacing.xs,
   },
   defaultBadgeText: {
     fontSize: 12,

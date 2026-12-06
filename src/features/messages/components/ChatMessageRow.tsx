@@ -26,6 +26,7 @@ import {
 
 interface ChatMessageRowProps {
   message: Message;
+  imageMessages?: readonly Message[];
   replyMessage?: Message;
   currentUserUid: string;
   selected: boolean;
@@ -52,6 +53,7 @@ interface ChatMessageRowProps {
 
 export function ChatMessageRow({
   message,
+  imageMessages,
   replyMessage,
   currentUserUid,
   selected,
@@ -93,6 +95,11 @@ export function ChatMessageRow({
         : message.type === "voice"
           ? "Voice message"
           : `${capitalizeMessageType(message.type)} message`;
+  const latestImageMessage =
+    imageMessages?.[imageMessages.length - 1] ?? message;
+  const groupedImageUris = imageMessages
+    ?.map((imageMessage) => imageMessage.mediaUrl)
+    .filter((uri): uri is string => Boolean(uri));
   const sharedTarget =
     message.type === "text" ? parseSharedDetailLink(message.text) : null;
   const reactions = getReactionCounts(message.reactions);
@@ -189,6 +196,7 @@ export function ChatMessageRow({
                   <ChatMessageMedia
                     type={message.type}
                     uri={message.mediaUrl}
+                    imageUris={groupedImageUris}
                   />
                 ) : (
                   <Text style={styles.messageText}>
@@ -200,16 +208,20 @@ export function ChatMessageRow({
               )}
               <View style={styles.messageMeta}>
                 <Text style={styles.messageTime}>
-                  {formatMessageTime(message.createdAt)}
+                  {formatMessageTime(latestImageMessage.createdAt)}
                 </Text>
                 {isMine ? (
                   <MaterialCommunityIcons
-                    name={message.isRead ? "check-all" : "check"}
+                    name={latestImageMessage.isRead ? "check-all" : "check"}
                     size={12}
                     color={
-                      message.isRead ? theme.colors.primary : theme.colors.muted
+                      latestImageMessage.isRead
+                        ? theme.colors.primary
+                        : theme.colors.muted
                     }
-                    accessibilityLabel={message.isRead ? "Read" : "Sent"}
+                    accessibilityLabel={
+                      latestImageMessage.isRead ? "Read" : "Sent"
+                    }
                   />
                 ) : null}
               </View>

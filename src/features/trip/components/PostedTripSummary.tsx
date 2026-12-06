@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { formatTripDepartureDate } from "../utils/tripDate";
 
 export type PostedTripSummaryData = {
   originCityName?: string;
@@ -90,7 +91,7 @@ export function PostedTripSummary({ trip }: PostedTripSummaryProps) {
         <SummaryRow
           icon="calendar-blank-outline"
           label="Day of Departure"
-          value={formatDate(trip.departureAt)}
+          value={formatTripDepartureDate(trip.departureAt)}
         />
         <View style={styles.divider} />
         <SummaryRow

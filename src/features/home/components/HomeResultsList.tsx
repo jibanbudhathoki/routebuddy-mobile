@@ -3,7 +3,8 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
-import { useStoreImageMap, normalizeStoreName } from "../../../shared/store/hooks/useStoreImageMap";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import type { ListAllTripsItem } from "../../trip/types/trip";
 import type { MyRequestListItem } from "../../request/types/request";
 import type { BrowseMode } from "./HomeBrowseControls";
@@ -20,6 +21,8 @@ interface HomeResultsListProps {
   tripsError: Error | null;
   isRequestsLoading: boolean;
   requestsError: Error | null;
+  refreshing: boolean;
+  onRefresh: () => void;
   onRetryTrips: () => void;
   onRetryRequests: () => void;
   onResetFilters: () => void;
@@ -35,6 +38,8 @@ export function HomeResultsList({
   tripsError,
   isRequestsLoading,
   requestsError,
+  refreshing,
+  onRefresh,
   onRetryTrips,
   onRetryRequests,
   onResetFilters,
@@ -48,9 +53,13 @@ export function HomeResultsList({
 
   return (
     <ScrollView
+      style={styles.list}
       contentContainerStyle={styles.listContent}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
     >
       <View style={styles.sectionHeading}>
         <View style={styles.sectionTitleGroup}>
@@ -110,13 +119,7 @@ export function HomeResultsList({
             <HomeTripCard
               key={trip.uid}
               trip={trip}
-              storeImageUrl={
-                trip.stores[0]
-                  ? storeImageMap.byName.get(
-                      normalizeStoreName(trip.stores[0]),
-                    )
-                  : null
-              }
+              storeImagesByName={storeImageMap.byName}
             />
           ))
         ) : (
@@ -132,13 +135,7 @@ export function HomeResultsList({
           <HomeRequestCard
             key={request.uid}
             request={request}
-            storeImageUrl={
-              request.stores?.[0]
-                ? storeImageMap.byName.get(
-                    normalizeStoreName(request.stores[0]),
-                  )
-                : null
-            }
+            storeImagesByName={storeImageMap.byName}
           />
         ))
       ) : (
@@ -203,6 +200,9 @@ function EmptyResults({
 }
 
 const styles = StyleSheet.create((theme) => ({
+  list: {
+    flex: 1,
+  },
   listContent: {
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.lg,

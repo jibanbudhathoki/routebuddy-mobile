@@ -21,23 +21,40 @@ import { myTripsResponseSchema } from "../validations/myTrips";
 import { allTripsResponseSchema } from "../validations/allTrips";
 import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
 import { sharedTripResponseSchema } from "../validations/sharedTrip";
+import {
+  createTripResponseSchema,
+  type CreateTripResponseData,
+} from "../validations/createTripResponse";
 
 export const tripService = {
-  async createTrip(data: CreateTripRequest) {
-    const response = await apiRequest<{
-      success: boolean;
-      message?: string;
-      data?: unknown;
-    }>(apiEndpoints.trips.trips, {
+  async createTrip(data: CreateTripRequest): Promise<CreateTripResponseData> {
+    const response = await apiRequest<unknown>(apiEndpoints.trips.trips, {
       method: "POST",
       body: data,
     });
 
-    if (!response.success) {
-      throw new Error(response.message || "Failed to post trip.");
+    if (
+      typeof response === "object" &&
+      response !== null &&
+      "success" in response &&
+      response.success === false
+    ) {
+      throw new Error(
+        "message" in response && typeof response.message === "string"
+          ? response.message
+          : "Failed to post trip.",
+      );
     }
 
-    return response.data;
+    const parsedResponse = createTripResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The create-trip response was invalid.",
+      );
+    }
+
+    return parsedResponse.data.data;
   },
   async toggleTripOrders(
     uid: string,

@@ -7,9 +7,14 @@ import React, {
 } from "react";
 import type { CreateRequestPayload, RequestItem } from "../types/request";
 
+export interface RequestCreationData extends Partial<CreateRequestPayload> {
+  originCityUid?: string;
+  originCityName?: string;
+}
+
 interface RequestCreationContextType {
-  requestData: Partial<CreateRequestPayload>;
-  updateRequestData: (data: Partial<CreateRequestPayload>) => void;
+  requestData: RequestCreationData;
+  updateRequestData: (data: Partial<RequestCreationData>) => void;
   tripOrderConversation: TripOrderConversationData | null;
   setTripOrderConversation: (data: TripOrderConversationData | null) => void;
   checkoutPayment: { requestUid: string; clientSecret: string } | null;
@@ -45,7 +50,9 @@ const RequestCreationContext = createContext<RequestCreationContextType | undefi
 );
 
 export function RequestCreationProvider({ children }: { children: ReactNode }) {
-  const [requestData, setRequestData] = useState<Partial<CreateRequestPayload>>({
+  const [requestData, setRequestData] = useState<RequestCreationData>({
+    originCityUid: "",
+    originCityName: "",
     stores: [],
     deliveryAddress: "",
     deliveryCityUid: "",
@@ -61,7 +68,7 @@ export function RequestCreationProvider({ children }: { children: ReactNode }) {
     clientSecret: string;
   } | null>(null);
 
-  const updateRequestData = (newData: Partial<CreateRequestPayload>) => {
+  const updateRequestData = (newData: Partial<RequestCreationData>) => {
     setRequestData((prev) => ({ ...prev, ...newData }));
   };
 
@@ -69,6 +76,8 @@ export function RequestCreationProvider({ children }: { children: ReactNode }) {
     setTripOrderConversation(null);
     setCheckoutPayment(null);
     setRequestData({
+      originCityUid: "",
+      originCityName: "",
       stores: [],
       deliveryAddress: "",
       deliveryCityUid: "",

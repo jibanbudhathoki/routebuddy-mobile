@@ -1,36 +1,6 @@
 import { StyleSheet } from "react-native-unistyles";
 
 export const styles = StyleSheet.create((theme) => ({
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    minHeight: 52,
-    marginBottom: theme.spacing.md,
-  },
-  backButton: {
-    alignItems: "flex-start",
-    justifyContent: "center",
-    width: 40,
-  },
-  headerTitle: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: 24,
-    fontWeight: "700",
-  },
-  markAllButton: {
-    minHeight: 40,
-    justifyContent: "center",
-    paddingLeft: theme.spacing.xs,
-  },
-  markAllText: {
-    color: theme.colors.text,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  headerActionPlaceholder: {
-    width: 40,
-  },
   listContent: {
     paddingBottom: theme.spacing.xl,
   },

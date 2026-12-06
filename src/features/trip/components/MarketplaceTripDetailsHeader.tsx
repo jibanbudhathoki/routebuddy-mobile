@@ -8,6 +8,7 @@ interface MarketplaceTripDetailsHeaderProps {
   unreadCount: number;
   onNotificationsPress: () => void;
   onSharePress: () => void;
+  onOptionsPress?: () => void;
 }
 
 export function MarketplaceTripDetailsHeader({
@@ -15,6 +16,7 @@ export function MarketplaceTripDetailsHeader({
   unreadCount,
   onNotificationsPress,
   onSharePress,
+  onOptionsPress,
 }: MarketplaceTripDetailsHeaderProps) {
   const { theme } = useUnistyles();
 
@@ -33,7 +35,12 @@ export function MarketplaceTripDetailsHeader({
         />
       </Pressable>
       <Text style={styles.headerTitle}>Trip Details</Text>
-      <View style={styles.headerActions}>
+      <View
+        style={[
+          styles.headerActions,
+          onOptionsPress && styles.headerActionsWithOptions,
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Share trip"
@@ -46,6 +53,20 @@ export function MarketplaceTripDetailsHeader({
             color={theme.colors.text}
           />
         </Pressable>
+        {onOptionsPress ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Trip options"
+            onPress={onOptionsPress}
+            style={styles.headerAction}
+          >
+            <MaterialCommunityIcons
+              name="dots-horizontal"
+              size={22}
+              color={theme.colors.text}
+            />
+          </Pressable>
+        ) : null}
         <NotificationBellButton
           unreadCount={unreadCount}
           onPress={onNotificationsPress}
@@ -74,6 +95,9 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     justifyContent: "flex-end",
     width: 76,
+  },
+  headerActionsWithOptions: {
+    width: 112,
   },
   headerTitle: {
     color: theme.colors.text,

@@ -10,6 +10,7 @@ import { setupIntentResponseSchema } from "../validations/setupIntent";
 import { paymentMethodsResponseSchema } from "../validations/paymentMethodsResponse";
 import { deletePaymentMethodResponseSchema } from "../validations/deletePaymentMethodResponse";
 import { setDefaultPaymentMethodResponseSchema } from "../validations/setDefaultPaymentMethodResponse";
+import { paymentMethodNameStorage } from "./paymentMethodNameStorage";
 
 export const paymentMethodsService = {
   getPaymentMethods: async (): Promise<PaymentMethodItem[]> => {
@@ -26,7 +27,17 @@ export const paymentMethodsService = {
     }
 
     const methods: ApiPaymentMethod[] = parsedResponse.data;
-    return methods.map(mapApiPaymentMethod);
+    return Promise.all(
+      methods.map(async (method) => {
+        const paymentMethod = mapApiPaymentMethod(method);
+        if (paymentMethod.holderName) return paymentMethod;
+
+        const holderName = await paymentMethodNameStorage.getHolderName(
+          paymentMethod.id,
+        );
+        return holderName ? { ...paymentMethod, holderName } : paymentMethod;
+      }),
+    );
   },
 
   createSetupIntent: async (): Promise<SetupIntentResponse> => {

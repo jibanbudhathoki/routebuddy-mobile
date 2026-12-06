@@ -9,7 +9,7 @@ export const styles = StyleSheet.create((theme) => ({
     flex: 1,
   },
   header: {
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: 16,
     paddingBottom: 24,
   },
@@ -33,7 +33,7 @@ export const styles = StyleSheet.create((theme) => ({
     flex: 1,
     gap: theme.spacing.sm,
     justifyContent: "center",
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
   },
   statusText: {
     color: theme.colors.muted,
@@ -49,7 +49,7 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     gap: theme.spacing.sm,
-    marginHorizontal: theme.spacing.md,
+    marginHorizontal: theme.spacing.sm,
     marginTop: theme.spacing.sm,
   },
   retryButton: {
@@ -71,6 +71,6 @@ export const styles = StyleSheet.create((theme) => ({
   cityPickerError: {
     color: theme.colors.error,
     fontSize: 12,
-    marginHorizontal: theme.spacing.md,
+    marginHorizontal: theme.spacing.sm,
   },
 }));

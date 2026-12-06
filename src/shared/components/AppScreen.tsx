@@ -6,12 +6,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getTopSafeAreaInset } from "../utils/safeArea";
 
 export interface AppScreenProps extends PropsWithChildren {
+  includeBottomSafeArea?: boolean;
   paddingHorizontal?: number;
   style?: StyleProp<ViewStyle>;
 }
 
 export function AppScreen({
   children,
+  includeBottomSafeArea = true,
   paddingHorizontal,
   style,
 }: AppScreenProps) {
@@ -24,7 +26,7 @@ export function AppScreen({
         styles.container,
         {
           paddingTop: getTopSafeAreaInset(insets.top),
-          paddingBottom: insets.bottom,
+          paddingBottom: includeBottomSafeArea ? insets.bottom : 0,
           ...(paddingHorizontal !== undefined ? { paddingHorizontal } : {}),
         },
         style,

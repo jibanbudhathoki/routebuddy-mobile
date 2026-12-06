@@ -10,11 +10,14 @@ import {
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useUnistyles } from "react-native-unistyles";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { styles } from "./personalInformationFields.styles";
 
 import { FormInput } from "../../../shared/components/FormInput";
 
 type PersonalInformationFieldsProps = {
+  refreshing: boolean;
+  onRefresh: () => void;
   photoUrl?: string | null;
   isPhotoBusy: boolean;
   photoProgress: "uploading" | "saving" | null;
@@ -33,6 +36,8 @@ type PersonalInformationFieldsProps = {
 };
 
 export function PersonalInformationFields({
+  refreshing,
+  onRefresh,
   photoUrl,
   isPhotoBusy,
   photoProgress,
@@ -54,10 +59,14 @@ export function PersonalInformationFields({
 
   return (
     <KeyboardAwareScrollView
+      style={styles.scrollView}
       bottomOffset={12}
       contentContainerStyle={styles.scrollContent}
       extraKeyboardSpace={88}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.sectionHeading}>

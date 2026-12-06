@@ -18,6 +18,7 @@ export interface ApiPaymentMethod {
   expMonth: number;
   expYear: number;
   isDefault: boolean;
+  holderName?: string | null;
 }
 
 export interface SetupIntentResponse {
@@ -69,5 +70,6 @@ export function mapApiPaymentMethod(apiItem: ApiPaymentMethod): PaymentMethodIte
     expiryMonth: expMonthStr,
     expiryYear: expYearStr,
     isDefault: apiItem.isDefault,
+    holderName: apiItem.holderName?.trim() || undefined,
   };
 }

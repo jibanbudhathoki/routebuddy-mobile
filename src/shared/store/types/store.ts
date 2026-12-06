@@ -1,3 +1,5 @@
+import type { AddressLocation } from '../../address/types/address';
+
 export interface City {
   uid: string;
   name: string;
@@ -15,8 +17,14 @@ export interface Store {
   type: string;
   image: string | null;
   isActive: boolean;
-  city?: City;
-  province?: Province;
+  cities?: City[];
+  provinces?: Province[];
+}
+
+export interface StoreLocation {
+  cities?: City[];
+  provinces?: Province[];
+  country: AddressLocation['country'];
 }
 
 export interface StoreResponse {

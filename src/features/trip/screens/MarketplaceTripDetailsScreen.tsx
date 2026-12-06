@@ -4,19 +4,20 @@ import { Pressable, ScrollView, Share, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { MarketplaceTripDetailsActions } from "../components/MarketplaceTripDetailsActions";
 import { MarketplaceTripDetailsHeader } from "../components/MarketplaceTripDetailsHeader";
 import { MarketplaceTripInformation } from "../components/MarketplaceTripInformation";
-import { MarketplaceTripOverview } from "../components/MarketplaceTripOverview";
-import { MarketplaceTripRouteCard } from "../components/MarketplaceTripRouteCard";
+import { TripDetailsOverview } from "../components/TripDetailsOverview";
+import { TripStoresCard } from "../components/TripStoresCard";
 import { useCreateConversation } from "../../messages/hooks/useMessages";
 import { useTripDetails } from "../hooks/useTripDetails";
-import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { useCurrentUserUid } from "../../auth/hooks/useCurrentUserUid";
+import { createTripSharePayload } from "../utils/createTripSharePayload";
 
 export function MarketplaceTripDetailsScreen() {
   const router = useRouter();
@@ -31,7 +32,13 @@ export function MarketplaceTripDetailsScreen() {
   const unreadCount = useUnreadNotificationCount();
   const createConversation = useCreateConversation();
   const tripUid = typeof uid === "string" ? uid : "";
-  const { data: trip, error, isLoading, refetch } = useTripDetails(tripUid);
+  const {
+    data: trip,
+    error,
+    isLoading,
+    isRefetching,
+    refetch,
+  } = useTripDetails(tripUid);
   const storeImageMap = useStoreImageMap();
   const hasVerifiedCurrentUser = Boolean(
     currentUserUid && !isLoadingCurrentUser && !currentUserError,
@@ -47,7 +54,7 @@ export function MarketplaceTripDetailsScreen() {
   }, [currentUserError, showToast]);
 
   return (
-    <AppScreen>
+    <AppScreen includeBottomSafeArea={false}>
       <View style={styles.screen}>
         <MarketplaceTripDetailsHeader
           unreadCount={unreadCount}
@@ -58,6 +65,12 @@ export function MarketplaceTripDetailsScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={tripUid ? (
+            <AppRefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => void refetch()}
+            />
+          ) : undefined}
         >
           {isLoading ? (
             <SkeletonLoader variant="detail" rows={4} />
@@ -74,15 +87,8 @@ export function MarketplaceTripDetailsScreen() {
             />
           ) : (
             <>
-              <MarketplaceTripOverview
-                trip={trip}
-                storeImageUrl={
-                  trip.stores[0]
-                    ? storeImageMap.byUid.get(trip.stores[0].uid)
-                    : null
-                }
-              />
-              <MarketplaceTripRouteCard
+              <TripDetailsOverview trip={trip} />
+              <TripStoresCard
                 trip={trip}
                 storeImageMap={storeImageMap}
               />
@@ -150,11 +156,7 @@ export function MarketplaceTripDetailsScreen() {
   async function shareTrip() {
     if (!trip) return;
     try {
-      const link = createSharedDetailLink("trip", trip.uid);
-      await Share.share({
-        message: `Trip: ${trip.origin} to ${trip.destination}, departing ${new Date(trip.departureAt).toLocaleString()}.\n${link}`,
-        url: link,
-      });
+      await Share.share(createTripSharePayload(trip));
     } catch (failure) {
       showToast(
         failure instanceof Error ? failure.message : "Unable to share this trip.",

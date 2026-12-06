@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -36,6 +36,8 @@ export function OrderSummaryScreen() {
   const { requestData, updateRequestData, setCheckoutPayment } =
     useRequestCreation();
   const { createRequest, isLoading: isCreatingRequest } = useCreateRequest();
+  const submitLock = useRef(false);
+  const [hasCreatedRequest, setHasCreatedRequest] = useState(false);
   const items = requestData.items || [];
   const [editingItem, setEditingItem] = useState<RequestItem | null>(null);
   const { stores } = useStores({ limit: 100 });
@@ -57,6 +59,8 @@ export function OrderSummaryScreen() {
   const estimate = calculateEstimate(items, destinationProvince?.taxRate ?? null);
 
   const handleContinue = async () => {
+    if (submitLock.current) return;
+
     const validation = validateOpenRequest({
       stores: requestData.stores ?? [],
       items: (requestData.items ?? []).map((item) => ({
@@ -78,10 +82,14 @@ export function OrderSummaryScreen() {
       return;
     }
 
+    submitLock.current = true;
+    let requestCreated = false;
     try {
       const response = await createRequest(validation.data);
 
       if (response?.data?.status === "pending") {
+        requestCreated = true;
+        setHasCreatedRequest(true);
         setCheckoutPayment(
           response.data.payment
             ? {
@@ -100,6 +108,8 @@ export function OrderSummaryScreen() {
           },
         });
       } else if (response?.data?.status === "open") {
+        requestCreated = true;
+        setHasCreatedRequest(true);
         setCheckoutPayment(null);
         await queryClient.invalidateQueries({ queryKey: ["requests"] });
         router.push({
@@ -119,6 +129,10 @@ export function OrderSummaryScreen() {
         error instanceof Error ? error.message : "Failed to create request.",
         { title: "Unable to publish request", variant: "error" },
       );
+    } finally {
+      if (!requestCreated) {
+        submitLock.current = false;
+      }
     }
   };
 
@@ -140,16 +154,12 @@ export function OrderSummaryScreen() {
   const handleCloseEditor = () => setEditingItem(null);
 
   const storeName = selectedStore?.name || "Unknown Store";
-  const originCity = selectedStore?.city;
-  const originProv =
-    typeof selectedStore?.province === "string"
-      ? selectedStore.province
-      : selectedStore?.province?.name;
+  const originCity = selectedStore?.cities?.[0]?.name;
   const destProv =
     typeof destinationCity?.province === "string"
       ? destinationCity.province
       : destinationCity?.province?.name;
-  const routeText = `${originCity?.name || "Origin"}${originProv ? `, ${originProv}` : ""}  →  ${destinationCity?.name || "Destination"}${destProv ? `, ${destProv}` : ""}`;
+  const routeText = `${originCity || "Origin"}  →  ${destinationCity?.name || "Destination"}${destProv ? `, ${destProv}` : ""}`;
 
   return (
     <View
@@ -212,10 +222,12 @@ export function OrderSummaryScreen() {
 
       <View style={styles.footer}>
         <PrimaryButton
-          title="Publish Request"
+          title={hasCreatedRequest ? "Request Created" : "Publish Request"}
           onPress={handleContinue}
           loading={isCreatingRequest}
-          disabled={isCreatingRequest || items.length === 0}
+          disabled={
+            isCreatingRequest || hasCreatedRequest || items.length === 0
+          }
           style={styles.primaryButton}
         />
       </View>
@@ -239,7 +251,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -252,7 +264,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   scrollContent: {
     paddingBottom: theme.spacing.xl,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
   },
   subtitle: {
     color: theme.colors.text,
@@ -268,7 +280,6 @@ const styles = StyleSheet.create((theme) => ({
   primaryButton: {
     backgroundColor: theme.colors.request,
     borderTopWidth: 1,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
   },
 }));

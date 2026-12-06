@@ -1,0 +1,83 @@
+import { Image, type ImageProps } from "expo-image";
+import { useEffect, useState } from "react";
+import {
+  StyleSheet as NativeStyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+  type ImageStyle,
+} from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { SkeletonBlock } from "./SkeletonLoader";
+
+interface SkeletonImageProps
+  extends Omit<ImageProps, "style" | "onLoad" | "onError"> {
+  containerStyle: StyleProp<ViewStyle>;
+  imageStyle: StyleProp<ImageStyle>;
+  onLoad?: ImageProps["onLoad"];
+  onError?: ImageProps["onError"];
+}
+
+export function SkeletonImage({
+  containerStyle,
+  imageStyle,
+  onLoad,
+  onError,
+  source,
+  ...imageProps
+}: SkeletonImageProps) {
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const sourceKey = getSourceKey(source);
+
+  useEffect(() => {
+    setHasLoaded(false);
+    setHasError(false);
+  }, [sourceKey]);
+
+  return (
+    <View style={[styles.container, containerStyle]}>
+      <Image
+        {...imageProps}
+        source={source}
+        style={[NativeStyleSheet.absoluteFill, imageStyle]}
+        onLoad={(event) => {
+          setHasLoaded(true);
+          onLoad?.(event);
+        }}
+        onError={(event) => {
+          setHasError(true);
+          onError?.(event);
+        }}
+      />
+      {!hasLoaded && !hasError ? (
+        <View pointerEvents="none" style={styles.placeholder}>
+          <SkeletonBlock width="100%" height="100%" borderRadius={8} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function getSourceKey(source: ImageProps["source"]) {
+  if (typeof source === "string" || typeof source === "number") {
+    return source;
+  }
+
+  if (source && typeof source === "object" && "uri" in source) {
+    return source.uri;
+  }
+
+  return undefined;
+}
+
+const styles = StyleSheet.create((theme) => ({
+  container: {
+    overflow: "hidden",
+    position: "relative",
+  },
+  placeholder: {
+    ...NativeStyleSheet.absoluteFill,
+    backgroundColor: theme.colors.background,
+  },
+}));

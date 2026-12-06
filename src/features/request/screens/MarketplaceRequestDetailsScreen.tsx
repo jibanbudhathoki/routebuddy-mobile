@@ -1,18 +1,16 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "../../../shared/api/apiClient";
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useToast } from "../../../shared/components/ToastProvider";
+import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
 import {
   messageKeys,
   useCreateConversation,
@@ -20,10 +18,14 @@ import {
 import { messageService } from "../../messages/services/messageService";
 import { createRequestOfferMessage } from "../../messages/utils/requestOfferMessage";
 import { useSubmitRequestOffer } from "../hooks/useRequestOffers";
+import { MarketplaceRequestDetailsHeader } from "../components/MarketplaceRequestDetailsHeader";
+import { MarketplaceRequestInformation } from "../components/MarketplaceRequestInformation";
+import { MarketplaceRequestOverview } from "../components/MarketplaceRequestOverview";
+import { MarketplaceRequestRouteCard } from "../components/MarketplaceRequestRouteCard";
 import { RequestContactOptionsModal } from "../components/RequestContactOptionsModal";
-import { RequestDetailsOverview } from "../components/RequestDetailsOverview";
 import { RequestDetailsSummary } from "../components/RequestDetailsSummary";
 import { MarketplaceRequestItems } from "../components/MarketplaceRequestItems";
+import { RequestStatusTimeline } from "../components/RequestStatusTimeline";
 import { SendRequestOfferModal } from "../components/SendRequestOfferModal";
 import { useRequestDetails } from "../hooks/useRequestDetails";
 import { styles } from "./marketplaceRequestDetailsScreen.styles";
@@ -36,6 +38,7 @@ export function MarketplaceRequestDetailsScreen() {
   const { uid } = useLocalSearchParams<{ uid?: string }>();
   const { theme } = useUnistyles();
   const { showToast } = useToast();
+  const unreadCount = useUnreadNotificationCount();
   const {
     uid: currentUserUid,
     isLoading: isLoadingCurrentUser,
@@ -47,7 +50,13 @@ export function MarketplaceRequestDetailsScreen() {
   const createConversation = useCreateConversation();
   const requestUid = typeof uid === "string" ? uid : "";
   const submitOffer = useSubmitRequestOffer(requestUid);
-  const { data: request, error, isLoading, refetch } = useRequestDetails(requestUid);
+  const {
+    data: request,
+    error,
+    isLoading,
+    isRefetching,
+    refetch,
+  } = useRequestDetails(requestUid);
   const storeImageMap = useStoreImageMap();
   const hasVerifiedCurrentUser = Boolean(
     currentUserUid && !isLoadingCurrentUser && !currentUserError,
@@ -59,10 +68,6 @@ export function MarketplaceRequestDetailsScreen() {
   );
   const { handleMessageRequester, shareRequest } =
     useMarketplaceRequestDetailsActions(request, createConversation, showToast);
-  const firstStoreName = request?.stores?.[0]?.name;
-  const title = firstStoreName
-    ? `${firstStoreName} Items`
-    : "Request Items";
 
   useEffect(() => {
     if (currentUserError) {
@@ -71,57 +76,26 @@ export function MarketplaceRequestDetailsScreen() {
   }, [currentUserError, showToast]);
 
   return (
-    <AppScreen>
+    <AppScreen includeBottomSafeArea={false}>
       <View style={styles.screen}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={() => router.back()}
-            style={styles.headerAction}
-          >
-            <MaterialCommunityIcons
-              name="chevron-left"
-              size={25}
-              color={theme.colors.text}
-            />
-          </Pressable>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {title}
-          </Text>
-          <View style={styles.headerActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Share request"
-              accessibilityState={{ disabled: !request }}
-              disabled={!request}
-              onPress={() => void shareRequest()}
-              style={styles.headerAction}
-            >
-              <MaterialCommunityIcons
-                name="share-variant-outline"
-                size={20}
-                color={theme.colors.text}
-              />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close request details"
-              onPress={() => router.back()}
-              style={styles.headerAction}
-            >
-              <MaterialCommunityIcons
-                name="close"
-                size={21}
-                color={theme.colors.text}
-              />
-            </Pressable>
-          </View>
-        </View>
+        <MarketplaceRequestDetailsHeader
+          unreadCount={unreadCount}
+          onBack={() => router.back()}
+          onNotificationsPress={() => router.push("/notifications")}
+          onSharePress={() => void shareRequest()}
+          shareDisabled={!request}
+        />
 
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={requestUid ? (
+            <AppRefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => void refetch()}
+              color={theme.colors.request}
+            />
+          ) : undefined}
         >
           {isLoading ? (
             <SkeletonLoader variant="detail" rows={3} />
@@ -148,14 +122,17 @@ export function MarketplaceRequestDetailsScreen() {
             </View>
           ) : (
             <View style={styles.sections}>
-              <RequestDetailsOverview
+              <MarketplaceRequestOverview
                 request={request}
                 storeImageMap={storeImageMap}
               />
-              <MarketplaceRequestItems
+              <MarketplaceRequestRouteCard
                 request={request}
                 storeImageMap={storeImageMap}
+                afterRoute={<RequestStatusTimeline request={request} />}
               />
+              <MarketplaceRequestInformation request={request} />
+              <MarketplaceRequestItems request={request} />
               <RequestDetailsSummary request={request} />
             </View>
           )}
@@ -286,7 +263,9 @@ export function MarketplaceRequestDetailsScreen() {
           } catch (failure) {
             showToast(
               failure instanceof Error
-                ? `Your offer was submitted, but its message could not be sent: ${failure.message}`
+                ? failure instanceof ApiError
+                  ? failure.message
+                  : `Your offer was submitted, but its message could not be sent: ${failure.message}`
                 : "Your offer was submitted, but its message could not be sent.",
             );
           }
@@ -294,5 +273,4 @@ export function MarketplaceRequestDetailsScreen() {
       />
     </AppScreen>
   );
-
 }

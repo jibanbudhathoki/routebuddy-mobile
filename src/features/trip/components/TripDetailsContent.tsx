@@ -6,8 +6,9 @@ import type { TripOrder } from "../types/trip";
 import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { TripDetailsDriverSections } from "./TripDetailsDriverSections";
 import { TripDetailsOverview } from "./TripDetailsOverview";
-import { TripDetailsRouteSections } from "./TripDetailsRouteSections";
 import { TripOrdersSection } from "./TripOrdersSection";
+import { MarketplaceTripInformation } from "./MarketplaceTripInformation";
+import { TripStoresCard } from "./TripStoresCard";
 
 interface TripDetailsContentProps {
   trip: TripDetailsResponse;
@@ -31,15 +32,27 @@ export function TripDetailsContent({
   return (
     <View style={styles.content}>
       <TripDetailsOverview trip={trip} />
-      <TripDetailsRouteSections trip={trip} storeImageMap={storeImageMap} />
-      <TripOrdersSection
-        orders={orders}
-        isLoading={isLoadingOrders}
-        error={ordersError}
-        onRetry={onRetryOrders}
-        onSelectOrder={onSelectOrder}
+      <TripStoresCard
+        trip={trip}
+        storeImageMap={storeImageMap}
       />
-      <TripDetailsDriverSections trip={trip} />
+      <MarketplaceTripInformation
+        trip={trip}
+        afterDriver={
+          <TripOrdersSection
+            orders={orders}
+            isLoading={isLoadingOrders}
+            error={ordersError}
+            onRetry={onRetryOrders}
+            onSelectOrder={onSelectOrder}
+          />
+        }
+      />
+      <TripDetailsDriverSections
+        trip={trip}
+        showDriver={false}
+        showInstructions={false}
+      />
     </View>
   );
 }

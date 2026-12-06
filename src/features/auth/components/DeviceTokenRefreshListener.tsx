@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Platform } from "react-native";
+import { useEffect, useRef } from "react";
+import { AppState, Platform } from "react-native";
 import { getApp } from "@react-native-firebase/app";
 import {
   getMessaging,
@@ -7,52 +7,97 @@ import {
 } from "@react-native-firebase/messaging";
 
 import {
+  getDeviceToken,
   registerDeviceToken,
   withDeviceTokenSessionLock,
 } from "../services/deviceToken";
 import { getAuthSession } from "../services/authStorage";
-import { useToast } from "../../../shared/components/ToastProvider";
 import { deviceTokenStorage } from "../../../shared/storage/deviceTokenStorage";
 
 export function DeviceTokenRefreshListener() {
-  const { showToast } = useToast();
+  const registeredTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (Platform.OS === "web") {
       return;
     }
 
-    const messaging = getMessaging(getApp());
-    const reportRegistrationError = (error: unknown) => {
-      showToast(
-        error instanceof Error
-          ? error.message
-          : "Unable to update notification registration.",
-        { title: "Notification registration failed", variant: "error" },
-      );
+    let messaging: ReturnType<typeof getMessaging> | null = null;
+    try {
+      messaging = getMessaging(getApp());
+    } catch (error) {
+      if (__DEV__) {
+        console.warn(
+          "Firebase Messaging is unavailable; notification registration will retry.",
+          error,
+        );
+      }
+    }
+
+    const attemptRegistration = async (refreshedToken?: string) => {
+      if (AppState.currentState !== "active") return;
+
+      try {
+        await withDeviceTokenSessionLock(async () => {
+          const session = await getAuthSession();
+          if (!session) return;
+
+          const token =
+            refreshedToken ??
+            (await deviceTokenStorage.get()) ??
+            (await getDeviceToken());
+          const registrationKey = `${session.user.id}:${token}`;
+          if (registeredTokenRef.current === registrationKey) return;
+
+          await registerDeviceToken(token, session.user.id);
+          registeredTokenRef.current = registrationKey;
+        });
+      } catch (error) {
+        if (__DEV__) {
+          console.warn(
+            "Notification registration failed; it will be retried.",
+            error,
+          );
+        }
+      }
     };
 
-    const unsubscribe = onTokenRefresh(messaging, (token) => {
-      void withDeviceTokenSessionLock(async () => {
-        const session = await getAuthSession();
-        if (session) {
-          await registerDeviceToken(token, session.user.id);
+    const tokenRefreshUnsubscribe = messaging
+      ? onTokenRefresh(messaging, (token) => {
+          void deviceTokenStorage
+            .set(token)
+            .then(() => attemptRegistration(token))
+            .catch((error: unknown) => {
+              if (__DEV__) {
+                console.warn(
+                  "Could not save the refreshed notification token.",
+                  error,
+                );
+              }
+            });
+        })
+      : null;
+
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (state) => {
+        if (state === "active") {
+          void attemptRegistration();
         }
-      }).catch(reportRegistrationError);
-    });
+      },
+    );
+    const retryInterval = setInterval(() => {
+      void attemptRegistration();
+    }, 60_000);
 
-    void withDeviceTokenSessionLock(async () => {
-      const [session, token] = await Promise.all([
-        getAuthSession(),
-        deviceTokenStorage.get(),
-      ]);
-      if (session && token) {
-        await registerDeviceToken(token, session.user.id);
-      }
-    }).catch(reportRegistrationError);
+    void attemptRegistration();
 
-    return unsubscribe;
-  }, [showToast]);
+    return () => {
+      tokenRefreshUnsubscribe?.();
+      appStateSubscription.remove();
+      clearInterval(retryInterval);
+    };
+  }, []);
 
   return null;
 }

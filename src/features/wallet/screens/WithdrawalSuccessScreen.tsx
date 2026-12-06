@@ -121,7 +121,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.xl,
     paddingBottom: theme.spacing.xl,
     justifyContent: "space-between",
@@ -218,7 +218,7 @@ const styles = StyleSheet.create((theme) => ({
   resendButton: {
     backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.sm,
-    paddingVertical: 16,
+    height: theme.sizes.actionButtonHeight,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Animated } from 'react-native';
-import { Image } from 'expo-image';
 import type { ImageSourcePropType } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Swipeable } from 'react-native-gesture-handler';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { SkeletonImage } from '../../../shared/components/SkeletonImage';
 
 export interface MessageListItemProps {
   id: string;
@@ -85,9 +85,10 @@ export function MessageListItem({
       >
         <View style={styles.avatarContainer}>
           {avatarSource && !hasAvatarLoadError ? (
-            <Image
+            <SkeletonImage
               source={avatarSource}
-              style={styles.avatar}
+              containerStyle={styles.avatar}
+              imageStyle={styles.avatar}
               contentFit="cover"
               onError={() => setHasAvatarLoadError(true)}
             />

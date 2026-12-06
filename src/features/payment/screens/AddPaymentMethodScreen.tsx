@@ -65,7 +65,7 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomWidth: 1,
     flexDirection: "row",
     gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   backButton: {

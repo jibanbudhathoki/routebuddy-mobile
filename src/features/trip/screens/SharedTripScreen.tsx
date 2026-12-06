@@ -5,19 +5,21 @@ import { StyleSheet } from "react-native-unistyles";
 import { SharedDetailLayout } from "../../../shared/components/SharedDetailLayout";
 import { TripDetailsDriverSections } from "../components/TripDetailsDriverSections";
 import { TripDetailsOverview } from "../components/TripDetailsOverview";
-import { TripDetailsRouteSections } from "../components/TripDetailsRouteSections";
+import { TripStoresCard } from "../components/TripStoresCard";
 import { useSharedTripDetails } from "../hooks/useSharedTripDetails";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 
 export function SharedTripScreen() {
   const router = useRouter();
   const { uid } = useLocalSearchParams<{ uid?: string }>();
   const tripUid = typeof uid === "string" ? uid : "";
-  const { data: trip, error, isLoading, refetch } =
+  const { data: trip, error, isLoading, isRefetching, refetch } =
     useSharedTripDetails(tripUid);
+  const storeImageMap = useStoreImageMap();
 
   return (
     <SharedDetailLayout
-      title="Shared Trip"
+      title="Trip Details"
       isLoading={isLoading}
       errorMessage={
         error?.message ??
@@ -29,11 +31,13 @@ export function SharedTripScreen() {
       }
       onBack={() => router.back()}
       onRetry={tripUid ? () => void refetch() : undefined}
+      refreshing={isRefetching}
+      onRefresh={tripUid ? () => void refetch() : undefined}
     >
       {trip ? (
         <View style={styles.content}>
           <TripDetailsOverview trip={trip} />
-          <TripDetailsRouteSections trip={trip} />
+          <TripStoresCard trip={trip} storeImageMap={storeImageMap} />
           <TripDetailsDriverSections trip={trip} />
         </View>
       ) : null}

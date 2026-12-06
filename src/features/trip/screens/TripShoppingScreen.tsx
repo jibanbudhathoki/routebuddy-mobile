@@ -7,6 +7,7 @@ import { useUnistyles } from "react-native-unistyles";
 
 import { useToast } from "../../../shared/components/ToastProvider";
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { Button } from "../../../shared/components/Button";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { getRequestDetails } from "../../request/services/request.service";
@@ -114,6 +115,18 @@ export function TripShoppingScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={tripUid ? (
+            <AppRefreshControl
+              refreshing={
+                tripOrders.isRefetching ||
+                orderDetails.some((query) => query.isRefetching)
+              }
+              onRefresh={() => {
+                void tripOrders.refetch();
+                orderDetails.forEach((query) => void query.refetch());
+              }}
+            />
+          ) : undefined}
         >
           {isLoadingDetails || isLoadingSavedItems ? (
             <SkeletonLoader variant="list" rows={3} />

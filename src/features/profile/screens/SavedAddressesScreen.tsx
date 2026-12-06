@@ -14,12 +14,20 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useAddresses } from "../../../shared/address/hooks/useAddresses";
 import type { Address } from "../../../shared/address/types/address";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 
 export function SavedAddressesScreen() {
   const router = useRouter();
   const { theme } = useUnistyles();
-  const { addresses, isLoading, error, refetch, deleteAddress, updateAddress } =
-    useAddresses();
+  const {
+    addresses,
+    isLoading,
+    isRefreshing,
+    error,
+    refetch,
+    deleteAddress,
+    updateAddress,
+  } = useAddresses();
   const [busyUid, setBusyUid] = useState<string | null>(null);
 
   const confirmDelete = (address: Address) => {
@@ -74,7 +82,15 @@ export function SavedAddressesScreen() {
         <Text style={styles.title}>Saved Addresses</Text>
         <View style={styles.backButton} />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <AppRefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => void refetch()}
+          />
+        }
+      >
         <Text style={styles.subtitle}>
           Manage delivery addresses for your RouteBuddy orders.
         </Text>
@@ -175,7 +191,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   backButton: { alignItems: "center", justifyContent: "center", minWidth: 40 },

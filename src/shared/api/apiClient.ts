@@ -143,10 +143,7 @@ apiClient.interceptors.response.use(
             refresh_token?: unknown;
           }>(
             `https://securetoken.googleapis.com/v1/token?key=${apiKey}`,
-            new URLSearchParams({
-              grant_type: 'refresh_token',
-              refresh_token: session.refreshToken,
-            }).toString(),
+            `grant_type=refresh_token&refresh_token=${encodeURIComponent(session.refreshToken)}`,
             {
               headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
@@ -245,6 +242,21 @@ export async function apiRequest<T>(
       timeout: timeoutMs ?? defaultTimeoutMs,
       url: path,
     });
+
+    if (
+      typeof response.data === 'object' &&
+      response.data !== null &&
+      'success' in response.data &&
+      response.data.success === false
+    ) {
+      throw new ApiError(
+        getApiMessage(response.data, response.statusText),
+        response.status,
+        getApiCode(response.data),
+        response.data,
+      );
+    }
+
     return response.data;
   } catch (error) {
     if (error instanceof ApiError) {

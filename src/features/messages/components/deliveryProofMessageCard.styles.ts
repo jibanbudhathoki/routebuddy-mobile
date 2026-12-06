@@ -8,7 +8,6 @@ export const styles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     gap: theme.spacing.sm,
     padding: theme.spacing.sm,
-    width: 270,
   },
   heading: {
     alignItems: "center",
@@ -27,12 +26,6 @@ export const styles = StyleSheet.create((theme) => ({
   status: {
     color: theme.colors.muted,
     fontSize: theme.typography.compact,
-  },
-  photoList: {
-    gap: theme.spacing.xs,
-  },
-  photo: {
-    overflow: "hidden",
   },
   note: {
     color: theme.colors.text,

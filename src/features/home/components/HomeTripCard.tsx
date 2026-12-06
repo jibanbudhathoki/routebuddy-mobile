@@ -1,182 +1,53 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Share } from "react-native";
 import { useRouter } from "expo-router";
-import { Image, Share, Text, View, Pressable } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
-import { styles } from "./homeTripCard.styles";
-
-import { StoreLogo } from "../../../shared/components/StoreLogo";
+import { HomeTripCard as HomeTripCardView } from "../../../shared/components/HomeTripCard";
 import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
 import type { ListAllTripsItem } from "../../trip/types/trip";
+import {
+  formatTripDeliveryDate,
+  formatTripDepartureDate,
+} from "../../trip/utils/tripDate";
 
 interface HomeTripCardProps {
   trip: ListAllTripsItem;
-  storeImageUrl?: string | null;
+  storeImagesByName?: ReadonlyMap<string, string>;
 }
 
-export function HomeTripCard({ trip, storeImageUrl }: HomeTripCardProps) {
+export function HomeTripCard({
+  trip,
+  storeImagesByName,
+}: HomeTripCardProps) {
   const router = useRouter();
-  const { theme } = useUnistyles();
-  const departure = new Date(trip.departureAt);
-  const departureDate = Number.isNaN(departure.getTime())
-    ? trip.departureAt
-    : departure.toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-  const delivery = new Date(trip.deliveryLatestBy);
-  const deliveryLabel = Number.isNaN(delivery.getTime())
-    ? "Delivery date unavailable"
-    : delivery.toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-  const initials = trip.driver.name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
   return (
-    <View style={styles.card}>
-      <View style={styles.driverRow}>
-        {trip.driver.photoUrl ? (
-          <Image
-            source={{ uri: trip.driver.photoUrl }}
-            style={styles.avatar}
-            accessibilityLabel={`${trip.driver.name}'s profile photo`}
-          />
-        ) : (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarInitials}>{initials}</Text>
-          </View>
-        )}
-        <View style={styles.driverInfo}>
-          <Text style={styles.driverName}>{trip.driver.name}</Text>
-          <View style={styles.statusRow}>
-            <MaterialCommunityIcons
-              name="check-circle"
-              size={13}
-              color={theme.colors.text}
-            />
-            <Text style={styles.statusText}>
-              {trip.status.replace(/[_-]+/g, " ")}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.spotsBadge}>
-          <MaterialCommunityIcons
-            name="account-multiple"
-            size={12}
-            color={theme.colors.text}
-          />
-          <Text style={styles.spotsText}>
-            {trip.availableSeats} of {trip.capacity} spots remaining
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.routeRow}>
-        <Text style={styles.route}>{trip.origin}</Text>
-        <MaterialCommunityIcons
-          name="arrow-right"
-          size={16}
-          color={theme.colors.text}
-        />
-        <Text style={styles.route}>{trip.destination}</Text>
-      </View>
-
-      <View style={styles.scheduleRow}>
-        {trip.stores.length > 0 ? (
-          <View style={styles.storeItem}>
-            <StoreLogo
-              imageUrl={storeImageUrl}
-              name={trip.stores[0]}
-              size={18}
-              fallbackBackgroundColor={theme.colors.primary}
-            />
-            <Text style={styles.storeName} numberOfLines={1}>
-              {trip.stores[0]}
-            </Text>
-            {trip.stores.length > 1 ? (
-              <Text style={styles.moreStoresText}>
-                +{trip.stores.length - 1} more
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-        {trip.stores.length > 0 ? <View style={styles.rowSeparator} /> : null}
-        <View style={styles.scheduleItem}>
-          <MaterialCommunityIcons
-            name="calendar-blank-outline"
-            size={12}
-            color={theme.colors.muted}
-          />
-          <Text style={styles.scheduleText} numberOfLines={1}>
-            {departureDate}
-          </Text>
-        </View>
-        <View style={styles.rowSeparator} />
-        <View style={styles.scheduleItem}>
-          <MaterialCommunityIcons
-            name="truck-outline"
-            size={12}
-            color={theme.colors.muted}
-          />
-          <Text style={styles.scheduleText} numberOfLines={1}>
-            {deliveryLabel === "Delivery date unavailable"
-              ? deliveryLabel
-              : `Deliver by ${deliveryLabel}`}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.cardFooter}>
-        <Text style={styles.price} numberOfLines={1}>
-          {trip.price ?? "-"}
-        </Text>
-        <View style={styles.feeRow}>
-          <Text style={styles.feeAmount}>15%</Text>
-          <Text style={styles.feeLabel}>Service Fee</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
-            router.push({
-              pathname: "/(tabs)/marketplace-trip-details",
-              params: { uid: trip.uid },
-            })
-          }
-          style={styles.detailsButton}
-        >
-          <Text style={styles.detailsText}>View Trip Details</Text>
-          <MaterialCommunityIcons
-            name="chevron-right"
-            size={16}
-            color={theme.colors.onPrimary}
-          />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Share ${trip.driver.name}'s trip`}
-          onPress={() => {
-            const link = createSharedDetailLink("trip", trip.uid);
-            void Share.share({
-              message: `${trip.origin} to ${trip.destination} with ${trip.driver.name}.\n${link}`,
-              url: link,
-            });
-          }}
-          style={styles.shareButton}
-        >
-          <MaterialCommunityIcons
-            name="share-variant"
-            size={17}
-            color={theme.colors.text}
-          />
-        </Pressable>
-      </View>
-    </View>
+    <HomeTripCardView
+      driver={trip.driver}
+      status={trip.status}
+      origin={trip.origin}
+      destination={trip.destination}
+      departureLabel={formatTripDepartureDate(trip.departureAt)}
+      secondarySchedule={{
+        icon: "truck-outline",
+        label: formatTripDeliveryDate(trip.deliveryLatestBy),
+      }}
+      stores={trip.stores}
+      price={trip.price ?? "-"}
+      availableSeats={trip.availableSeats}
+      capacity={trip.capacity}
+      storeImagesByName={storeImagesByName}
+      onViewDetails={() =>
+        router.push({
+          pathname: "/(tabs)/marketplace-trip-details",
+          params: { uid: trip.uid },
+        })
+      }
+      onShare={() => {
+        const link = createSharedDetailLink("trip", trip.uid);
+        void Share.share({
+          message: `${trip.origin} to ${trip.destination} with ${trip.driver.name}.\n${link}`,
+          url: link,
+        });
+      }}
+    />
   );
 }

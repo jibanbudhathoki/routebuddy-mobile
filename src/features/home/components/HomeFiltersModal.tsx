@@ -7,25 +7,31 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUnistyles } from "react-native-unistyles";
 
+import { DateSelectionCalendar } from "../../../shared/components/DateSelectionCalendar";
 import { HomeFilterDropdown } from "./HomeFilterDropdown";
 import { homeFiltersModalStyles as styles } from "./HomeFiltersModal.styles";
 import type { HomeFilterOption } from "../types/homeFilters";
+import { formatFilterDate, parseFilterDate } from "../utils/homeFilterOptions";
+
+type DateRangeBoundary = "from" | "to";
 
 export interface HomeFilterValues {
-  location: string;
+  origin: string;
+  destination: string;
   store: string;
-  date: string;
+  dateFrom: string;
+  dateTo: string;
 }
 
 interface HomeFiltersModalProps {
   visible: boolean;
-  locationOptions: HomeFilterOption[];
+  originOptions: HomeFilterOption[];
+  destinationOptions: HomeFilterOption[];
   storeOptions: HomeFilterOption[];
   values: HomeFilterValues;
   onApply: (values: HomeFilterValues) => void;
@@ -34,7 +40,8 @@ interface HomeFiltersModalProps {
 
 export function HomeFiltersModal({
   visible,
-  locationOptions,
+  originOptions,
+  destinationOptions,
   storeOptions,
   values,
   onApply,
@@ -43,134 +50,288 @@ export function HomeFiltersModal({
   const { theme } = useUnistyles();
   const [draft, setDraft] = useState(values);
   const [expandedPicker, setExpandedPicker] = useState<
-    "location" | "store" | null
+    "origin" | "destination" | "store" | null
   >(null);
+  const [dateRangeBoundary, setDateRangeBoundary] =
+    useState<DateRangeBoundary | null>(null);
+  const [currentCalendarDate, setCurrentCalendarDate] = useState(new Date());
 
   useEffect(() => {
     if (visible) {
       setDraft(values);
       setExpandedPicker(null);
+      setDateRangeBoundary(null);
     }
-  }, [values, visible]);
+  }, [
+    values.dateFrom,
+    values.dateTo,
+    values.destination,
+    values.origin,
+    values.store,
+    visible,
+  ]);
+
+  const close = () => {
+    setExpandedPicker(null);
+    setDateRangeBoundary(null);
+    onClose();
+  };
+
+  const openDatePicker = (boundary: DateRangeBoundary) => {
+    if (dateRangeBoundary === boundary) {
+      setDateRangeBoundary(null);
+      return;
+    }
+
+    const value = boundary === "from" ? draft.dateFrom : draft.dateTo;
+    const selectedDate = parseFilterDate(value);
+    setCurrentCalendarDate(
+      selectedDate
+        ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
+        : new Date(),
+    );
+    setExpandedPicker(null);
+    setDateRangeBoundary(boundary);
+  };
+
+  const selectRangeDate = (date: Date) => {
+    if (!dateRangeBoundary) return;
+    const value = formatFilterDate(date);
+    setDraft((current) =>
+      dateRangeBoundary === "from"
+        ? { ...current, dateFrom: value }
+        : { ...current, dateTo: value },
+    );
+    setDateRangeBoundary(null);
+  };
 
   const clearAll = () => {
-    const cleared = { location: "", store: "", date: "" };
+    const cleared = {
+      origin: "",
+      destination: "",
+      store: "",
+      dateFrom: "",
+      dateTo: "",
+    };
     setDraft(cleared);
     onApply(cleared);
     setExpandedPicker(null);
-    onClose();
+    close();
   };
 
   const apply = () => {
     onApply(draft);
-    setExpandedPicker(null);
-    onClose();
+    close();
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" onRequestClose={close}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardAvoiding}
       >
-      <SafeAreaView edges={["top", "left", "right", "bottom"]} style={styles.screen}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Filters</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close filters"
-            onPress={onClose}
-            hitSlop={8}
-            style={styles.closeButton}
-          >
-            <MaterialCommunityIcons
-              name="close"
-              size={23}
-              color={theme.colors.text}
-            />
-          </Pressable>
-        </View>
-
-        <ScrollView
-          style={styles.fields}
-          contentContainerStyle={styles.fieldsContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+        <SafeAreaView
+          edges={["top", "left", "right", "bottom"]}
+          style={styles.screen}
         >
-          <HomeFilterDropdown
-            label="Location (City)"
-            placeholder="Select a location"
-            options={locationOptions.filter((option) => option.value)}
-            value={draft.location}
-            expanded={expandedPicker === "location"}
-            onToggle={() =>
-              setExpandedPicker((current) =>
-                current === "location" ? null : "location",
-              )
-            }
-            onSelect={(location) => {
-              setDraft((current) => ({ ...current, location }));
-              setExpandedPicker(null);
-            }}
-          />
-
-          <HomeFilterDropdown
-            label="Store"
-            placeholder="Select a store"
-            options={storeOptions.filter((option) => option.value)}
-            value={draft.store}
-            expanded={expandedPicker === "store"}
-            onToggle={() =>
-              setExpandedPicker((current) =>
-                current === "store" ? null : "store",
-              )
-            }
-            onSelect={(store) => {
-              setDraft((current) => ({ ...current, store }));
-              setExpandedPicker(null);
-            }}
-          />
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Date (YYYY-MM-DD)</Text>
-            <TextInput
-              accessibilityLabel="Filter by date in YYYY-MM-DD format"
-              autoCapitalize="none"
-              autoCorrect={false}
-              maxLength={10}
-              onChangeText={(date) =>
-                setDraft((current) => ({ ...current, date }))
-              }
-              placeholder="e.g. 2026-09-03"
-              placeholderTextColor={theme.colors.muted}
-              returnKeyType="done"
-              style={styles.input}
-              value={draft.date}
-            />
+          <View style={styles.header}>
+            <Text style={styles.title}>Filters</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close filters"
+              onPress={close}
+              hitSlop={8}
+              style={styles.closeButton}
+            >
+              <MaterialCommunityIcons
+                name="close"
+                size={23}
+                color={theme.colors.text}
+              />
+            </Pressable>
           </View>
-        </ScrollView>
 
-        <View style={styles.footer}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={clearAll}
-            style={[styles.footerButton, styles.clearButton]}
+          <ScrollView
+            style={styles.fields}
+            contentContainerStyle={styles.fieldsContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.clearButtonText}>Clear All</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={apply}
-            style={[styles.footerButton, styles.applyButton]}
-          >
-            <Text style={styles.applyButtonText}>Apply</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
+            <HomeFilterDropdown
+              label="Origin city"
+              placeholder="All origin cities"
+              options={originOptions}
+              value={draft.origin}
+              expanded={expandedPicker === "origin"}
+              onToggle={() => {
+                setDateRangeBoundary(null);
+                setExpandedPicker((current) =>
+                  current === "origin" ? null : "origin",
+                );
+              }}
+              onSelect={(origin) => {
+                setDraft((current) => ({ ...current, origin }));
+                setExpandedPicker(null);
+              }}
+            />
+
+            <HomeFilterDropdown
+              label="Destination city"
+              placeholder="All destination cities"
+              options={destinationOptions}
+              value={draft.destination}
+              expanded={expandedPicker === "destination"}
+              onToggle={() => {
+                setDateRangeBoundary(null);
+                setExpandedPicker((current) =>
+                  current === "destination" ? null : "destination",
+                );
+              }}
+              onSelect={(destination) => {
+                setDraft((current) => ({ ...current, destination }));
+                setExpandedPicker(null);
+              }}
+            />
+
+            <HomeFilterDropdown
+              label="Store"
+              placeholder="All stores"
+              options={storeOptions}
+              value={draft.store}
+              expanded={expandedPicker === "store"}
+              onToggle={() => {
+                setDateRangeBoundary(null);
+                setExpandedPicker((current) =>
+                  current === "store" ? null : "store",
+                );
+              }}
+              onSelect={(store) => {
+                setDraft((current) => ({ ...current, store }));
+                setExpandedPicker(null);
+              }}
+            />
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.label}>Date range</Text>
+              <View style={styles.dateRangeRow}>
+                {(["from", "to"] as const).map((boundary) => {
+                  const dateValue =
+                    boundary === "from" ? draft.dateFrom : draft.dateTo;
+                  const selectedDate = parseFilterDate(dateValue);
+                  const label = boundary === "from" ? "From" : "To";
+
+                  return (
+                    <View key={boundary} style={styles.dateRangeField}>
+                      <Text style={styles.dateRangeLabel}>{label}</Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          selectedDate
+                            ? `${label} ${selectedDate.toLocaleDateString()}`
+                            : `Choose ${label.toLowerCase()} date`
+                        }
+                        onPress={() => openDatePicker(boundary)}
+                        style={styles.dateButton}
+                      >
+                        <MaterialCommunityIcons
+                          name="calendar-outline"
+                          size={18}
+                          color={theme.colors.text}
+                        />
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.dateText,
+                            !selectedDate && styles.datePlaceholder,
+                          ]}
+                        >
+                          {selectedDate
+                            ? selectedDate.toLocaleDateString()
+                            : "Choose date"}
+                        </Text>
+                      </Pressable>
+                      {dateValue ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Clear ${label.toLowerCase()} date`}
+                          onPress={() =>
+                            setDraft((current) => ({
+                              ...current,
+                              [boundary === "from" ? "dateFrom" : "dateTo"]:
+                                "",
+                            }))
+                          }
+                        >
+                          <Text style={styles.clearDateText}>Clear</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+              {dateRangeBoundary ? (
+                <DateSelectionCalendar
+                  currentDate={currentCalendarDate}
+                  selectedDate={parseFilterDate(
+                    dateRangeBoundary === "from"
+                      ? draft.dateFrom
+                      : draft.dateTo,
+                  )}
+                  minimumDate={
+                    dateRangeBoundary === "to"
+                      ? parseFilterDate(draft.dateFrom) ?? undefined
+                      : undefined
+                  }
+                  maximumDate={
+                    dateRangeBoundary === "from"
+                      ? parseFilterDate(draft.dateTo) ?? undefined
+                      : undefined
+                  }
+                  allowPastDates
+                  accentColor={theme.colors.primary}
+                  onSelectDate={selectRangeDate}
+                  onChangeMonth={(amount) =>
+                    setCurrentCalendarDate(
+                      (current) =>
+                        new Date(
+                          current.getFullYear(),
+                          current.getMonth() + amount,
+                          1,
+                        ),
+                    )
+                  }
+                  onChangeYear={(amount) =>
+                    setCurrentCalendarDate(
+                      (current) =>
+                        new Date(
+                          current.getFullYear() + amount,
+                          current.getMonth(),
+                          1,
+                        ),
+                    )
+                  }
+                />
+              ) : null}
+            </View>
+          </ScrollView>
+
+          <View style={styles.footer}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={clearAll}
+              style={[styles.footerButton, styles.clearButton]}
+            >
+              <Text style={styles.clearButtonText}>Clear All</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={apply}
+              style={[styles.footerButton, styles.applyButton]}
+            >
+              <Text style={styles.applyButtonText}>Apply</Text>
+            </Pressable>
+          </View>
+        </SafeAreaView>
       </KeyboardAvoidingView>
     </Modal>
   );

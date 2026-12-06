@@ -12,6 +12,7 @@ export function SelectStoreScreen() {
   return (
     <SharedStoreSelectionScreen
       initialSelectedStores={tripData.stores || []}
+      cityUid={tripData.originCityUid}
       onClose={() => router.back()}
       onSave={(selectedStores) => {
         if (selectedStores.length === 0) {

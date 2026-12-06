@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "../../../shared/api/apiClient";
 import {
   useCreateConversation,
   useUploadChatMedia,
@@ -71,8 +72,10 @@ export function useSubmitTripOrderDeliveryProof(
         updatedRequest = await updateStatus.mutateAsync("delivered");
       } catch (failure) {
         throw new Error(
-          failure instanceof Error
-            ? `Delivery photos are ready, but the request could not be marked delivered: ${failure.message}`
+          failure instanceof ApiError
+            ? failure.message
+            : failure instanceof Error
+              ? `Delivery photos are ready, but the request could not be marked delivered: ${failure.message}`
             : "Delivery photos are ready, but the request could not be marked delivered.",
         );
       }
@@ -126,8 +129,10 @@ export function useSubmitTripOrderDeliveryProof(
       setDeliveryProof(null);
     } catch (failure) {
       throw new Error(
-        failure instanceof Error
-          ? `Request marked delivered, but delivery proof could not be shared in chat: ${failure.message}`
+        failure instanceof ApiError
+          ? failure.message
+          : failure instanceof Error
+            ? `Request marked delivered, but delivery proof could not be shared in chat: ${failure.message}`
           : "Request marked delivered, but delivery proof could not be shared in chat.",
       );
     }

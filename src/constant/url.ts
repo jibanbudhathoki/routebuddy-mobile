@@ -19,6 +19,7 @@ export const apiEndpoints = {
     listNotifications: "/v1/notifications",
     markAsRead: "/v1/notifications/:id/read",
     markAllAsRead: "/v1/notifications/read-all",
+    deleteAll: "/v1/notifications",
   },
   profile: {
     base: "/v1/profile",

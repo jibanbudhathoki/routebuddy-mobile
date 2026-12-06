@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { AppScreen } from "./AppScreen";
+import { AppRefreshControl } from "./AppRefreshControl";
 import { SkeletonLoader } from "./SkeletonLoader";
 
 interface SharedDetailLayoutProps extends PropsWithChildren {
@@ -13,6 +14,8 @@ interface SharedDetailLayoutProps extends PropsWithChildren {
   errorMessage?: string;
   onBack: () => void;
   onRetry?: () => void;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
 export function SharedDetailLayout({
@@ -22,6 +25,8 @@ export function SharedDetailLayout({
   errorMessage,
   onBack,
   onRetry,
+  refreshing = false,
+  onRefresh,
   children,
 }: SharedDetailLayoutProps) {
   const { theme } = useUnistyles();
@@ -48,6 +53,14 @@ export function SharedDetailLayout({
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            onRefresh ? (
+              <AppRefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+              />
+            ) : undefined
+          }
         >
           {isLoading ? (
             <SkeletonLoader variant="detail" rows={3} />

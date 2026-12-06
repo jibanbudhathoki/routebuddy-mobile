@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Image } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PrimaryButton } from "./PrimaryButton";
+import { SearchBar } from "./SearchBar";
 import { useStores } from "../store/hooks/useStores";
+import { formatStoreCoverage } from "../store/formatStoreCoverage";
 import { getTopSafeAreaInset } from "../utils/safeArea";
 import { SkeletonLoader } from "./SkeletonLoader";
 
@@ -12,6 +14,7 @@ interface StoreSelectionScreenProps {
   initialSelectedStores: string[];
   onSave: (selectedStoreIds: string[]) => void;
   onClose: () => void;
+  cityUid?: string;
   accentColor?: string;
   accentSoftColor?: string;
 }
@@ -20,14 +23,25 @@ export function StoreSelectionScreen({
   initialSelectedStores,
   onSave,
   onClose,
+  cityUid,
   accentColor,
   accentSoftColor,
 }: StoreSelectionScreenProps) {
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
-  
-  const { stores, isLoading } = useStores({ limit: 50 }); 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const { stores, isLoading } = useStores({
+    limit: 50,
+    cityUid,
+    search: debouncedSearch || undefined,
+  });
   const [selectedStores, setSelectedStores] = useState<string[]>(initialSelectedStores);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const toggleStore = (id: string) => {
     setSelectedStores((prev) => 
@@ -55,16 +69,26 @@ export function StoreSelectionScreen({
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.titleSection}>
           <Text style={styles.title}>Select Store(s)</Text>
           <Text style={styles.subtitle}>Choose one or more stores you plan to visit.</Text>
         </View>
+        <SearchBar
+          accessibilityLabel="Search stores"
+          onChangeText={setSearchQuery}
+          placeholder="Search stores"
+          value={searchQuery}
+        />
 
         {isLoading ? (
           <SkeletonLoader variant="list" rows={4} />
         ) : (
-          stores.map((store) => {
+          stores.length > 0 ? stores.map((store) => {
             const isSelected = selectedStores.includes(store.uid);
             
             return (
@@ -93,9 +117,9 @@ export function StoreSelectionScreen({
                 
                 <View style={styles.storeInfo}>
                   <Text style={styles.storeNameText}>{store.name}</Text>
-                  {store.city || store.province ? (
+                  {formatStoreCoverage(store) ? (
                     <Text style={styles.addressText}>
-                      {[store.city?.name, store.province?.name].filter(Boolean).join(", ")}
+                      {formatStoreCoverage(store)}
                     </Text>
                   ) : null}
                 </View>
@@ -115,7 +139,7 @@ export function StoreSelectionScreen({
                 </View>
               </TouchableOpacity>
             );
-          })
+          }) : <Text style={styles.emptyText}>No stores found.</Text>
         )}
       </ScrollView>
 
@@ -139,7 +163,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -151,7 +175,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.xl,
   },
   titleSection: {
@@ -176,6 +200,11 @@ const styles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     marginBottom: theme.spacing.md,
     backgroundColor: theme.colors.surface,
+  },
+  emptyText: {
+    color: theme.colors.muted,
+    paddingVertical: theme.spacing.lg,
+    textAlign: "center",
   },
   storeCardUnselected: {
     borderColor: theme.colors.border,
@@ -229,7 +258,7 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.primary,
   },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
   },

@@ -12,7 +12,7 @@ export const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
   },
@@ -31,7 +31,7 @@ export const styles = StyleSheet.create((theme) => ({
     width: 44,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xl + 20,
     gap: theme.spacing.lg,
@@ -137,7 +137,7 @@ export const styles = StyleSheet.create((theme) => ({
   submitButton: {
     backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.sm,
-    paddingVertical: 16,
+    height: theme.sizes.actionButtonHeight,
     alignItems: "center",
     justifyContent: "center",
   },

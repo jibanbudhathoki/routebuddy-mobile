@@ -3,7 +3,11 @@ import { useRouter } from "expo-router";
 import { DateSelectionScreen } from "../../../shared/components/DateSelectionScreen";
 import { useTripCreation } from "../context/TripCreationContext";
 import { useToast } from "../../../shared/components/ToastProvider";
-import { isTripDateOnOrBefore } from "../validations/trip";
+import {
+  formatTripCalendarDate,
+  getTripDepartureDayBounds,
+  parseTripCalendarDate,
+} from "../utils/tripDate";
 
 export function DayOfDepartureScreen() {
   const router = useRouter();
@@ -12,28 +16,40 @@ export function DayOfDepartureScreen() {
 
   const handleContinue = (date: Date | null) => {
     if (date) {
+      const departureBounds = getTripDepartureDayBounds(
+        formatTripCalendarDate(date),
+      );
+      if (!departureBounds) {
+        showToast("Please select a valid departure date.");
+        return;
+      }
+
       if (
         tripData.orderCutoffAt &&
-        !isTripDateOnOrBefore(new Date(tripData.orderCutoffAt), date)
+        new Date(tripData.orderCutoffAt).getTime() >=
+          departureBounds.endExclusive
       ) {
-        showToast("Departure must be on or after the ordering cut-off.");
+        showToast("Departure day must include the ordering cut-off.");
         return;
       }
       if (
         tripData.deliveryLatestBy &&
-        !isTripDateOnOrBefore(date, new Date(tripData.deliveryLatestBy))
+        new Date(tripData.deliveryLatestBy).getTime() <
+          departureBounds.startAt
       ) {
-        showToast("Departure must be on or before the latest delivery date.");
+        showToast("Latest delivery must be on or after the departure day starts.");
         return;
       }
 
-      updateTripData({ departureAt: date.toISOString() });
+      updateTripData({ departureAt: formatTripCalendarDate(date) });
     }
 
     router.back();
   };
 
-  const initialDate = tripData.departureAt ? new Date(tripData.departureAt) : new Date();
+  const initialDate = tripData.departureAt
+    ? parseTripCalendarDate(tripData.departureAt) ?? new Date()
+    : new Date();
 
   return (
     <DateSelectionScreen

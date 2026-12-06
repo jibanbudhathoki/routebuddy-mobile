@@ -117,10 +117,10 @@ const styles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'center',
-    minHeight: 56,
+    height: theme.sizes.actionButtonHeight,
   },
   primaryButton: {
-    minHeight: 56,
+    height: theme.sizes.actionButtonHeight,
   },
   pressed: {
     backgroundColor: theme.colors.primarySoft,

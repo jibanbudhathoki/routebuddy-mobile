@@ -29,8 +29,8 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.sm,
+    height: theme.sizes.actionButtonHeight,
     justifyContent: 'center',
-    minHeight: 56,
     paddingHorizontal: theme.spacing.lg,
   },
   buttonDisabled: {

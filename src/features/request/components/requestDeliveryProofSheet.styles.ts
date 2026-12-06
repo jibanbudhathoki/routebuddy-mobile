@@ -84,20 +84,6 @@ export const styles = StyleSheet.create((theme) => ({
     color: theme.colors.muted,
     fontSize: theme.typography.compact,
   },
-  photoList: {
-    gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-  },
-  photoFrame: {
-    borderRadius: theme.radius.sm,
-    height: 76,
-    overflow: "hidden",
-    width: 76,
-  },
-  photo: {
-    height: "100%",
-    width: "100%",
-  },
   removePhoto: {
     alignItems: "center",
     backgroundColor: theme.colors.text,

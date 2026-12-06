@@ -75,13 +75,7 @@ export function MyRequestsScreen() {
             <MyRequestCard
               key={request.uid}
               request={request}
-              storeImageUrl={
-                request.stores?.[0]
-                  ? storeImageMap.byName.get(
-                      normalizeStoreName(request.stores[0]),
-                    )
-                  : null
-              }
+              storeImagesByName={storeImageMap.byName}
               onViewDetails={showRequestDetails}
               onPayPending={continuePayment}
             />
@@ -106,7 +100,7 @@ export function MyRequestsScreen() {
 
 const styles = StyleSheet.create((theme) => ({
   requestList: {
-    gap: theme.spacing.sm,
+    gap: 0,
   },
   emptyState: {
     alignItems: "center",

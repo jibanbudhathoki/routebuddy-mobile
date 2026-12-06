@@ -1,19 +1,21 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import {
-  FlatList,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { FlatList, Pressable, Text, View } from "react-native";
 import { useState } from "react";
 import { useUnistyles } from "react-native-unistyles";
 import { styles } from "./notificationsScreen.styles";
 
 import { NotificationItem } from "../components/NotificationItem";
 import {
+  NotificationDeletionDialog,
+  type NotificationDeletionTarget,
+} from "../components/NotificationDeletionDialog";
+import { NotificationsHeader } from "../components/NotificationsHeader";
+import {
   useMarkAllNotificationsAsRead,
   useMarkNotificationAsRead,
+  useDeleteAllNotifications,
+  useDeleteNotification,
   useNotifications,
 } from "../hooks/useNotifications";
 import { AppScreen } from "../../../shared/components/AppScreen";
@@ -37,12 +39,18 @@ export function NotificationsScreen() {
   const notificationsQuery = useNotifications();
   const markAsRead = useMarkNotificationAsRead();
   const markAllAsRead = useMarkAllNotificationsAsRead();
+  const deleteAll = useDeleteAllNotifications();
+  const deleteNotification = useDeleteNotification();
   const notifications = notificationsQuery.data ?? [];
   const unreadCount = notifications.filter((item) => !item.isRead).length;
   const [activeFilter, setActiveFilter] = useState<NotificationFilter>("all");
+  const [deletionTarget, setDeletionTarget] =
+    useState<NotificationDeletionTarget>(null);
   const filteredNotifications = notifications.filter((notification) =>
     matchesFilter(notification, activeFilter),
   );
+  const isDeletingNotifications =
+    deleteAll.isPending || deleteNotification.isPending;
 
   const handleMarkAsRead = (id: string) => {
     markAsRead.mutate(id, {
@@ -68,6 +76,47 @@ export function NotificationsScreen() {
     });
   };
 
+  const handleDeleteAll = () => {
+    if (notifications.length === 0 || isDeletingNotifications) return;
+    setDeletionTarget({ type: "all" });
+  };
+
+  const handleDeleteNotification = (notification: AppNotification) => {
+    if (isDeletingNotifications) return;
+    setDeletionTarget({ type: "single", notification });
+  };
+
+  const confirmDeletion = () => {
+    if (!deletionTarget) return;
+
+    const target = deletionTarget;
+    const onSuccess = () => {
+      setDeletionTarget(null);
+      showToast(
+        target.type === "all"
+          ? "All notifications were deleted."
+          : "Notification was deleted.",
+        { variant: "success" },
+      );
+    };
+    const onError = (error: unknown) =>
+      showToast(
+        error instanceof Error
+          ? error.message
+          : "Unable to delete notifications.",
+        {
+          title: "Unable to delete notifications",
+          variant: "error",
+        },
+      );
+
+    if (target.type === "all") {
+      deleteAll.mutate(undefined, { onSuccess, onError });
+    } else {
+      deleteNotification.mutate(target.notification.id, { onSuccess, onError });
+    }
+  };
+
   const handleNotificationPress = (notification: AppNotification) => {
     if (!notification.isRead) {
       handleMarkAsRead(notification.id);
@@ -83,29 +132,29 @@ export function NotificationsScreen() {
 
   const renderListHeader = () => (
     <View style={styles.listHeader}>
-    <View style={styles.filterBar}>
-      {notificationFilters.map((filter) => {
-        const isActive = activeFilter === filter.key;
-        return (
-          <Pressable
-            key={filter.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
-            onPress={() => setActiveFilter(filter.key)}
-            style={[styles.filterTab, isActive && styles.activeFilterTab]}
-          >
-            <Text
-              style={[
-                styles.filterText,
-                isActive && styles.activeFilterText,
-              ]}
+      <View style={styles.filterBar}>
+        {notificationFilters.map((filter) => {
+          const isActive = activeFilter === filter.key;
+          return (
+            <Pressable
+              key={filter.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+              onPress={() => setActiveFilter(filter.key)}
+              style={[styles.filterTab, isActive && styles.activeFilterTab]}
             >
-              {filter.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+              <Text
+                style={[
+                  styles.filterText,
+                  isActive && styles.activeFilterText,
+                ]}
+              >
+                {filter.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
       {notificationsQuery.isError ? (
         <Text style={styles.inlineError}>
           Unable to refresh notifications:{" "}
@@ -119,36 +168,17 @@ export function NotificationsScreen() {
 
   return (
     <AppScreen>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={() => router.back()}
-          style={styles.backButton}
-        >
-          <MaterialCommunityIcons
-            name="arrow-left"
-            size={22}
-            color={theme.colors.text}
-          />
-        </Pressable>
-        <Text style={styles.headerTitle}>Notifications</Text>
-        {unreadCount > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: markAllAsRead.isPending }}
-            disabled={markAllAsRead.isPending}
-            onPress={handleMarkAllAsRead}
-            style={styles.markAllButton}
-          >
-            <Text style={styles.markAllText}>Mark all as read</Text>
-          </Pressable>
-        ) : (
-          <View style={styles.headerActionPlaceholder} />
-        )}
-      </View>
+      <NotificationsHeader
+        unreadCount={unreadCount}
+        notificationCount={notifications.length}
+        isMarkingAllRead={markAllAsRead.isPending}
+        isDeleting={isDeletingNotifications}
+        onBack={() => router.back()}
+        onMarkAllAsRead={handleMarkAllAsRead}
+        onDeleteAll={handleDeleteAll}
+      />
       {notificationsQuery.isLoading ? (
-        <SkeletonLoader variant="list" rows={4} style={{ flex: 1 }} />
+        <SkeletonLoader variant="notifications" rows={4} style={{ flex: 1 }} />
       ) : notificationsQuery.isError && notifications.length === 0 ? (
         <View style={styles.state}>
           <MaterialCommunityIcons
@@ -186,9 +216,11 @@ export function NotificationsScreen() {
               notification={item}
               disabled={
                 markAsRead.isPending ||
-                markAllAsRead.isPending
+                markAllAsRead.isPending ||
+                isDeletingNotifications
               }
               onPress={() => handleNotificationPress(item)}
+              onDelete={() => handleDeleteNotification(item)}
             />
           )}
           ListEmptyComponent={
@@ -216,6 +248,12 @@ export function NotificationsScreen() {
           }
         />
       )}
+      <NotificationDeletionDialog
+        target={deletionTarget}
+        isLoading={isDeletingNotifications}
+        onCancel={() => setDeletionTarget(null)}
+        onConfirm={confirmDeletion}
+      />
     </AppScreen>
   );
 }

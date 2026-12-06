@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from '../../../shared/api/apiClient';
+import { getApiMessage } from '../../../shared/api/apiError';
 import { apiEndpoints } from '../../../constant/url';
 import {
   getAuthSession,
@@ -43,6 +44,17 @@ export const authService = {
       },
     );
 
+    if (
+      typeof response === 'object' &&
+      response !== null &&
+      'success' in response &&
+      response.success === false
+    ) {
+      throw new Error(
+        getApiMessage(response, 'Unable to create your account.'),
+      );
+    }
+
     const parsedResponse = signUpResponseSchema.safeParse(response);
     if (!parsedResponse.success) {
       throw new Error(
@@ -53,7 +65,7 @@ export const authService = {
 
     if (!parsedResponse.data.success) {
       throw new Error(
-        parsedResponse.data.message || 'Unable to create your account.',
+        getApiMessage(response, 'Unable to create your account.'),
       );
     }
 

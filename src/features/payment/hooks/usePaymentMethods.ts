@@ -7,6 +7,7 @@ import {
   AddPaymentMethodInput,
 } from "../types/paymentMethod.types";
 import { useToast } from "../../../shared/components/ToastProvider";
+import { paymentMethodNameStorage } from "../services/paymentMethodNameStorage";
 
 const PAYMENT_METHODS_QUERY_KEY = ["paymentMethods"];
 
@@ -21,6 +22,8 @@ export function usePaymentMethods() {
   const {
     data: paymentMethods = [],
     isLoading,
+    isRefetching,
+    error: queryError,
     refetch,
   } = useQuery({
     queryKey: PAYMENT_METHODS_QUERY_KEY,
@@ -114,12 +117,43 @@ export function usePaymentMethods() {
 
       return setupIntent;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_QUERY_KEY });
-      showToast("New card added successfully.", {
-        title: "Card Added",
-        variant: "success",
+    onSuccess: async (setupIntent, input) => {
+      const paymentMethodId =
+        setupIntent.paymentMethodId ?? setupIntent.paymentMethod?.id;
+      let holderNameSaved = false;
+
+      if (paymentMethodId) {
+        try {
+          await paymentMethodNameStorage.saveHolderName(
+            paymentMethodId,
+            input.holderName,
+          );
+          holderNameSaved = true;
+        } catch (failure) {
+          showToast(
+            failure instanceof Error
+              ? `Card saved, but its name could not be stored: ${failure.message}`
+              : "Card saved, but its name could not be stored.",
+            { title: "Card name unavailable", variant: "error" },
+          );
+        }
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: PAYMENT_METHODS_QUERY_KEY,
       });
+
+      if (holderNameSaved) {
+        showToast("New card added successfully.", {
+          title: "Card Added",
+          variant: "success",
+        });
+      } else if (!paymentMethodId) {
+        showToast("Card saved, but Stripe did not return its payment method ID.", {
+          title: "Card name unavailable",
+          variant: "error",
+        });
+      }
     },
     onError: (err: any) => {
       showToast(err?.message || "Failed to add payment method.", {
@@ -142,6 +176,13 @@ export function usePaymentMethods() {
     defaultPaymentMethod,
     savedPaymentMethods,
     isLoading,
+    isRefetching,
+    error:
+      queryError instanceof Error
+        ? queryError.message
+        : queryError
+          ? "Failed to load payment methods."
+          : null,
     refetch,
     selectedMethodForMenu,
     openMenu,

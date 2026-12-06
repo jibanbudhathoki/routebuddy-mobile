@@ -10,20 +10,26 @@ import {
 export function useProfile() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const updateInProgress = useRef(false);
+  const hasLoadedRef = useRef(false);
 
   const fetchProfile = useCallback(async () => {
-    setIsLoading(true);
+    const isInitialLoad = !hasLoadedRef.current;
+    setIsLoading(isInitialLoad);
+    setIsRefreshing(!isInitialLoad);
     setError(null);
     try {
       const data = await profileService.getProfile();
       setProfile(data);
+      hasLoadedRef.current = true;
     } catch (failure) {
       setError(getFailureMessage(failure, "Failed to load profile."));
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   }, []);
 
@@ -63,6 +69,7 @@ export function useProfile() {
   return {
     profile,
     isLoading,
+    isRefreshing,
     isUpdating,
     error,
     updateProfile,

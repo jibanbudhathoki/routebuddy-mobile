@@ -1,56 +1,61 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  Share,
-} from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { Alert, ScrollView, Share, View } from "react-native";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
-import { Button } from "../../../shared/components/Button";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { styles } from "../components/tripDetailsScreen.styles";
-import { DeleteTripConfirmationModal } from "../components/DeleteTripConfirmationModal";
 import { TripDetailsContent } from "../components/TripDetailsContent";
+import { TripDetailsState } from "../components/TripDetailsState";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
-import {
-  TripOptionsSheet,
-  type TripOptionAction,
-} from "../components/TripOptionsSheet";
+import { MarketplaceTripDetailsActions } from "../components/MarketplaceTripDetailsActions";
+import { TripDetailsOverlays } from "../components/TripDetailsOverlays";
+import { TripDetailsHeader } from "../components/TripDetailsHeader";
+import type { TripOptionAction } from "../components/TripOptionsSheet";
 import { useDeleteTrip } from "../hooks/useDeleteTrip";
 import { useTripDetails } from "../hooks/useTripDetails";
 import { useTripOrders } from "../hooks/useTripOrders";
 import { useToggleTripOrders } from "../hooks/useToggleTripOrders";
 import { useUpdateTripStatus } from "../hooks/useUpdateTripStatus";
 import type { TripOrder, TripStatus } from "../types/trip";
-import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
-import { TripDetailsHeader } from "../components/TripDetailsHeader";
+import { createTripSharePayload } from "../utils/createTripSharePayload";
 
 export function TripDetailsScreen() {
   const router = useRouter();
   const [showOptions, setShowOptions] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const { uid } = useLocalSearchParams<{ uid?: string }>();
-  const { theme } = useUnistyles();
   const { showToast } = useToast();
   const tripUid = typeof uid === "string" ? uid : "";
   const deleteTripMutation = useDeleteTrip();
   const toggleTripOrders = useToggleTripOrders();
   const updateTripStatus = useUpdateTripStatus();
-  const { data: trip, error, isLoading, refetch } = useTripDetails(tripUid);
+  const {
+    data: trip,
+    error,
+    isLoading,
+    isFetching,
+    isRefetching: isRefetchingTrip,
+    refetch,
+  } = useTripDetails(tripUid);
+  const tripStatus = trip?.status.trim().toLowerCase();
+  const primaryAction =
+    tripStatus === "delivering" ? "Submit Delivery Proof"
+      : tripStatus === "shopping" ? "Continue Shopping"
+      : "Start Shopping";
   const storeImageMap = useStoreImageMap();
   const {
     data: orders = [],
     error: ordersError,
     isLoading: isLoadingOrders,
+    isRefetching: isRefetchingOrders,
     refetch: refetchOrders,
   } = useTripOrders(tripUid);
+  const handleRefresh = () => {
+    void Promise.all([refetch(), refetchOrders()]);
+  };
 
   return (
     <AppScreen>
@@ -61,32 +66,28 @@ export function TripDetailsScreen() {
           onOpenOptions={() => setShowOptions(true)}
         />
 
-        <ScrollView showsVerticalScrollIndicator={false}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          refreshControl={tripUid ? (
+            <AppRefreshControl
+              refreshing={isRefetchingTrip || isRefetchingOrders}
+              onRefresh={handleRefresh}
+            />
+          ) : undefined}
+        >
           {isLoading ? (
             <SkeletonLoader variant="detail" rows={4} />
           ) : error || !trip ? (
-            <View style={styles.stateContent}>
-              <View style={styles.stateCard}>
-                <Text style={styles.stateTitle}>
-                  Could not load trip details
-                </Text>
-                <Text style={styles.stateText}>
-                  {error?.message ??
-                    (tripUid
-                      ? "Trip details are unavailable."
-                      : "Trip ID is missing.")}
-                </Text>
-                {tripUid ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => refetch()}
-                    style={styles.retryButton}
-                  >
-                    <Text style={styles.retryButtonText}>Try Again</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
+            <TripDetailsState
+              title="Could not load trip details"
+              message={
+                error?.message ??
+                (tripUid
+                  ? "Trip details are unavailable."
+                  : "Trip ID is missing.")
+              }
+              onRetry={tripUid ? () => refetch() : undefined}
+            />
           ) : (
             <TripDetailsContent
               trip={trip}
@@ -100,44 +101,44 @@ export function TripDetailsScreen() {
           )}
         </ScrollView>
 
-        <View style={styles.footer}>
-          <Button
-            title="Start Shopping"
-            onPress={() =>
-              router.push({
-                pathname: "/trip-shopping/[uid]",
-                params: { uid: tripUid },
-              })
-            }
-            disabled={!tripUid}
-            style={styles.startButton}
+        {tripStatus !== "completed" &&
+        tripStatus !== "delivered" &&
+        tripStatus !== "cancelled" ? (
+          <MarketplaceTripDetailsActions
+            isOwner
+            ownerAction={{
+              title: primaryAction,
+              icon:
+                tripStatus === "delivering"
+                  ? "camera-outline"
+                  : "cart-outline",
+              onPress: handlePrimaryAction,
+              loading: tripStatus === "open" && updateTripStatus.isPending,
+              disabled:
+                !tripUid ||
+                !trip ||
+                isFetching ||
+                (tripStatus === "delivering" &&
+                  (isLoadingOrders || Boolean(ordersError))),
+            }}
           />
-          <View style={styles.buttonIcon}>
-            <MaterialCommunityIcons
-              name="cart-outline"
-              size={18}
-              color={theme.colors.onPrimary}
-            />
-          </View>
-        </View>
+        ) : null}
       </View>
-      <TripOptionsSheet
-        visible={showOptions}
+      <TripDetailsOverlays
+        showOptions={showOptions}
         acceptsNewOrders={trip?.status.toLowerCase() === "open"}
         isUpdatingOrderAvailability={toggleTripOrders.isPending}
         tripStatus={trip?.status ?? ""}
         isUpdatingTripStatus={updateTripStatus.isPending}
         pendingTripStatus={updateTripStatus.variables?.payload.status}
-        onClose={() => setShowOptions(false)}
+        onCloseOptions={() => setShowOptions(false)}
         onToggleOrderAvailability={toggleOrderAvailability}
         onUpdateTripStatus={submitTripStatus}
-        onSelect={handleTripOption}
-      />
-      <DeleteTripConfirmationModal
-        visible={showDeleteConfirmation}
+        onSelectOption={handleTripOption}
+        showDeleteConfirmation={showDeleteConfirmation}
         isDeleting={deleteTripMutation.isPending}
-        onCancel={() => setShowDeleteConfirmation(false)}
-        onConfirm={confirmDeleteTrip}
+        onCancelDelete={() => setShowDeleteConfirmation(false)}
+        onConfirmDelete={confirmDeleteTrip}
       />
     </AppScreen>
   );
@@ -148,11 +149,7 @@ export function TripDetailsScreen() {
 
     if (action === "share") {
       try {
-        const link = createSharedDetailLink("trip", trip.uid);
-        await Share.share({
-          message: `Trip: ${trip.origin} to ${trip.destination}, departing ${formatDate(trip.departureAt)}.\n${link}`,
-          url: link,
-        });
+        await Share.share(createTripSharePayload(trip));
       } catch {
         showToast("Unable to share this trip.");
       }
@@ -190,6 +187,62 @@ export function TripDetailsScreen() {
     router.push({
       pathname: "/trip-order/[uid]",
       params: { uid: order.uid, tripUid },
+    });
+  }
+
+  function handlePrimaryAction() {
+    if (!trip || !tripUid) return;
+
+    const status = trip.status.trim().toLowerCase();
+    if (status === "open") {
+      updateTripStatus.mutate(
+        { uid: tripUid, payload: { status: "shopping" } },
+        {
+          onSuccess: (response) => {
+            showToast(response.message || "Trip status updated to shopping.", {
+              variant: "success",
+            });
+            router.push({
+              pathname: "/trip-shopping/[uid]",
+              params: { uid: tripUid },
+            });
+          },
+          onError: (statusError) => {
+            showToast(
+              statusError instanceof Error
+                ? statusError.message
+                : "Unable to start shopping.",
+            );
+          },
+        },
+      );
+      return;
+    }
+
+    if (status === "delivering") {
+      if (isLoadingOrders || ordersError) return;
+      const order = orders.find(
+        (tripOrder) => tripOrder.status.trim().toLowerCase() === "accepted",
+      );
+      if (!order) {
+        showToast("There are no accepted orders to submit delivery proof for.");
+        return;
+      }
+
+      router.push({
+        pathname: "/trip-order/[uid]",
+        params: {
+          uid: order.uid,
+          tripUid,
+          openDeliveryProof: "true",
+        },
+      });
+      return;
+    }
+
+    router.push({
+      pathname: "/trip-shopping/[uid]",
+      params: { uid: tripUid },
     });
   }
 
@@ -278,12 +331,4 @@ export function TripDetailsScreen() {
       },
     });
   }
-}
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }

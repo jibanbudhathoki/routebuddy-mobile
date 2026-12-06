@@ -11,6 +11,12 @@ const locationSchema = z.object({
   country: locationPartSchema,
 });
 
+const storeLocationSchema = z.object({
+  cities: z.array(locationPartSchema).optional(),
+  provinces: z.array(locationPartSchema).optional(),
+  country: locationPartSchema,
+});
+
 const sharedRequestSchema = z.object({
   uid: z.string().min(1),
   kind: z.literal("request"),
@@ -32,7 +38,7 @@ const sharedRequestSchema = z.object({
     z.object({
       uid: z.string().min(1),
       name: z.string().min(1),
-      location: locationSchema,
+      location: storeLocationSchema,
     }),
   ),
   deliveryLocation: locationSchema,

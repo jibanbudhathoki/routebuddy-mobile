@@ -18,7 +18,7 @@ export function ProfileSection({ title, children }: ProfileSectionProps) {
 const styles = StyleSheet.create((theme) => ({
   container: {
     marginTop: 24,
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
   },
   sectionTitle: {
     color: theme.colors.muted,

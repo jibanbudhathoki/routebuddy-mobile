@@ -10,7 +10,7 @@ export const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     justifyContent: "space-between",
     minHeight: 56,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
   },
   backButton: {
     alignItems: "center",
@@ -34,6 +34,21 @@ export const styles = StyleSheet.create((theme) => ({
     color: theme.colors.muted,
     fontSize: 14,
     lineHeight: 20,
+  },
+  devicePermissionNotice: {
+    backgroundColor: theme.colors.primarySoft,
+    borderRadius: theme.radius.sm,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.sm,
+  },
+  devicePermissionCopy: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+  },
+  deviceSettingsButton: {
+    alignSelf: "flex-start",
+    paddingVertical: theme.spacing.xs,
   },
   previewNotice: {
     alignItems: "center",

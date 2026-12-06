@@ -64,15 +64,21 @@ export function AuthScreen({
     setIsSubmitting(true);
 
     try {
-      await withDeviceTokenSessionLock(async () => {
-        const session = await authService.logIn({
+      const session = await withDeviceTokenSessionLock(() =>
+        authService.logIn({
           email: email.trim().toLowerCase(),
           password,
           platform: Platform.OS,
-        });
-        await registerDeviceTokenIfAvailable(session.user.id);
-      });
+        }),
+      );
       onAuthenticated();
+      void withDeviceTokenSessionLock(() =>
+        registerDeviceTokenIfAvailable(session.user.id),
+      ).catch((error: unknown) => {
+        if (__DEV__) {
+          console.warn("Could not start notification registration.", error);
+        }
+      });
     } catch (error) {
       setRequestError(
         error instanceof Error

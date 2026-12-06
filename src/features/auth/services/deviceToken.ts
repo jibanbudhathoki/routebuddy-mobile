@@ -62,7 +62,7 @@ export async function registerDeviceTokenIfAvailable(
   userId: string,
 ): Promise<void> {
   try {
-    const token = await getDeviceToken();
+    const token = (await deviceTokenStorage.get()) ?? (await getDeviceToken());
     await registerDeviceToken(token, userId);
   } catch (error) {
     const session = await getAuthSession();

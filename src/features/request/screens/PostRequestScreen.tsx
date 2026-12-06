@@ -93,12 +93,27 @@ export function PostRequestScreen() {
 
         <ListItem
           containerStyle={styles.requestListItem}
+          icon="map-marker-outline"
+          title="Shopping From"
+          subtitle={
+            requestData.originCityName ||
+            "Select a city before choosing stores"
+          }
+          onPress={() =>
+            router.push("/(modals)/request/select-origin-city")
+          }
+        />
+
+        <ListItem
+          containerStyle={styles.requestListItem}
           icon="storefront-outline"
           title="Store(s)"
           subtitle={
             requestData.stores && requestData.stores.length > 0
               ? `${requestData.stores.length} store(s) selected`
-              : "Select the store(s) you want items from"
+              : requestData.originCityName
+                ? `Select stores in ${requestData.originCityName}`
+                : "Select a shopping city first"
           }
           onPress={() => router.push("/(modals)/request/select-store")}
         />

@@ -1,8 +1,11 @@
 import { StyleSheet } from "react-native-unistyles";
 
 export const styles = StyleSheet.create((theme) => ({
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: 40,
   },
   sectionHeading: {

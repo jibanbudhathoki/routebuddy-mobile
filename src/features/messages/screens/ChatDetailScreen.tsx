@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import {
   KeyboardStickyView,
@@ -76,6 +76,8 @@ export function ChatDetailScreen({
   });
   const [messageText, setMessageText] = useState("");
   const [currentUserUid, setCurrentUserUid] = useState("");
+  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+  const isPullRefreshInProgress = useRef(false);
   const {
     replyTo,
     setReplyTo,
@@ -169,6 +171,26 @@ export function ChatDetailScreen({
     messages,
   );
 
+  const handlePullRefresh = async () => {
+    if (isPullRefreshInProgress.current || !conversationId) return;
+
+    isPullRefreshInProgress.current = true;
+    setIsPullRefreshing(true);
+    try {
+      const result = await refetch();
+      if (result.isError) {
+        interactions.setError(
+          result.error instanceof Error
+            ? result.error.message
+            : "Unable to refresh this conversation.",
+        );
+      }
+    } finally {
+      isPullRefreshInProgress.current = false;
+      setIsPullRefreshing(false);
+    }
+  };
+
   const handleSendMessage = async () => {
     const content = messageText.trim();
     if (!content || !conversationId || sendMessage.isPending) return;
@@ -244,6 +266,8 @@ export function ChatDetailScreen({
         selectedMessageIds={selectedMessageIds}
         selectionMode={selectedMessageIds.length > 0}
         isLoading={isLoading}
+        refreshing={isPullRefreshing}
+        onRefresh={() => void handlePullRefresh()}
         isError={isError}
         error={error}
         onRetry={() => refetch()}

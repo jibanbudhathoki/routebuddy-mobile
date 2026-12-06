@@ -1,8 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
-
-import { styles } from "./tripDetailsScreen.styles";
+import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 interface TripDetailsHeaderProps {
   hasTrip: boolean;
@@ -26,8 +24,8 @@ export function TripDetailsHeader({
         style={styles.headerAction}
       >
         <MaterialCommunityIcons
-          name="chevron-left"
-          size={25}
+          name="arrow-left"
+          size={23}
           color={theme.colors.text}
         />
       </Pressable>
@@ -49,3 +47,23 @@ export function TripDetailsHeader({
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    height: 42,
+    justifyContent: "space-between",
+  },
+  headerAction: {
+    alignItems: "center",
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  headerTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.sectionTitle,
+    fontWeight: "700",
+  },
+}));

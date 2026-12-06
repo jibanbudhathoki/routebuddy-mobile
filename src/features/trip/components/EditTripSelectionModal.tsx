@@ -1,7 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SearchBar } from "../../../shared/components/SearchBar";
 
 export interface EditTripOption {
   uid: string;
@@ -30,6 +32,21 @@ export function EditTripSelectionModal({
 }: EditTripSelectionModalProps) {
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchableLabel = title.toLowerCase().replace(/^select\s+/, "");
+  const filteredOptions = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!query) return options;
+    return options.filter((option) =>
+      `${option.label} ${option.description ?? ""}`
+        .toLocaleLowerCase()
+        .includes(query),
+    );
+  }, [options, searchQuery]);
+
+  useEffect(() => {
+    if (visible) setSearchQuery("");
+  }, [title, visible]);
 
   return (
     <Modal
@@ -62,8 +79,14 @@ export function EditTripSelectionModal({
               <Text style={styles.doneText}>{multiple ? "Done" : "Close"}</Text>
             </Pressable>
           </View>
-          <ScrollView>
-            {options.map((option) => {
+          <SearchBar
+            accessibilityLabel={`Search ${searchableLabel}`}
+            onChangeText={setSearchQuery}
+            placeholder={`Search ${searchableLabel}`}
+            value={searchQuery}
+          />
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {filteredOptions.map((option) => {
               const selected = selectedUids.includes(option.uid);
               return (
                 <Pressable
@@ -100,8 +123,10 @@ export function EditTripSelectionModal({
                 </Pressable>
               );
             })}
-            {options.length === 0 ? (
-              <Text style={styles.empty}>No options available.</Text>
+            {filteredOptions.length === 0 ? (
+              <Text style={styles.empty}>
+                {searchQuery.trim() ? "No matching options found." : "No options available."}
+              </Text>
             ) : null}
           </ScrollView>
         </View>

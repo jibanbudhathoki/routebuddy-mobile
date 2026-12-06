@@ -1,11 +1,13 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useUnistyles } from "react-native-unistyles";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "../../../shared/api/apiClient";
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { useCreateConversation } from "../../messages/hooks/useMessages";
@@ -30,8 +32,12 @@ export function TripOrderDetailsScreen() {
   const queryClient = useQueryClient();
   const [showOptions, setShowOptions] = useState(false);
   const [showProofSheet, setShowProofSheet] = useState(false);
-  const params = useLocalSearchParams<{ uid?: string }>();
+  const params = useLocalSearchParams<{
+    uid?: string;
+    openDeliveryProof?: string;
+  }>();
   const orderUid = typeof params.uid === "string" ? params.uid : "";
+  const hasOpenedDeliveryProof = useRef(false);
   const updateStatus = useUpdateRequestStatus(orderUid);
   const respondToOrder = useRespondToTripOrder();
   const createConversation = useCreateConversation();
@@ -39,10 +45,26 @@ export function TripOrderDetailsScreen() {
     data: order,
     error,
     isLoading,
+    isRefetching,
     refetch,
   } = useRequestDetails(orderUid);
   const deliveryProof = useSubmitTripOrderDeliveryProof(orderUid, order);
   const storeImageMap = useStoreImageMap();
+
+  useEffect(() => {
+    if (
+      params.openDeliveryProof !== "true" ||
+      !order ||
+      hasOpenedDeliveryProof.current
+    ) {
+      return;
+    }
+
+    hasOpenedDeliveryProof.current = true;
+    if (order.status.trim().toLowerCase() === "accepted") {
+      setShowProofSheet(true);
+    }
+  }, [order, params.openDeliveryProof]);
 
   return (
     <AppScreen>
@@ -111,8 +133,21 @@ export function TripOrderDetailsScreen() {
           <TripOrderDetailsContent
             order={order}
             storeImageMap={storeImageMap}
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
           />
         )}
+        {order?.status.trim().toLowerCase() === "delivering" ? (
+          <View style={styles.deliveryProofAction}>
+            <PrimaryButton
+              accessibilityRole="button"
+              disabled={deliveryProof.isSubmitting}
+              loading={deliveryProof.isSubmitting}
+              onPress={() => setShowProofSheet(true)}
+              title="Submit Delivery Proof"
+            />
+          </View>
+        ) : null}
       </View>
       <RequestStatusOptionsSheet
         visible={showOptions}
@@ -181,9 +216,11 @@ export function TripOrderDetailsScreen() {
           );
         } catch (messageFailure) {
           showToast(
-            messageFailure instanceof Error
-              ? `Status was updated, but the chat message could not be sent: ${messageFailure.message}`
-              : "Status was updated, but the chat message could not be sent.",
+            messageFailure instanceof ApiError
+              ? messageFailure.message
+              : messageFailure instanceof Error
+                ? `Status was updated, but the chat message could not be sent: ${messageFailure.message}`
+                : "Status was updated, but the chat message could not be sent.",
           );
         }
       } else {

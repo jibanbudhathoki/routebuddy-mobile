@@ -7,6 +7,7 @@ const paymentMethodSchema = z.object({
   expMonth: z.number().int().min(1).max(12),
   expYear: z.number().int().positive(),
   isDefault: z.boolean(),
+  holderName: z.string().trim().min(1).nullish(),
 });
 
 export const paymentMethodsResponseSchema = z

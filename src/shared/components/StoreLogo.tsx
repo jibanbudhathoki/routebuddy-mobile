@@ -1,6 +1,7 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Text, View, type ColorValue } from "react-native";
+import { View, type ColorValue } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 interface StoreLogoProps {
@@ -46,24 +47,15 @@ export function StoreLogo({
             },
           ]}
         >
-          <Text style={styles.initials}>{getInitials(name)}</Text>
+          <MaterialCommunityIcons
+            name="store-outline"
+            size={Math.min(24, Math.max(14, Math.round(size * 0.55)))}
+            color={theme.colors.onPrimary}
+          />
         </View>
       )}
     </View>
   );
-}
-
-function getInitials(name: string) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  return initials || "ST";
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -83,10 +75,5 @@ const styles = StyleSheet.create((theme) => ({
     height: "100%",
     justifyContent: "center",
     width: "100%",
-  },
-  initials: {
-    color: theme.colors.onPrimary,
-    fontSize: 16,
-    fontWeight: "800",
   },
 }));

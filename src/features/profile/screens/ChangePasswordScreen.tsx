@@ -24,8 +24,10 @@ export function ChangePasswordScreen() {
   const { theme } = useUnistyles();
   const { changePassword, isLoading } = useChangePassword();
 
+  const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -36,12 +38,22 @@ export function ChangePasswordScreen() {
   const hasSymbol = /[^A-Za-z0-9]/.test(password);
   const isMatch = password.length > 0 && password === confirmPassword;
 
-  const isFormValid = hasMinLength && hasNumber && hasSymbol && isMatch;
+  const isFormValid =
+    currentPassword.length > 0 &&
+    hasMinLength &&
+    hasNumber &&
+    hasSymbol &&
+    isMatch;
 
   const handleSubmit = async () => {
-    setTouched({ password: true, confirmPassword: true });
+    setTouched({
+      currentPassword: true,
+      password: true,
+      confirmPassword: true,
+    });
 
     const result = changePasswordSchema.safeParse({
+      currentPassword,
       password,
       confirmPassword,
     });
@@ -60,6 +72,7 @@ export function ChangePasswordScreen() {
 
     setErrors({});
     await changePassword({
+      currentPassword: result.data.currentPassword,
       password: result.data.password,
       confirmPassword: result.data.confirmPassword,
     });
@@ -110,6 +123,61 @@ export function ChangePasswordScreen() {
             <Text style={styles.introSubtitle}>
               Set a strong password to protect your RouteBuddy account.
             </Text>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>CURRENT PASSWORD</Text>
+            <View
+              style={[
+                styles.inputWrapper,
+                touched.currentPassword && errors.currentPassword
+                  ? styles.inputWrapperError
+                  : undefined,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="lock-outline"
+                size={20}
+                color={theme.colors.muted}
+                style={styles.leftIcon}
+              />
+              <TextInput
+                value={currentPassword}
+                onChangeText={(val) => {
+                  setCurrentPassword(val);
+                  if (touched.currentPassword) {
+                    setErrors((prev) => ({ ...prev, currentPassword: "" }));
+                  }
+                }}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, currentPassword: true }))
+                }
+                placeholder="Enter current password"
+                placeholderTextColor={theme.colors.muted}
+                secureTextEntry={!showCurrentPassword}
+                autoCapitalize="none"
+                style={styles.textInput}
+              />
+              <TouchableOpacity
+                onPress={() => setShowCurrentPassword((prev) => !prev)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  showCurrentPassword ? "Hide password" : "Show password"
+                }
+              >
+                <MaterialCommunityIcons
+                  name={
+                    showCurrentPassword ? "eye-off-outline" : "eye-outline"
+                  }
+                  size={20}
+                  color={theme.colors.muted}
+                />
+              </TouchableOpacity>
+            </View>
+            {touched.currentPassword && errors.currentPassword ? (
+              <Text style={styles.errorText}>{errors.currentPassword}</Text>
+            ) : null}
           </View>
 
           {/* New Password Input */}

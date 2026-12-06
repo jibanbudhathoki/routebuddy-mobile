@@ -1,22 +1,25 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useState } from "react";
 import { useUnistyles } from "react-native-unistyles";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationDialog } from "../../../shared/components/ConfirmationDialog";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { useCreateConversation } from "../../messages/hooks/useMessages";
 import { styles } from "../components/requestDetailsScreen.styles";
-import { RequestDetailsOverview } from "../components/RequestDetailsOverview";
+import { MarketplaceRequestOverview } from "../components/MarketplaceRequestOverview";
+import { MarketplaceRequestInformation } from "../components/MarketplaceRequestInformation";
+import { MarketplaceRequestRouteCard } from "../components/MarketplaceRequestRouteCard";
 import { RequestOptionsSheet } from "../components/RequestOptionsSheet";
 import { RequestDetailsSummary } from "../components/RequestDetailsSummary";
 import { RequestAssignedDriver } from "../components/RequestAssignedDriver";
 import { RequestOffersList } from "../components/RequestOffersList";
-import { RequestShoppingList } from "../components/RequestShoppingList";
 import { RequestStatusTimeline } from "../components/RequestStatusTimeline";
+import { MarketplaceRequestItems } from "../components/MarketplaceRequestItems";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { ReportRequestIssueDialog } from "../components/ReportRequestIssueDialog";
 import { useRespondToRequestOffer } from "../hooks/useRequestOffers";
@@ -41,7 +44,13 @@ export function RequestDetailsScreen() {
   const [confirmation, setConfirmation] = useState<RequestConfirmation>(null);
   const createConversation = useCreateConversation();
   const requestUid = typeof uid === "string" ? uid : "";
-  const { data: request, error, isLoading, refetch } = useRequestDetails(requestUid);
+  const {
+    data: request,
+    error,
+    isLoading,
+    isRefetching,
+    refetch,
+  } = useRequestDetails(requestUid);
   const storeImageMap = useStoreImageMap();
   const respondToOffer = useRespondToRequestOffer(requestUid);
   const cancelRequest = useCancelRequest(requestUid);
@@ -86,13 +95,13 @@ export function RequestDetailsScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={isLoading}
+          refreshControl={requestUid ? (
+            <AppRefreshControl
+              refreshing={isRefetching}
               onRefresh={() => void refetch()}
-              tintColor={theme.colors.request}
+              color={theme.colors.request}
             />
-          }
+          ) : undefined}
         >
           {isLoading ? (
             <SkeletonLoader variant="detail" rows={4} />
@@ -117,10 +126,16 @@ export function RequestDetailsScreen() {
             </View>
           ) : (
             <View style={styles.sections}>
-              <RequestDetailsOverview
+              <MarketplaceRequestOverview
                 request={request}
                 storeImageMap={storeImageMap}
               />
+              <MarketplaceRequestRouteCard
+                request={request}
+                storeImageMap={storeImageMap}
+                afterRoute={<RequestStatusTimeline request={request} />}
+              />
+              <MarketplaceRequestInformation request={request} />
               {request.status.toLowerCase() === "accepted" && request.driver ? (
                 <RequestAssignedDriver driver={request.driver} />
               ) : null}
@@ -152,17 +167,13 @@ export function RequestDetailsScreen() {
                   })
                 }
               />
-              <RequestStatusTimeline request={request} />
-              <RequestShoppingList
-                request={request}
-                storeImageMap={storeImageMap}
-              />
+              <MarketplaceRequestItems request={request} />
               <RequestDetailsSummary request={request} />
             </View>
           )}
         </ScrollView>
 
-        {request ? (
+        {request?.driver?.uid ? (
           <View style={styles.footer}>
             <Button
               title="Message Driver"

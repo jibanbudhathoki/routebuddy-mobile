@@ -1,9 +1,12 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ScrollView, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
-import { StoreLogo } from "../../../shared/components/StoreLogo";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
+import { RouteDetailsCard } from "../../../shared/components/RouteDetailsCard";
+import { StoreListCard } from "../../../shared/components/StoreListCard";
 import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { MarketplaceRequestItems } from "../../request/components/MarketplaceRequestItems";
+import { useRequestRouteLocations } from "../../request/hooks/useRequestRouteLocations";
 import { RequesterAvatar } from "./TripOrdersSection";
 import { styles } from "./tripOrderDetailsScreen.styles";
 import type { RequestDetailsResponse } from "../../request/types/request";
@@ -12,20 +15,35 @@ import { RequestStatusTimeline } from "../../request/components/RequestStatusTim
 export function TripOrderDetailsContent({
   order,
   storeImageMap,
+  refreshing,
+  onRefresh,
 }: {
   order: RequestDetailsResponse;
   storeImageMap?: StoreImageMap;
+  refreshing: boolean;
+  onRefresh: () => void;
 }) {
   const { theme } = useUnistyles();
   const requesterName =
     order.requester.name ?? order.requester.fName ?? "Requester";
   const driverName = order.driver?.name;
-  const items = order.items;
+  const origin = order.trip?.origin ?? order.origin ?? "Location unavailable";
+  const destination =
+    order.trip?.destination ?? order.destination ?? "Location unavailable";
+  const routeLocations = useRequestRouteLocations(
+    order,
+    origin,
+    destination,
+  );
 
   return (
     <ScrollView
+      style={styles.contentScroll}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
     >
       <View style={styles.requesterCard}>
         <RequesterAvatar
@@ -38,20 +56,19 @@ export function TripOrderDetailsContent({
             {requesterName}
           </Text>
         </View>
-        <View style={styles.statusBadge}>
-          <Text style={styles.statusText}>{formatStatus(order.status)}</Text>
-        </View>
       </View>
+
+      <RouteDetailsCard
+        from={{ location: routeLocations.origin }}
+        to={{ location: routeLocations.destination }}
+        markerColor={theme.colors.request}
+      />
 
       <RequestStatusTimeline request={order} />
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Order details</Text>
         <View style={styles.card}>
-          <DetailRow
-            label="Trip route"
-            value={`${order.origin ?? "Location unavailable"} → ${order.destination ?? "Location unavailable"}`}
-          />
           <DetailRow label="Needed by" value={formatDate(order.neededBy)} />
           <DetailRow
             label="Latest delivery"
@@ -65,53 +82,14 @@ export function TripOrderDetailsContent({
         </View>
       </View>
 
-      <View style={styles.section}>
-        <View style={styles.sectionHeading}>
-          <Text style={styles.sectionTitle}>Shopping list</Text>
-          <Text style={styles.sectionCaption}>{items.length} items</Text>
-        </View>
-        <View style={styles.card}>
-          {order.stores.map((store) => (
-            <View key={store.uid} style={styles.storeRow}>
-              <StoreLogo
-                imageUrl={storeImageMap?.byUid.get(store.uid)}
-                name={store.name}
-                size={28}
-              />
-              <View style={styles.storeInfo}>
-                <Text style={styles.storeName}>{store.name}</Text>
-                {store.location.city.name ? (
-                  <Text style={styles.storeLocation}>
-                    {[store.location.city.name, store.location.province.name]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
-          ))}
-          {items.length ? (
-            items.map((item, index) => (
-              <View
-                key={`${item.item}-${index}`}
-                style={[styles.itemRow, index < items.length - 1 && styles.detailDivider]}
-              >
-                <View style={styles.itemInfo}>
-                  <Text style={styles.itemName}>{item.item}</Text>
-                  {item.description ? (
-                    <Text style={styles.itemDescription}>{item.description}</Text>
-                  ) : null}
-                </View>
-                <Text style={styles.itemPrice}>
-                  {formatMoney(item.estimatePrice)}
-                </Text>
-              </View>
-            ))
-          ) : (
-            <Text style={styles.emptyText}>No items were added to this order.</Text>
-          )}
-        </View>
-      </View>
+      <StoreListCard
+        stores={order.stores.map((store) => ({
+          uid: store.uid,
+          name: store.name,
+          imageUrl: storeImageMap?.byUid.get(store.uid),
+        }))}
+      />
+      <MarketplaceRequestItems request={order} showSubtotal={false} />
 
       {order.notes?.trim() ? (
         <View style={styles.section}>
@@ -221,10 +199,4 @@ function formatDeliveryAddress(
   ]
     .filter(Boolean)
     .join(", ");
-}
-
-function formatStatus(status: string) {
-  return status.replace(/[_-]/g, " ").replace(/\b\w/g, (letter) =>
-    letter.toUpperCase(),
-  );
 }

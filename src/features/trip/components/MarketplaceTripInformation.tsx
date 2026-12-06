@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import type { ReactNode } from "react";
 import { Image, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -8,15 +9,16 @@ import {
   formatDate,
   formatTime,
 } from "./MarketplaceTripOverview";
+import { formatTripDepartureDate } from "../utils/tripDate";
 
 export function MarketplaceTripInformation({
   trip,
+  afterDriver,
 }: {
   trip: TripDetailsResponse;
+  afterDriver?: ReactNode;
 }) {
   const { theme } = useUnistyles();
-  const storeCount = trip.stores?.length ?? 0;
-  const storeName = trip.stores?.[0]?.name || "Store";
 
   return (
     <>
@@ -47,28 +49,31 @@ export function MarketplaceTripInformation({
           color={theme.colors.text}
         />
       </View>
+      {afterDriver}
 
       <View style={styles.summaryCard}>
-        <SummaryColumn
-          icon="calendar-blank-outline"
-          title="Departing"
-          value={formatDate(trip.departureAt)}
-          detail={formatApiTime(trip.departureAt)}
-        />
-        <View style={styles.summaryDivider} />
-        <SummaryColumn
-          icon="clock-outline"
-          title="Will be delivered by (latest)"
-          value={formatDate(trip.deliveryLatestBy)}
-          detail={formatTime(trip.deliveryLatestBy)}
-        />
-        <View style={styles.summaryDivider} />
-        <SummaryColumn
-          icon="store-outline"
-          title="Store"
-          value={storeName}
-          detail={storeCount > 1 ? `+${storeCount - 1} more` : undefined}
-        />
+        <View style={styles.dateSummaryRow}>
+          <SummaryColumn
+            icon="clock-outline"
+            title="Order Cut-Off"
+            value={formatDate(trip.orderCutoffAt)}
+            detail={formatTime(trip.orderCutoffAt)}
+          />
+          <View style={styles.summaryDivider} />
+          <SummaryColumn
+            icon="calendar-blank-outline"
+            title="Departing"
+            value={formatTripDepartureDate(trip.departureAt)}
+            detail={formatApiTime(trip.departureAt)}
+          />
+          <View style={styles.summaryDivider} />
+          <SummaryColumn
+            icon="truck-outline"
+            title="Latest Delivery"
+            value={formatDate(trip.deliveryLatestBy)}
+            detail={formatTime(trip.deliveryLatestBy)}
+          />
+        </View>
       </View>
 
       <InfoCard
@@ -219,22 +224,23 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.typography.caption,
   },
   summaryCard: {
-    alignItems: "stretch",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.md,
     borderWidth: 1,
+    padding: theme.spacing.sm,
+  },
+  dateSummaryRow: {
+    alignItems: "stretch",
     flexDirection: "row",
-    minHeight: 85,
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: theme.spacing.sm,
   },
   summaryColumn: {
     alignItems: "center",
     flex: 1,
     gap: 3,
     justifyContent: "center",
-    paddingHorizontal: 2,
+    minWidth: 0,
+    paddingHorizontal: theme.spacing.xs,
   },
   summaryDivider: {
     backgroundColor: theme.colors.border,

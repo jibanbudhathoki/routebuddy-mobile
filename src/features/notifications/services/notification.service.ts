@@ -37,4 +37,20 @@ export const notificationService = {
       method: "POST",
     });
   },
+
+  async deleteAll(): Promise<void> {
+    await apiRequest<unknown>(apiEndpoints.notifications.deleteAll, {
+      method: "DELETE",
+    });
+  },
+
+  async deleteById(id: string): Promise<void> {
+    if (!id.trim()) {
+      throw new Error("A notification ID is required.");
+    }
+    const path = `${apiEndpoints.notifications.listNotifications}/${encodeURIComponent(
+      id,
+    )}`;
+    await apiRequest<unknown>(path, { method: "DELETE" });
+  },
 };

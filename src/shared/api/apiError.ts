@@ -93,24 +93,41 @@ export function getApiMessage(payload: unknown, fallback: string): string {
 
   if (typeof payload === 'object' && payload !== null) {
     const record = payload as Record<string, unknown>;
+    const backendMessages = [
+      ...collectMessages(record.message),
+      ...collectMessages(record.errors),
+    ];
 
-    if (typeof record.message === 'string' && record.message.trim()) {
-      return record.message;
+    if (backendMessages.length > 0) {
+      return [...new Set(backendMessages)].join('\n');
     }
 
-    if (typeof record.error === 'string' && record.error.trim()) {
-      return record.error;
-    }
-
-    if (typeof record.error === 'object' && record.error !== null) {
-      const nestedError = record.error as Record<string, unknown>;
-      if (typeof nestedError.message === 'string' && nestedError.message.trim()) {
-        return nestedError.message;
-      }
+    const errorValue =
+      typeof record.error === 'object' &&
+      record.error !== null &&
+      'message' in record.error
+        ? record.error.message
+        : record.error;
+    const errorMessages = collectMessages(errorValue);
+    if (errorMessages.length > 0) {
+      return [...new Set(errorMessages)].join('\n');
     }
   }
 
   return fallback || 'The request could not be completed.';
+}
+
+function collectMessages(value: unknown): string[] {
+  if (typeof value === 'string') {
+    return value.trim() ? [value] : [];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap(collectMessages);
+  }
+  if (typeof value === 'object' && value !== null) {
+    return Object.values(value).flatMap(collectMessages);
+  }
+  return [];
 }
 
 export function getApiCode(payload: unknown): string | undefined {

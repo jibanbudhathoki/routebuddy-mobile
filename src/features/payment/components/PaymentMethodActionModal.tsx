@@ -10,6 +10,7 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PaymentMethodItem } from "../types/paymentMethod.types";
+import { getPaymentMethodDisplayName } from "../utils/getPaymentMethodDisplayName";
 
 interface PaymentMethodActionModalProps {
   visible: boolean;
@@ -51,7 +52,10 @@ export function PaymentMethodActionModal({
               <View style={styles.dragIndicator} />
 
               <Text style={styles.title}>
-                {paymentMethod.brandDisplayName} ending in {paymentMethod.last4}
+                {getPaymentMethodDisplayName(paymentMethod)}
+              </Text>
+              <Text style={styles.helperText}>
+                To update card details, add a new card and remove this one.
               </Text>
 
               {!paymentMethod.isDefault && (
@@ -128,6 +132,12 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "700",
     color: theme.colors.text,
     marginBottom: theme.spacing.lg,
+    textAlign: "center",
+  },
+  helperText: {
+    color: theme.colors.muted,
+    fontSize: 13,
+    marginBottom: theme.spacing.sm,
     textAlign: "center",
   },
   optionRow: {

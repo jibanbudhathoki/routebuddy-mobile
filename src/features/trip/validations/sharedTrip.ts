@@ -11,6 +11,12 @@ const locationSchema = z.object({
   country: locationPartSchema,
 });
 
+const storeLocationSchema = z.object({
+  cities: z.array(locationPartSchema).optional(),
+  provinces: z.array(locationPartSchema).optional(),
+  country: locationPartSchema,
+});
+
 const sharedTripSchema = z.object({
   uid: z.string().min(1),
   status: z.string().min(1),
@@ -28,7 +34,7 @@ const sharedTripSchema = z.object({
     z.object({
       uid: z.string().min(1),
       name: z.string().min(1),
-      location: locationSchema,
+      location: storeLocationSchema,
     }),
   ),
   driver: z

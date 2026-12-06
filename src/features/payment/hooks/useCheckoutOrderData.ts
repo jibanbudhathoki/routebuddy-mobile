@@ -75,7 +75,7 @@ export function useCheckoutOrderData({
       ? cities.find(
           (city) => city.uid === pendingRequestDetails.trip?.origin,
         )?.name
-      : pendingRequestDetails?.stores?.[0]?.location?.city?.name);
+      : pendingRequestDetails?.stores?.[0]?.location?.cities?.[0]?.name);
   const detailDestination =
     pendingRequestDetails?.destination ||
     (pendingRequestDetails?.trip
@@ -90,7 +90,7 @@ export function useCheckoutOrderData({
     detailOrigin ||
     fallbackOrigin ||
     matchingTripOrder?.origin ||
-    selectedStore?.city?.name;
+    selectedStore?.cities?.[0]?.name;
   const destination =
     detailDestination ||
     fallbackDestination ||

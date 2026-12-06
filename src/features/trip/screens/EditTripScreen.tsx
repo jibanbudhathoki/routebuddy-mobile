@@ -165,7 +165,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: 0,
     paddingVertical: theme.spacing.xs,
   },
   headerButton: {
@@ -182,7 +182,7 @@ const styles = StyleSheet.create((theme) => ({
   footer: {
     borderTopColor: theme.colors.border,
     borderTopWidth: 1,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: 0,
     paddingTop: theme.spacing.sm,
   },
   state: {

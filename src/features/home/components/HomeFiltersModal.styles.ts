@@ -70,6 +70,9 @@ export const homeFiltersModalStyles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     overflow: "hidden",
   },
+  dropdownSearch: {
+    margin: theme.spacing.sm,
+  },
   dropdownList: {
     maxHeight: 180,
   },
@@ -92,15 +95,45 @@ export const homeFiltersModalStyles = StyleSheet.create((theme) => ({
     fontSize: 13,
     padding: theme.spacing.md,
   },
-  input: {
+  dateRangeRow: {
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+  },
+  dateRangeField: {
+    flex: 1,
+    gap: theme.spacing.xs,
+  },
+  dateRangeLabel: {
+    color: theme.colors.text,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  dateButton: {
+    alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
-    color: theme.colors.text,
-    fontSize: 14,
+    flex: 1,
+    flexDirection: "row",
+    gap: theme.spacing.xs,
     minHeight: 48,
     paddingHorizontal: theme.spacing.sm,
+  },
+  dateText: {
+    color: theme.colors.text,
+    flex: 1,
+    fontSize: 14,
+  },
+  datePlaceholder: {
+    color: theme.colors.muted,
+  },
+  clearDateText: {
+    color: theme.colors.muted,
+    fontSize: 13,
+    fontWeight: "600",
+    paddingVertical: theme.spacing.xs,
+    textAlign: "right",
   },
   footer: {
     backgroundColor: theme.colors.background,

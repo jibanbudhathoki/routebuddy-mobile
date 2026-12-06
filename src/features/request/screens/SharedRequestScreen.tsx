@@ -15,7 +15,7 @@ export function SharedRequestScreen() {
   const { theme } = useUnistyles();
   const { uid } = useLocalSearchParams<{ uid?: string }>();
   const requestUid = typeof uid === "string" ? uid : "";
-  const { data: request, error, isLoading, refetch } =
+  const { data: request, error, isLoading, isRefetching, refetch } =
     useSharedRequestDetails(requestUid);
 
   return (
@@ -33,6 +33,8 @@ export function SharedRequestScreen() {
       }
       onBack={() => router.back()}
       onRetry={requestUid ? () => void refetch() : undefined}
+      refreshing={isRefetching}
+      onRefresh={requestUid ? () => void refetch() : undefined}
     >
       {request ? (
         <View style={styles.content}>

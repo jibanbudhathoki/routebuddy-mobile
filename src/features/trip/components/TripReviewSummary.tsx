@@ -2,10 +2,11 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { CreateTripRequest } from "../types/trip";
+import type { TripCreationFormData } from "../types/trip";
+import { formatTripDepartureDate } from "../utils/tripDate";
 
 type TripReviewSummaryProps = {
-  trip: Partial<CreateTripRequest>;
+  trip: TripCreationFormData;
 };
 
 export function TripReviewSummary({ trip }: TripReviewSummaryProps) {
@@ -36,7 +37,7 @@ export function TripReviewSummary({ trip }: TripReviewSummaryProps) {
         <SummaryRow
           icon="calendar-blank-outline"
           label="Day of Departure"
-          value={formatDate(trip.departureAt)}
+          value={formatTripDepartureDate(trip.departureAt)}
         />
         <SummaryRow
           icon="clock-outline"

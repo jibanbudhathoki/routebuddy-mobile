@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { addressService } from "../services/address.service";
 import type { Address, CreateAddressDto, UpdateAddressDto } from "../types/address";
@@ -10,17 +10,22 @@ function getErrorMessage(error: unknown, fallback: string): string {
 export function useAddresses() {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
 
   const fetchAddresses = useCallback(async () => {
-    setIsLoading(true);
+    setIsLoading(!hasLoadedRef.current);
+    setIsRefreshing(hasLoadedRef.current);
     setError(null);
     try {
       setAddresses(await addressService.getAddresses());
+      hasLoadedRef.current = true;
     } catch (fetchError: unknown) {
       setError(getErrorMessage(fetchError, "Failed to fetch addresses."));
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   }, []);
 
@@ -57,6 +62,7 @@ export function useAddresses() {
   return {
     addresses,
     isLoading,
+    isRefreshing,
     error,
     refetch: fetchAddresses,
     createAddress,

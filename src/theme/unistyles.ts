@@ -20,6 +20,7 @@ const lightTheme = {
     requestSoft: "#E6F2F4",
     requestSoftText: "#066678",
     overlay: "rgba(0, 0, 0, 0.4)",
+    black: "#000000",
     google: "#4285F4",
     facebook: "#1877F2",
     white: "#FFFFFF",
@@ -47,6 +48,9 @@ const lightTheme = {
     bodySmall: 13,
     caption: 12,
     compact: 11,
+  },
+  sizes: {
+    actionButtonHeight: 48,
   },
   radius: {
     sm: 10,

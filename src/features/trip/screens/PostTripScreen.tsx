@@ -16,6 +16,7 @@ import { validateTripData } from "../validations/trip";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { postTripScreenStyles as styles } from "./postTripScreen.styles";
+import { formatTripDepartureDate } from "../utils/tripDate";
 
 export function PostTripScreen() {
   const insets = useSafeAreaInsets();
@@ -37,10 +38,9 @@ export function PostTripScreen() {
     }
   };
 
-  // Helper to format Date string or return placeholder
-  const formatDate = (dateStr?: string) => {
+  const formatDepartureDate = (dateStr?: string) => {
     if (!dateStr) return undefined;
-    return new Date(dateStr).toLocaleDateString();
+    return formatTripDepartureDate(dateStr);
   };
 
   const formatDateTime = (dateStr?: string) => {
@@ -59,6 +59,7 @@ export function PostTripScreen() {
     };
   };
   const orderCutoff = formatDateTime(tripData.orderCutoffAt);
+  const latestDeliveryBy = formatDateTime(tripData.deliveryLatestBy);
 
   const handleContinue = () => {
     if (
@@ -137,6 +138,32 @@ export function PostTripScreen() {
         </View>
 
         <ListItem
+          icon="map-marker-outline"
+          title="From"
+          subtitle="Starting city"
+          rightText={tripData.originCityName || undefined}
+          onPress={() =>
+            router.push({
+              pathname: "/(modals)/trip/location-search",
+              params: { type: "From" },
+            })
+          }
+        />
+
+        <ListItem
+          icon="map-marker-outline"
+          title="To"
+          subtitle="Destination city"
+          rightText={tripData.destinationCityName || undefined}
+          onPress={() =>
+            router.push({
+              pathname: "/(modals)/trip/location-search",
+              params: { type: "To" },
+            })
+          }
+        />
+
+        <ListItem
           icon="shopping-outline"
           title="Store(s)"
           subtitle="Select the store(s) you plan to visit"
@@ -145,7 +172,13 @@ export function PostTripScreen() {
               ? `${tripData.stores.length} Selected`
               : undefined
           }
-          onPress={() => router.push("/(modals)/trip/select-store")}
+          onPress={() => {
+            if (!tripData.originCityUid) {
+              showToast("Select a starting city before choosing stores.");
+              return;
+            }
+            router.push("/(modals)/trip/select-store");
+          }}
         />
 
         <ListItem
@@ -174,7 +207,7 @@ export function PostTripScreen() {
           icon="calendar-month-outline"
           title="Day of Departure"
           subtitle="When you'll be leaving"
-          rightText={formatDate(tripData.departureAt) || "Select date"}
+          rightText={formatDepartureDate(tripData.departureAt) || "Select date"}
           rightIcon="calendar-blank-outline"
           onPress={() => router.push("/(modals)/trip/day-of-departure")}
         />
@@ -182,36 +215,14 @@ export function PostTripScreen() {
         <ListItem
           icon="calendar-check-outline"
           title="Latest Delivery By"
-          subtitle="The latest you can deliver"
-          rightText={formatDate(tripData.deliveryLatestBy) || "Select date"}
+          subtitle="The latest date and time you can deliver"
+          rightText={
+            tripData.deliveryLatestBy
+              ? `${latestDeliveryBy.date} at ${latestDeliveryBy.time}`
+              : "Select date & time"
+          }
           rightIcon="calendar-blank-outline"
           onPress={() => router.push("/(modals)/trip/latest-delivery-time")}
-        />
-
-        <ListItem
-          icon="map-marker-outline"
-          title="From"
-          subtitle="Starting city"
-          rightText={tripData.originCityName || undefined}
-          onPress={() =>
-            router.push({
-              pathname: "/(modals)/trip/location-search",
-              params: { type: "From" },
-            })
-          }
-        />
-
-        <ListItem
-          icon="map-marker-outline"
-          title="To"
-          subtitle="Destination city"
-          rightText={tripData.destinationCityName || undefined}
-          onPress={() =>
-            router.push({
-              pathname: "/(modals)/trip/location-search",
-              params: { type: "To" },
-            })
-          }
         />
 
         <ListItem

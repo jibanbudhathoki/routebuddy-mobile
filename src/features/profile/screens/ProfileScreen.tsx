@@ -24,12 +24,14 @@ import { LogoutConfirmationModal } from "../components/LogoutConfirmationModal";
 import { AppReviewPrompt } from "../../appReview/components/AppReviewPrompt";
 import { useSubmitAppReview } from "../../appReview/hooks/useSubmitAppReview";
 import { ProfileScreenSkeleton } from "../components/ProfileScreenSkeleton";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 
 export function ProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const { summary, isLoading, error, refetch } = useProfileSummary();
+  const { summary, isLoading, isRefreshing, error, refetch } =
+    useProfileSummary();
   const { theme } = useUnistyles();
   const [isAppearanceModalVisible, setAppearanceModalVisible] = useState(false);
   const [isLogoutModalVisible, setLogoutModalVisible] = useState(false);
@@ -134,6 +136,12 @@ export function ProfileScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <AppRefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => void refetch()}
+          />
+        }
       >
         <ProfileHeader
           displayName={summary.displayName ?? "RouteBuddy member"}

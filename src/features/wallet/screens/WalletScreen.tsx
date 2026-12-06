@@ -16,11 +16,19 @@ import { WalletActivityItem } from "../components/WalletActivityItem";
 import { WithdrawalRequestsCard } from "../components/WithdrawalRequestsCard";
 import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 
 export function WalletScreen() {
   const router = useRouter();
   const { theme } = useUnistyles();
-  const { balance, activities, withdrawalRequests, isLoading } = useWallet();
+  const {
+    balance,
+    activities,
+    withdrawalRequests,
+    isLoading,
+    isRefetching,
+    refetch,
+  } = useWallet();
 
   const formattedWithdrawable =
     formatCurrencyAmount(
@@ -57,6 +65,12 @@ export function WalletScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <AppRefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => void refetch()}
+            />
+          }
         >
           {/* Hero Balance Card */}
           <WalletBalanceCard balance={balance} />
@@ -101,6 +115,7 @@ export function WalletScreen() {
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
                 accessibilityLabel="View all recent activity"
+                onPress={() => router.push("/wallet/transactions")}
               >
                 <Text style={styles.viewAllText}>View all</Text>
               </TouchableOpacity>
@@ -142,7 +157,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
   },
@@ -161,7 +176,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 44,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xl + 20,
     gap: theme.spacing.lg,
@@ -172,7 +187,7 @@ const styles = StyleSheet.create((theme) => ({
   withdrawButton: {
     backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.sm,
-    paddingVertical: 16,
+    height: theme.sizes.actionButtonHeight,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

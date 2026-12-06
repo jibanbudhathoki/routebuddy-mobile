@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { SkeletonImage } from "../../../shared/components/SkeletonImage";
 
 interface ChatDetailHeaderProps {
   participantName: string;
@@ -27,6 +28,11 @@ export function ChatDetailHeader({
   onOptions,
 }: ChatDetailHeaderProps) {
   const { theme } = useUnistyles();
+  const [hasAvatarError, setHasAvatarError] = useState(false);
+
+  useEffect(() => {
+    setHasAvatarError(false);
+  }, [participantAvatar]);
 
   return (
     <View style={styles.header}>
@@ -43,12 +49,14 @@ export function ChatDetailHeader({
         />
       </TouchableOpacity>
       <View style={styles.avatar}>
-        {participantAvatar ? (
-          <Image
+        {participantAvatar && !hasAvatarError ? (
+          <SkeletonImage
             source={{ uri: participantAvatar }}
-            style={styles.avatarImage}
+            containerStyle={styles.avatarImage}
+            imageStyle={styles.avatarImage}
             contentFit="cover"
             accessibilityLabel={`${participantName} profile photo`}
+            onError={() => setHasAvatarError(true)}
           />
         ) : (
           <MaterialCommunityIcons

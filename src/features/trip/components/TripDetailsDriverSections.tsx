@@ -6,14 +6,18 @@ import type { SharedTripDetails, TripDetailsResponse } from "../types/trip";
 
 export function TripDetailsDriverSections({
   trip,
+  showDriver = true,
+  showInstructions = true,
 }: {
   trip: TripDetailsResponse | SharedTripDetails;
+  showDriver?: boolean;
+  showInstructions?: boolean;
 }) {
   const { theme } = useUnistyles();
 
   return (
     <>
-      {trip.driver ? (
+      {showDriver && trip.driver ? (
         <View style={styles.section}>
           <SectionTitle title="Driver" />
           <View style={styles.customerRow}>
@@ -39,7 +43,7 @@ export function TripDetailsDriverSections({
         </View>
       ) : null}
 
-      {"notes" in trip ? (
+      {showInstructions && "notes" in trip ? (
         <View style={styles.section}>
           <SectionTitle title="Delivery Instructions" />
           <View style={[styles.card, styles.instructions]}>
@@ -173,7 +177,7 @@ const styles = StyleSheet.create((theme) => ({
   card: {
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     overflow: "hidden",
     paddingHorizontal: theme.spacing.sm,

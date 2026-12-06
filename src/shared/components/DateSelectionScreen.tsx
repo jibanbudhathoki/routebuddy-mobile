@@ -20,6 +20,7 @@ export interface DateSelectionScreenProps {
   title: string;
   subtitle?: string;
   initialDate?: Date;
+  minimumDate?: Date;
   maximumDate?: Date;
   includeTime?: boolean;
   timeLabel?: string;
@@ -154,6 +155,7 @@ export function DateSelectionScreen({
   title,
   subtitle,
   initialDate,
+  minimumDate,
   maximumDate,
   includeTime = false,
   timeLabel = "Time",
@@ -204,6 +206,7 @@ export function DateSelectionScreen({
         <DateSelectionCalendar
           currentDate={currentDate}
           selectedDate={selectedDate}
+          minimumDate={minimumDate}
           maximumDate={maximumDate}
           onSelectDate={setSelectedDate}
           onChangeMonth={changeMonth}

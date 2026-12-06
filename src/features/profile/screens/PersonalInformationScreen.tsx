@@ -35,8 +35,15 @@ export function PersonalInformationScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const saveInProgress = useRef(false);
-  const { profile, isLoading, isUpdating, error, updateProfile, refetch } =
-    useProfile();
+  const {
+    profile,
+    isLoading,
+    isRefreshing: isProfileRefreshing,
+    isUpdating,
+    error,
+    updateProfile,
+    refetch,
+  } = useProfile();
   const { photoProgress, photoOperationInProgress, handleChangePhoto } =
     useProfilePhoto({
       isUpdating,
@@ -47,10 +54,14 @@ export function PersonalInformationScreen() {
   const {
     cities,
     isLoading: isLoadingCities,
+    isFetching: isFetchingCities,
     error: citiesError,
+    refetch: refetchCities,
   } = useCities({ limit: 100 });
   const { showToast } = useToast();
   const { theme } = useUnistyles();
+  const isRefreshing =
+    isProfileRefreshing || (isFetchingCities && !isLoadingCities);
 
   const handleOpenCityPicker = () => {
     if (citiesError) {
@@ -65,6 +76,11 @@ export function PersonalInformationScreen() {
       return;
     }
     setIsCityPickerVisible(true);
+  };
+
+  const handleRefresh = () => {
+    if (isSaving || isUpdating || photoOperationInProgress.current) return;
+    void Promise.all([refetch(), refetchCities()]);
   };
 
   useEffect(() => {
@@ -204,6 +220,8 @@ export function PersonalInformationScreen() {
               </View>
             ) : null}
             <PersonalInformationFields
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
               photoUrl={profile.photoUrl}
               isPhotoBusy={photoProgress !== null}
               photoProgress={photoProgress}

@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { DateSelectionScreen } from "../../../shared/components/DateSelectionScreen";
 import { useTripCreation } from "../context/TripCreationContext";
 import { useToast } from "../../../shared/components/ToastProvider";
-import { isTripDateOnOrBefore } from "../validations/trip";
+import { getTripDepartureDayBounds } from "../utils/tripDate";
 
 export function OrderCutOffScreen() {
   const router = useRouter();
@@ -12,16 +12,14 @@ export function OrderCutOffScreen() {
 
   const handleContinue = (date: Date | null) => {
     if (date) {
-      if (date.getTime() <= Date.now()) {
-        showToast("Ordering cut-off must be a future date and time.");
-        return;
-      }
-
+      const departureBounds = tripData.departureAt
+        ? getTripDepartureDayBounds(tripData.departureAt)
+        : null;
       if (
-        tripData.departureAt &&
-        !isTripDateOnOrBefore(date, new Date(tripData.departureAt))
+        departureBounds &&
+        date.getTime() >= departureBounds.endExclusive
       ) {
-        showToast("Ordering cut-off must be on or before departure.");
+        showToast("Ordering cut-off must be within the departure day.");
         return;
       }
 
@@ -34,8 +32,11 @@ export function OrderCutOffScreen() {
   const initialDate = tripData.orderCutoffAt
     ? new Date(tripData.orderCutoffAt)
     : undefined;
-  const maximumDate = tripData.departureAt
-    ? new Date(tripData.departureAt)
+  const departureBounds = tripData.departureAt
+    ? getTripDepartureDayBounds(tripData.departureAt)
+    : null;
+  const maximumDate = departureBounds
+    ? new Date(departureBounds.endExclusive - 1)
     : undefined;
 
   return (

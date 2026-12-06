@@ -26,6 +26,14 @@ export const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.md,
     paddingBottom: theme.spacing.lg,
   },
+  contentScroll: {
+    flex: 1,
+  },
+  deliveryProofAction: {
+    backgroundColor: theme.colors.background,
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+  },
   requesterCard: {
     alignItems: "center",
     backgroundColor: theme.colors.surface,
@@ -50,33 +58,13 @@ export const styles = StyleSheet.create((theme) => ({
     fontSize: theme.typography.body,
     fontWeight: "700",
   },
-  statusBadge: {
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: theme.radius.sm,
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: 5,
-  },
-  statusText: {
-    color: theme.colors.text,
-    fontSize: theme.typography.caption,
-    fontWeight: "700",
-  },
   section: {
     gap: theme.spacing.xs,
-  },
-  sectionHeading: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
   },
   sectionTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
-  },
-  sectionCaption: {
-    color: theme.colors.muted,
-    fontSize: theme.typography.caption,
   },
   card: {
     backgroundColor: theme.colors.surface,
@@ -107,57 +95,6 @@ export const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     gap: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
-  },
-  storeRow: {
-    alignItems: "center",
-    borderBottomColor: theme.colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: theme.spacing.xs,
-    paddingVertical: theme.spacing.sm,
-  },
-  storeInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  storeName: {
-    color: theme.colors.text,
-    fontSize: theme.typography.bodySmall,
-    fontWeight: "600",
-  },
-  storeLocation: {
-    color: theme.colors.muted,
-    fontSize: theme.typography.caption,
-  },
-  itemRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm,
-  },
-  itemInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  itemName: {
-    color: theme.colors.text,
-    fontSize: theme.typography.bodySmall,
-    fontWeight: "600",
-  },
-  itemDescription: {
-    color: theme.colors.muted,
-    fontSize: theme.typography.caption,
-  },
-  itemPrice: {
-    color: theme.colors.text,
-    fontSize: theme.typography.caption,
-    fontWeight: "600",
-  },
-  emptyText: {
-    color: theme.colors.muted,
-    fontSize: theme.typography.caption,
-    paddingVertical: theme.spacing.md,
-    textAlign: "center",
   },
   notes: {
     color: theme.colors.text,

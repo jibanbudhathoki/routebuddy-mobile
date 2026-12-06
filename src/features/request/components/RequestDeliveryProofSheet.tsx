@@ -1,6 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -16,6 +15,7 @@ import {
 import { useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { PhotoGrid } from "../../../shared/components/PhotoGrid";
 import type { DeliveryProofPhoto } from "../types/requestDeliveryProof";
 import { styles } from "./requestDeliveryProofSheet.styles";
 
@@ -195,34 +195,30 @@ export function RequestDeliveryProofSheet({
             </Text>
           </Pressable>
           {photos.length ? (
-            <ScrollView
-              horizontal
-              contentContainerStyle={styles.photoList}
-              showsHorizontalScrollIndicator={false}
-            >
-              {photos.map((photo) => (
-                <View key={photo.uri} style={styles.photoFrame}>
-                  <Image source={{ uri: photo.uri }} style={styles.photo} />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Remove delivery photo"
-                    disabled={busy || hasPreparedProof}
-                    onPress={() =>
-                      setPhotos((current) =>
-                        current.filter((item) => item.uri !== photo.uri),
-                      )
-                    }
-                    style={styles.removePhoto}
-                  >
-                    <MaterialCommunityIcons
-                      name="close"
-                      size={15}
-                      color={theme.colors.onPrimary}
-                    />
-                  </Pressable>
-                </View>
-              ))}
-            </ScrollView>
+            <PhotoGrid
+              imageUris={photos.map((photo) => photo.uri)}
+              maxVisible={photos.length}
+              maxWidth={280}
+              renderImageOverlay={(index) => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove delivery photo"
+                  disabled={busy || hasPreparedProof}
+                  onPress={() =>
+                    setPhotos((current) =>
+                      current.filter((_, itemIndex) => itemIndex !== index),
+                    )
+                  }
+                  style={styles.removePhoto}
+                >
+                  <MaterialCommunityIcons
+                    name="close"
+                    size={15}
+                    color={theme.colors.onPrimary}
+                  />
+                </Pressable>
+              )}
+            />
           ) : null}
           <Text style={styles.fieldLabel}>Note (optional)</Text>
           <TextInput

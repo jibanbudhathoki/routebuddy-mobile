@@ -1,7 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
+import { SearchBar } from "../../../shared/components/SearchBar";
 import { homeFiltersModalStyles as styles } from "./HomeFiltersModal.styles";
 import type { HomeFilterOption } from "../types/homeFilters";
 
@@ -25,7 +27,19 @@ export function HomeFilterDropdown({
   onSelect,
 }: HomeFilterDropdownProps) {
   const { theme } = useUnistyles();
+  const [searchQuery, setSearchQuery] = useState("");
   const selectedLabel = options.find((option) => option.value === value)?.label;
+  const filteredOptions = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    if (!query) return options;
+    return options.filter((option) =>
+      option.label.toLocaleLowerCase().includes(query),
+    );
+  }, [options, searchQuery]);
+
+  useEffect(() => {
+    if (!expanded) setSearchQuery("");
+  }, [expanded]);
 
   return (
     <View style={styles.fieldGroup}>
@@ -51,13 +65,20 @@ export function HomeFilterDropdown({
       </Pressable>
       {expanded ? (
         <View style={styles.dropdownOptions}>
+          <SearchBar
+            accessibilityLabel={`Search ${label.toLowerCase()}`}
+            containerStyle={styles.dropdownSearch}
+            onChangeText={setSearchQuery}
+            placeholder={`Search ${label.toLowerCase()}`}
+            value={searchQuery}
+          />
           <ScrollView
             keyboardShouldPersistTaps="handled"
             nestedScrollEnabled
             style={styles.dropdownList}
           >
-            {options.length ? (
-              options.map((option) => (
+            {filteredOptions.length ? (
+              filteredOptions.map((option) => (
                 <Pressable
                   key={option.value}
                   accessibilityRole="radio"
@@ -76,7 +97,11 @@ export function HomeFilterDropdown({
                 </Pressable>
               ))
             ) : (
-              <Text style={styles.noOptions}>No options available</Text>
+              <Text style={styles.noOptions}>
+                {searchQuery.trim()
+                  ? `No matching ${label.toLowerCase()} found`
+                  : "No options available"}
+              </Text>
             )}
           </ScrollView>
         </View>

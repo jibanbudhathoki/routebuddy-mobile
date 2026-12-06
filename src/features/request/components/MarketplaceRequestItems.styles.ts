@@ -1,89 +1,6 @@
 import { StyleSheet } from "react-native-unistyles";
 
 export const styles = StyleSheet.create((theme) => ({
-  storeCard: {
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  storeTopRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 76,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm,
-  },
-  storeIdentity: {
-    alignItems: "center",
-    flex: 1,
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    minWidth: 0,
-  },
-  storeIcon: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: 6,
-    height: 56,
-    justifyContent: "center",
-    width: 50,
-  },
-  storeDetails: {
-    flex: 1,
-    gap: 5,
-    minWidth: 0,
-  },
-  storeName: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  itemCount: {
-    color: theme.colors.muted,
-    fontSize: theme.typography.caption,
-  },
-  estimatedTotal: {
-    alignItems: "flex-end",
-    marginLeft: theme.spacing.xs,
-    maxWidth: "38%",
-  },
-  totalAmount: {
-    color: theme.colors.text,
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  totalCaption: {
-    color: theme.colors.muted,
-    fontSize: theme.typography.caption,
-    marginTop: 5,
-  },
-  noteRow: {
-    alignItems: "center",
-    borderTopColor: theme.colors.border,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    minHeight: 58,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-  },
-  cartIcon: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  note: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
-  },
   itemsSection: {
     gap: theme.spacing.xs,
   },
@@ -99,63 +16,80 @@ export const styles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     overflow: "hidden",
   },
-  tableHeader: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+  tableRow: {
+    alignItems: "stretch",
     flexDirection: "row",
-    minHeight: 38,
+    minHeight: 48,
+  },
+  tableHeaderRow: {
+    backgroundColor: theme.colors.primarySoft,
+    minHeight: 42,
+  },
+  cell: {
+    alignItems: "center",
+    borderRightColor: theme.colors.border,
+    borderRightWidth: 1,
+    justifyContent: "center",
     paddingHorizontal: theme.spacing.xs,
+    paddingVertical: theme.spacing.xs,
+  },
+  numberColumn: {
+    width: "10%",
+  },
+  itemColumn: {
+    width: "25%",
+  },
+  descriptionColumn: {
+    width: "41%",
+  },
+  priceColumn: {
+    width: "24%",
+  },
+  lastColumn: {
+    borderRightWidth: 0,
   },
   headerText: {
     color: theme.colors.text,
-    fontSize: theme.typography.compact,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     textAlign: "center",
   },
-  numberColumn: {
-    width: 26,
-  },
-  itemColumn: {
-    flex: 0.85,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  descriptionColumn: {
-    flex: 1.35,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  priceColumn: {
-    width: 66,
-  },
-  itemRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    minHeight: 50,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  itemDivider: {
-    borderBottomColor: theme.colors.border,
-    borderBottomWidth: 1,
-  },
-  number: {
+  numberText: {
     color: theme.colors.text,
-    fontSize: theme.typography.compact,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   itemName: {
     color: theme.colors.text,
-    fontSize: theme.typography.compact,
-    fontWeight: "600",
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+    textAlign: "center",
+    width: "100%",
   },
   description: {
     color: theme.colors.text,
     fontSize: theme.typography.compact,
-    lineHeight: 15,
+    lineHeight: 16,
+    textAlign: "center",
+    width: "100%",
   },
   price: {
     color: theme.colors.text,
-    fontSize: theme.typography.compact,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
-    textAlign: "right",
+    textAlign: "center",
+    width: "100%",
+  },
+  rowDivider: {
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+  },
+  emptyItemsCard: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    padding: theme.spacing.md,
   },
   emptyItems: {
     color: theme.colors.muted,
@@ -167,7 +101,7 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     flexDirection: "row",
     gap: theme.spacing.xs,

@@ -24,8 +24,10 @@ type CalendarWeek = (Date | null)[];
 interface DateSelectionCalendarProps {
   currentDate: Date;
   selectedDate: Date | null;
+  minimumDate?: Date;
   maximumDate?: Date;
   accentColor?: string;
+  allowPastDates?: boolean;
   onSelectDate: (date: Date) => void;
   onChangeMonth: (amount: number) => void;
   onChangeYear: (amount: number) => void;
@@ -120,14 +122,18 @@ function MonthNavigation({
 function CalendarDay({
   date,
   selectedDate,
+  minimumDate,
   maximumDate,
   accentColor,
+  allowPastDates = false,
   onSelect,
 }: {
   date: Date | null;
   selectedDate: Date | null;
+  minimumDate?: Date;
   maximumDate?: Date;
   accentColor?: string;
+  allowPastDates?: boolean;
   onSelect: (date: Date) => void;
 }) {
   const isSelected =
@@ -148,7 +154,20 @@ function CalendarDay({
         maximumDate.getMonth(),
         maximumDate.getDate(),
       ).getTime();
-  const isDisabled = !date || isPast || isAfterMaximumDate;
+  const isBeforeMinimumDate =
+    date !== null &&
+    minimumDate !== undefined &&
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() <
+      new Date(
+        minimumDate.getFullYear(),
+        minimumDate.getMonth(),
+        minimumDate.getDate(),
+      ).getTime();
+  const isDisabled =
+    !date ||
+    (!allowPastDates && isPast) ||
+    isAfterMaximumDate ||
+    isBeforeMinimumDate;
 
   return (
     <TouchableOpacity
@@ -179,8 +198,10 @@ function CalendarDay({
 export function DateSelectionCalendar({
   currentDate,
   selectedDate,
+  minimumDate,
   maximumDate,
   accentColor,
+  allowPastDates = false,
   onSelectDate,
   onChangeMonth,
   onChangeYear,
@@ -213,8 +234,10 @@ export function DateSelectionCalendar({
                 key={dayIndex}
                 date={date}
                 selectedDate={selectedDate}
+                minimumDate={minimumDate}
                 maximumDate={maximumDate}
                 accentColor={accentColor}
+                allowPastDates={allowPastDates}
                 onSelect={onSelectDate}
               />
             ))}
