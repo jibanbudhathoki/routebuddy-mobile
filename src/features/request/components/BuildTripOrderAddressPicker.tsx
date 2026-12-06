@@ -139,7 +139,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   addressOptionSelected: {
     backgroundColor: theme.colors.requestSoft,
-    borderColor: theme.colors.request,
+    borderColor: theme.colors.requestAccent,
   },
   addressDetails: {
     flex: 1,

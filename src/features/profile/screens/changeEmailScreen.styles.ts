@@ -75,7 +75,7 @@ export const styles = StyleSheet.create((theme) => ({
   introBadgeText: {
     fontSize: 12,
     fontWeight: "700",
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
   },
   introSubtitle: {
     fontSize: 13,
@@ -182,7 +182,7 @@ export const styles = StyleSheet.create((theme) => ({
   editEmailLink: {
     fontSize: 13,
     fontWeight: "600",
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     textDecorationLine: "underline",
   },
   codeEntryContainer: {
@@ -205,11 +205,11 @@ export const styles = StyleSheet.create((theme) => ({
     maxWidth: 50,
   },
   activeCodeCell: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderWidth: 2,
   },
   filledCodeCell: {
-    borderColor: theme.colors.primaryRaised,
+    borderColor: theme.colors.primaryAccent,
   },
   codeDigit: {
     color: theme.colors.text,
@@ -237,7 +237,7 @@ export const styles = StyleSheet.create((theme) => ({
   resendButtonText: {
     fontSize: 14,
     fontWeight: "700",
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
   },
   buttonContainer: {
     marginTop: theme.spacing.sm,

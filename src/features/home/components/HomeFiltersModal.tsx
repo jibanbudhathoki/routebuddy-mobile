@@ -13,10 +13,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useUnistyles } from "react-native-unistyles";
 
 import { DateSelectionCalendar } from "../../../shared/components/DateSelectionCalendar";
+import { formatLocalDate } from "../../../shared/utils/dateFormat";
 import { HomeFilterDropdown } from "./HomeFilterDropdown";
 import { homeFiltersModalStyles as styles } from "./HomeFiltersModal.styles";
 import type { HomeFilterOption } from "../types/homeFilters";
-import { formatFilterDate, parseFilterDate } from "../utils/homeFilterOptions";
+import { parseFilterDate } from "../utils/homeFilterOptions";
 
 type DateRangeBoundary = "from" | "to";
 
@@ -96,7 +97,7 @@ export function HomeFiltersModal({
 
   const selectRangeDate = (date: Date) => {
     if (!dateRangeBoundary) return;
-    const value = formatFilterDate(date);
+    const value = formatLocalDate(date);
     setDraft((current) =>
       dateRangeBoundary === "from"
         ? { ...current, dateFrom: value }
@@ -288,7 +289,7 @@ export function HomeFiltersModal({
                       : undefined
                   }
                   allowPastDates
-                  accentColor={theme.colors.primary}
+                  accentColor={theme.colors.primaryAccent}
                   onSelectDate={selectRangeDate}
                   onChangeMonth={(amount) =>
                     setCurrentCalendarDate(

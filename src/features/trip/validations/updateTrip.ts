@@ -1,7 +1,7 @@
 import { z } from "zod";
 
+import { formatLocalDate } from "../../../shared/utils/dateFormat";
 import {
-  formatTripCalendarDate,
   getTripDepartureDayBounds,
   parseTripCalendarDate,
 } from "../utils/tripDate";
@@ -13,7 +13,7 @@ const departureDateSchema = z
   })
   .transform((value) => {
     const date = parseTripCalendarDate(value);
-    return date ? formatTripCalendarDate(date) : value;
+    return date ? formatLocalDate(date) : value;
   });
 
 export const updateTripSchema = z

@@ -91,7 +91,7 @@ export function HomeFilterDropdown({
                     <MaterialCommunityIcons
                       name="check"
                       size={18}
-                      color={theme.colors.primary}
+                      color={theme.colors.primaryAccent}
                     />
                   ) : null}
                 </Pressable>

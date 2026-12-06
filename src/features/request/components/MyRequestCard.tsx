@@ -1,9 +1,9 @@
 import { Share } from "react-native";
 
 import { RequestCard } from "../../../shared/components/RequestCard";
+import { formatUtcDate } from "../../../shared/utils/utcDateFormat";
 import type { MyRequestListItem } from "../types/request";
 import { createRequestSharePayload } from "../utils/createRequestSharePayload";
-import { formatRequestDate } from "../utils/requestFormatters";
 
 interface MyRequestCardProps {
   request: MyRequestListItem;
@@ -27,8 +27,8 @@ export function MyRequestCard({
       status={request.status}
       origin={request.origin || request.deliveryCity}
       destination={request.destination || request.deliveryCity}
-      neededDate={formatRequestDate(request.neededBy)}
-      latestDate={formatRequestDate(request.latestDeliveryBy)}
+      neededDate={formatUtcDate(request.neededBy)}
+      latestDate={formatUtcDate(request.latestDeliveryBy)}
       stores={request.stores ?? []}
       totalCost={request.totalCost ?? "-"}
       storeImagesByName={storeImagesByName}

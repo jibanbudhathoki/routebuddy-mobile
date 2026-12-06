@@ -104,7 +104,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   checkboxChecked: {
     backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   itemInfo: {
     flex: 1,

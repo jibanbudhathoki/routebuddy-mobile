@@ -93,7 +93,7 @@ export function MarketplaceRequestDetailsScreen() {
             <AppRefreshControl
               refreshing={isRefetching}
               onRefresh={() => void refetch()}
-              color={theme.colors.request}
+              color={theme.colors.requestAccent}
             />
           ) : undefined}
         >

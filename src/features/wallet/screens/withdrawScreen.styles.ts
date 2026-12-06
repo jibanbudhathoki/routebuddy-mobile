@@ -83,7 +83,7 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   maxButtonText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     fontSize: 13,
     fontWeight: "700",
   },

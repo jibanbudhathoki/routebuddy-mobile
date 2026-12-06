@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 
 import { MessageRequestCard } from "./MessageRequestCard";
 import type { ChatRequestOffer } from "../types/message.types";
@@ -38,7 +38,6 @@ export function RequestOfferMessageCard({
   onDoubleTap,
   onAction,
 }: RequestOfferMessageCardProps) {
-  const { theme } = useUnistyles();
   const status = offer.status || "sent";
   const normalizedStatus = status.toLowerCase();
   const canRespond = ["pending", "open"].includes(normalizedStatus);

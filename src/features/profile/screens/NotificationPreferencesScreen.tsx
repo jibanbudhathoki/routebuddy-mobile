@@ -340,7 +340,7 @@ export function NotificationPreferencesScreen() {
                           disabled={updatePreferences.isPending}
                           trackColor={{
                             false: theme.colors.border,
-                            true: theme.colors.primary,
+                            true: theme.colors.controlActive,
                           }}
                           thumbColor={
                             preferences[option.key]

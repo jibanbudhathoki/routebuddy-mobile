@@ -72,7 +72,7 @@ export function RequestDetailsScreen() {
             <MaterialCommunityIcons
               name="chevron-left"
               size={25}
-              color={theme.colors.request}
+              color={theme.colors.requestAccent}
             />
           </Pressable>
           <Text style={styles.headerTitle}>Request Details</Text>
@@ -87,7 +87,7 @@ export function RequestDetailsScreen() {
             <MaterialCommunityIcons
               name="dots-horizontal"
               size={22}
-              color={theme.colors.request}
+              color={theme.colors.requestAccent}
             />
           </Pressable>
         </View>
@@ -99,7 +99,7 @@ export function RequestDetailsScreen() {
             <AppRefreshControl
               refreshing={isRefetching}
               onRefresh={() => void refetch()}
-              color={theme.colors.request}
+              color={theme.colors.requestAccent}
             />
           ) : undefined}
         >

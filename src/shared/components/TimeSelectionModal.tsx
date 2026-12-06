@@ -162,7 +162,7 @@ export function TimeSelectionModal({
               <MaterialCommunityIcons
                 name="clock-outline"
                 size={21}
-                color={theme.colors.primary}
+                color={theme.colors.primaryAccent}
               />
             </View>
             <Text style={styles.title}>{title}</Text>

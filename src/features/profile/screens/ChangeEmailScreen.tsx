@@ -118,7 +118,7 @@ export function ChangeEmailScreen() {
                   <MaterialCommunityIcons
                     name="email-sync-outline"
                     size={18}
-                    color={theme.colors.primary}
+                    color={theme.colors.primaryAccent}
                   />
                   <Text style={styles.introBadgeText}>Email Settings</Text>
                 </View>
@@ -203,7 +203,7 @@ export function ChangeEmailScreen() {
                 <MaterialCommunityIcons
                   name="shield-check-outline"
                   size={20}
-                  color={theme.colors.primary}
+                  color={theme.colors.primaryAccent}
                   style={styles.noticeIcon}
                 />
                 <Text style={styles.noticeText}>

@@ -24,6 +24,7 @@ export function SkeletonImage({
   onLoad,
   onError,
   source,
+  cachePolicy = "disk",
   ...imageProps
 }: SkeletonImageProps) {
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -39,6 +40,7 @@ export function SkeletonImage({
     <View style={[styles.container, containerStyle]}>
       <Image
         {...imageProps}
+        cachePolicy={cachePolicy}
         source={source}
         style={[NativeStyleSheet.absoluteFill, imageStyle]}
         onLoad={(event) => {

@@ -2,9 +2,9 @@ import { Share } from "react-native";
 import { useRouter } from "expo-router";
 
 import { RequestCard } from "../../../shared/components/RequestCard";
+import { formatUtcDate } from "../../../shared/utils/utcDateFormat";
 import type { MyRequestListItem } from "../../request/types/request";
 import { createRequestSharePayload } from "../../request/utils/createRequestSharePayload";
-import { formatRequestDate } from "../../request/utils/requestFormatters";
 
 interface HomeRequestCardProps {
   request: MyRequestListItem;
@@ -24,8 +24,8 @@ export function HomeRequestCard({
       status={request.status}
       origin={request.origin}
       destination={request.destination}
-      neededDate={formatRequestDate(request.neededBy)}
-      latestDate={formatRequestDate(request.latestDeliveryBy)}
+      neededDate={formatUtcDate(request.neededBy)}
+      latestDate={formatUtcDate(request.latestDeliveryBy)}
       stores={request.stores ?? []}
       totalCost={request.totalCost ?? "-"}
       storeImagesByName={storeImagesByName}

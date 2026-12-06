@@ -48,7 +48,12 @@ function ImageGallery({ uris }: { uris: readonly string[] }) {
         accessibilityLabel={`View ${uris.length} photos`}
         onPress={() => setViewerOpen(true)}
       >
-        <PhotoGrid imageUris={uris} maxWidth={mediaWidth} />
+        <PhotoGrid
+          imageUris={uris}
+          maxWidth={mediaWidth}
+          cachePolicy="memory-disk"
+          priority="high"
+        />
       </Pressable>
       <Modal
         animationType="fade"
@@ -105,10 +110,11 @@ function ImageGallery({ uris }: { uris: readonly string[] }) {
               })}
               onMomentumScrollEnd={updateSelectedPhotoIndex}
               pagingEnabled
-              renderItem={({ item }) => (
+              renderItem={({ item, index }) => (
                 <SkeletonImage
                   contentFit="contain"
                   source={{ uri: item }}
+                  priority={index === selectedPhotoIndex ? "high" : "normal"}
                   containerStyle={[
                     styles.photoPage,
                     { height: photoViewerHeight, width },
@@ -173,6 +179,8 @@ function ImageAttachment({ uri }: { uri: string }) {
           <SkeletonImage
             accessibilityLabel="Attached image"
             contentFit="cover"
+            cachePolicy="memory-disk"
+            priority="high"
             onError={() => setHasLoadError(true)}
             source={{ uri }}
             containerStyle={[

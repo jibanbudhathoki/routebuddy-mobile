@@ -213,7 +213,9 @@ export function RequestStatusOptionsSheet({
                         name={selected ? "check-circle" : "chevron-right"}
                         size={18}
                         color={
-                          selected ? theme.colors.primary : theme.colors.muted
+                          selected
+                            ? theme.colors.primaryAccent
+                            : theme.colors.muted
                         }
                       />
                     )}

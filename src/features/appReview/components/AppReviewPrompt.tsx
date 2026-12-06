@@ -97,7 +97,7 @@ export function AppReviewPrompt({
                   size={34}
                   color={
                     rating >= value
-                      ? theme.colors.secondary
+                      ? theme.colors.warningText
                       : theme.colors.muted
                   }
                 />

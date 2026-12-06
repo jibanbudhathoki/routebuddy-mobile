@@ -72,6 +72,6 @@ export const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.onPrimary,
   },
   selectedCountText: {
-    color: theme.colors.request,
+    color: theme.colors.requestAccent,
   },
 }));

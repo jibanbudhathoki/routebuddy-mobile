@@ -3,6 +3,7 @@ import { useRequestDetails } from "../../request/hooks/useRequestDetails";
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { useStores } from "../../../shared/store/hooks/useStores";
 import { calculateEstimate } from "../../../shared/utils/pricing";
+import { parseCurrencyAmount } from "../utils/paymentAmounts";
 
 interface UseCheckoutOrderDataParams {
   postId: string;
@@ -201,16 +202,4 @@ interface BreakdownRow {
   label: string;
   value: number | null;
   showInfo?: boolean;
-}
-
-function parseCurrencyAmount(
-  value: string | number | null | undefined,
-): number | null {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : null;
-  }
-  if (!value) return null;
-
-  const amount = Number(value.replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(amount) ? amount : null;
 }

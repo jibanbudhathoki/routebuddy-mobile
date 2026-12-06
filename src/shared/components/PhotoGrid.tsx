@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ImageProps } from "expo-image";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SkeletonImage } from "./SkeletonImage";
@@ -12,6 +13,8 @@ interface PhotoGridProps {
   centered?: boolean;
   onPressImage?: (uri: string, index: number) => void;
   renderImageOverlay?: (index: number) => ReactNode;
+  cachePolicy?: ImageProps["cachePolicy"];
+  priority?: ImageProps["priority"];
 }
 
 export function PhotoGrid({
@@ -23,6 +26,8 @@ export function PhotoGrid({
   centered = false,
   onPressImage,
   renderImageOverlay,
+  cachePolicy = "disk",
+  priority = "normal",
 }: PhotoGridProps) {
   const { theme } = useUnistyles();
   const { width: screenWidth } = useWindowDimensions();
@@ -76,6 +81,8 @@ export function PhotoGrid({
                 >
                   <SkeletonImage
                     contentFit="cover"
+                    cachePolicy={cachePolicy}
+                    priority={priority}
                     source={{ uri }}
                     containerStyle={styles.image}
                     imageStyle={styles.image}
@@ -84,6 +91,8 @@ export function PhotoGrid({
               ) : (
                 <SkeletonImage
                   contentFit="cover"
+                  cachePolicy={cachePolicy}
+                  priority={priority}
                   source={{ uri }}
                   containerStyle={styles.image}
                   imageStyle={styles.image}

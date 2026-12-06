@@ -253,7 +253,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   addButton: {
     alignItems: "center",
-    borderColor: theme.colors.request,
+    borderColor: theme.colors.requestAccent,
     borderRadius: theme.radius.sm,
     borderStyle: "dashed",
     borderWidth: 1,

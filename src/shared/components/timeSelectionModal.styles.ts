@@ -82,7 +82,7 @@ export const timeSelectionModalStyles = StyleSheet.create((theme) => ({
   },
   periodSelector: {
     backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     marginLeft: theme.spacing.sm,

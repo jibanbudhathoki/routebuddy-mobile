@@ -1,4 +1,3 @@
-import React from "react";
 import { useRouter } from "expo-router";
 import { DateSelectionScreen } from "../../../shared/components/DateSelectionScreen";
 import { useUnistyles } from "react-native-unistyles";
@@ -37,7 +36,7 @@ export function SelectDayScreen() {
       headerTitle="Select Day"
       title={"Select the day you need\nyour items."}
       initialDate={initialDate}
-      accentColor={theme.colors.request}
+      accentColor={theme.colors.requestAccent}
       onContinue={handleContinue}
       onClose={() => router.back()}
     />

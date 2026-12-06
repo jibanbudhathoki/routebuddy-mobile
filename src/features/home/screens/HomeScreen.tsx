@@ -103,12 +103,14 @@ export function HomeScreen() {
   );
 
   const filteredTrips = useMemo(() => {
+    if (mode !== "trips") return [];
+
     const query = search.trim().toLowerCase();
+    const selectedOrigin = normalizeFilterValue(originFilter);
+    const selectedDestination = normalizeFilterValue(destinationFilter);
+    const selectedStore = normalizeFilterValue(storeFilter);
 
     return visibleTrips.filter((trip) => {
-      const selectedOrigin = normalizeFilterValue(originFilter);
-      const selectedDestination = normalizeFilterValue(destinationFilter);
-      const selectedStore = normalizeFilterValue(storeFilter);
       const matchesOrigin =
         !selectedOrigin ||
         normalizeFilterValue(trip.origin) === selectedOrigin;
@@ -148,6 +150,7 @@ export function HomeScreen() {
     dateFromFilter,
     dateToFilter,
     destinationFilter,
+    mode,
     originFilter,
     search,
     storeFilter,
@@ -155,12 +158,14 @@ export function HomeScreen() {
   ]);
 
   const filteredRequests = useMemo(() => {
+    if (mode !== "requests") return [];
+
     const query = search.trim().toLowerCase();
+    const selectedOrigin = normalizeFilterValue(originFilter);
+    const selectedDestination = normalizeFilterValue(destinationFilter);
+    const selectedStore = normalizeFilterValue(storeFilter);
 
     return visibleRequests.filter((request) => {
-      const selectedOrigin = normalizeFilterValue(originFilter);
-      const selectedDestination = normalizeFilterValue(destinationFilter);
-      const selectedStore = normalizeFilterValue(storeFilter);
       const matchesOrigin =
         !selectedOrigin ||
         normalizeFilterValue(request.origin) === selectedOrigin;
@@ -202,6 +207,7 @@ export function HomeScreen() {
     dateFromFilter,
     dateToFilter,
     destinationFilter,
+    mode,
     originFilter,
     search,
     storeFilter,
@@ -274,7 +280,6 @@ export function HomeScreen() {
       />
       <HomeResultsList
         mode={mode}
-        trips={visibleTrips}
         requests={visibleRequests}
         filteredTrips={filteredTrips}
         filteredRequests={filteredRequests}

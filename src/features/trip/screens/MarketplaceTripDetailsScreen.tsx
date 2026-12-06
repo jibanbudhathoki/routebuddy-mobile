@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { Pressable, ScrollView, Share, Text, View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
 import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
@@ -22,7 +22,6 @@ import { createTripSharePayload } from "../utils/createTripSharePayload";
 export function MarketplaceTripDetailsScreen() {
   const router = useRouter();
   const { uid } = useLocalSearchParams<{ uid?: string }>();
-  const { theme } = useUnistyles();
   const { showToast } = useToast();
   const {
     uid: currentUserUid,

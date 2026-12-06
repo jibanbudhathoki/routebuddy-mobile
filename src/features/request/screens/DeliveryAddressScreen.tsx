@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -7,7 +7,6 @@ import { useRouter } from "expo-router";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useRequestCreation } from "../context/RequestCreationContext";
 import { useAddresses } from "../../../shared/address/hooks/useAddresses";
-import { Address } from "../../../shared/address/types/address";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
@@ -225,7 +224,7 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
   },
   addressCardSelected: {
-    borderColor: theme.colors.request,
+    borderColor: theme.colors.requestAccent,
     backgroundColor: theme.colors.requestSoft,
   },
   iconContainer: {
@@ -260,7 +259,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   checkboxSelected: {
     backgroundColor: theme.colors.request,
-    borderColor: theme.colors.request,
+    borderColor: theme.colors.requestAccent,
   },
   addNewAddressBtn: {
     flexDirection: "row",

@@ -3,10 +3,10 @@ import { messageService } from "../services/messageService";
 import { chatMediaService } from "../services/chatMediaService";
 import type {
   CreateConversationData,
+  InboxMessage,
   SendMessageData,
 } from "../types/message.types";
 import type { ChatMediaFile } from "../types/chatMedia.types";
-import type { InboxMessage } from "../types/message.types";
 import { formatMessagePreview } from "../utils/messagePreview";
 
 export const messageKeys = {
@@ -128,7 +128,7 @@ export const useSendConversationMessage = (conversationId: string) => {
   return useMutation({
     mutationFn: (data: SendMessageData) =>
       messageService.sendMessage(conversationId, data),
-    onSuccess: async (message) => {
+    onSuccess: (message) => {
       queryClient.setQueryData(
         messageKeys.messages(conversationId),
         (currentMessages: typeof message[] | undefined) => {
@@ -161,7 +161,7 @@ export const useSendConversationMessage = (conversationId: string) => {
               : conversation,
           ),
       );
-      await queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: messageKeys.conversations(),
       });
     },

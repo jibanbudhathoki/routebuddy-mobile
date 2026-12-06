@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { getInitials } from "../../../shared/utils/getInitials";
 import type { TripOrder } from "../types/trip";
 
 interface TripOrdersSectionProps {
@@ -117,19 +118,6 @@ export function RequesterAvatar({
       <Text style={styles.initials}>{getInitials(name)}</Text>
     </View>
   );
-}
-
-function getInitials(name: string | null | undefined) {
-  const safeName = typeof name === "string" ? name.trim() : "";
-  const initials = safeName
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  return initials || "?";
 }
 
 function formatStatus(status: string) {

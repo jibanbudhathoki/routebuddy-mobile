@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
@@ -127,8 +127,8 @@ export function AddPaymentMethodForm({
               textColor: theme.colors.text,
               placeholderColor: theme.colors.muted,
               textErrorColor: theme.colors.error,
-              cursorColor: theme.colors.primary,
-              borderColor: theme.colors.border,
+              cursorColor: theme.colors.primaryAccent,
+              borderColor: theme.colors.controlBorder,
               borderRadius: theme.radius.sm,
               borderWidth: 1,
               fontSize: 15,
@@ -204,7 +204,7 @@ const styles = StyleSheet.create((theme) => ({
   inputWithIcon: {
     backgroundColor: theme.colors.background,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     borderRadius: theme.radius.sm,
     paddingHorizontal: theme.spacing.md,
     flexDirection: "row",

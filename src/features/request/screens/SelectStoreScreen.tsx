@@ -1,4 +1,3 @@
-import React from "react";
 import { useRouter } from "expo-router";
 import { useUnistyles } from "react-native-unistyles";
 import { CitySelectionScreen } from "../../../shared/components/CitySelectionScreen";
@@ -18,7 +17,7 @@ export function SelectStoreScreen() {
         promptSubtitle="Choose a city first. Stores will be shown for this city."
         initialCityUid={requestData.originCityUid}
         initialCityName={requestData.originCityName}
-        accentColor={theme.colors.request}
+        accentColor={theme.colors.requestAccent}
         accentSoftColor={theme.colors.requestSoft}
         onClose={() => router.back()}
         onSave={(originCityUid, originCityName) => {
@@ -38,7 +37,7 @@ export function SelectStoreScreen() {
     <SharedStoreSelectionScreen
       initialSelectedStores={requestData.stores || []}
       cityUid={requestData.originCityUid}
-      accentColor={theme.colors.request}
+      accentColor={theme.colors.requestAccent}
       accentSoftColor={theme.colors.requestSoft}
       onClose={() => router.back()}
       onSave={(selectedStores) => {

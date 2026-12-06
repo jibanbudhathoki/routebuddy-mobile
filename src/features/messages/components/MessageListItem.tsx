@@ -1,6 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, Animated } from 'react-native';
-import type { ImageSourcePropType } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Animated,
+  type ImageSourcePropType,
+} from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Swipeable } from 'react-native-gesture-handler';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -90,6 +95,8 @@ export function MessageListItem({
               containerStyle={styles.avatar}
               imageStyle={styles.avatar}
               contentFit="cover"
+              cachePolicy="memory-disk"
+              priority="high"
               onError={() => setHasAvatarLoadError(true)}
             />
           ) : (
@@ -121,7 +128,7 @@ export function MessageListItem({
                 size={16}
                 color={
                   latestMessageIsRead
-                    ? theme.colors.primary
+                    ? theme.colors.primaryAccent
                     : theme.colors.muted
                 }
                 style={styles.sentStatus}
@@ -206,7 +213,7 @@ const styles = StyleSheet.create((theme) => ({
     marginLeft: theme.spacing.sm,
   },
   unreadTimestamp: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     fontWeight: "600",
   },
   previewRow: {

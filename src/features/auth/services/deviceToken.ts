@@ -6,7 +6,7 @@ import { getMessaging, getToken } from '@react-native-firebase/messaging';
 import { apiRequest } from '../../../shared/api/apiClient';
 import { getAuthSession } from './authStorage';
 import { deviceTokenStorage } from '../../../shared/storage/deviceTokenStorage';
-import { apiEndpoints } from '../../../constant/url';
+import { apiEndpoints } from '../../../shared/api/apiEndpoints';
 
 type DeviceTokenResponse = {
   success?: boolean;

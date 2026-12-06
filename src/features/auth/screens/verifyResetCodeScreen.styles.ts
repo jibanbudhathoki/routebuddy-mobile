@@ -77,7 +77,7 @@ export const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.error,
   },
   activeCodeCell: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderWidth: 2,
   },
   codeDigit: {

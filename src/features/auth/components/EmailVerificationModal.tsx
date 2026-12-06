@@ -205,7 +205,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   codeCell: {
     alignItems: 'center',
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     flex: 1,
@@ -237,7 +237,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing.xs,
   },
   resendButtonText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     fontSize: 14,
     fontWeight: '700',
   },

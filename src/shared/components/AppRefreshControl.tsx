@@ -21,7 +21,7 @@ export function AppRefreshControl({
   children,
 }: AppRefreshControlProps) {
   const { theme } = useUnistyles();
-  const indicatorColor = color ?? theme.colors.primary;
+  const indicatorColor = color ?? theme.colors.primaryAccent;
 
   return (
     <RefreshControl

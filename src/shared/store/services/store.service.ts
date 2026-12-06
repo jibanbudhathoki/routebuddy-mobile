@@ -1,5 +1,5 @@
 import { apiRequest } from '../../api/apiClient';
-import { apiEndpoints } from '../../../constant/url';
+import { apiEndpoints } from '../../api/apiEndpoints';
 import type { GetStoresParams, StoreResponse } from '../types/store';
 
 export const storeService = {

@@ -4,8 +4,10 @@ import { usePathname } from "expo-router";
 import { ApiError } from "../../../shared/api/apiClient";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { getAuthSession } from "../../auth/services/authStorage";
-import { getRequestDetails } from "../services/request.service";
-import { requestService } from "../services/request.service";
+import {
+  getRequestDetails,
+  requestService,
+} from "../services/request.service";
 import {
   listPendingTripOrders,
   untrackPendingTripOrder,

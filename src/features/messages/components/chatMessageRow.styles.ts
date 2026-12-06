@@ -42,7 +42,7 @@ export const styles = StyleSheet.create((theme) => ({
     marginRight: theme.spacing.xs,
   },
   selectedBubble: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderWidth: 2,
     paddingRight: theme.spacing.lg,
   },
@@ -75,7 +75,7 @@ export const styles = StyleSheet.create((theme) => ({
     fontWeight: "700",
   },
   messageReplyQuote: {
-    borderLeftColor: theme.colors.primary,
+    borderLeftColor: theme.colors.primaryAccent,
     borderLeftWidth: 2,
     marginBottom: theme.spacing.xs,
     paddingLeft: theme.spacing.xs,

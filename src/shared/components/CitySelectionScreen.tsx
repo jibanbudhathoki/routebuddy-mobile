@@ -214,7 +214,11 @@ function CityRow({
       <MaterialCommunityIcons
         name={selected ? "check-circle" : "chevron-right"}
         size={22}
-        color={selected ? accentColor ?? theme.colors.primary : theme.colors.muted}
+        color={
+          selected
+            ? accentColor ?? theme.colors.primaryAccent
+            : theme.colors.muted
+        }
       />
     </TouchableOpacity>
   );

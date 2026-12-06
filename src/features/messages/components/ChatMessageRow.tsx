@@ -216,7 +216,7 @@ export function ChatMessageRow({
                     size={12}
                     color={
                       latestImageMessage.isRead
-                        ? theme.colors.primary
+                        ? theme.colors.primaryAccent
                         : theme.colors.muted
                     }
                     accessibilityLabel={

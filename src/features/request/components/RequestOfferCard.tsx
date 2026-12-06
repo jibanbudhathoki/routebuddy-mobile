@@ -3,8 +3,11 @@ import { Image } from "expo-image";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import {
+  formatUtcDate,
+  formatUtcTime,
+} from "../../../shared/utils/utcDateFormat";
 import type { RequestAction, RequestOffer } from "../types/requestOffer";
-import { formatRequestDate, formatRequestTime } from "../utils/requestFormatters";
 
 interface RequestOfferCardProps {
   offer: RequestOffer;
@@ -76,13 +79,13 @@ export function RequestOfferCard({
         <MaterialCommunityIcons
           name="calendar-clock-outline"
           size={17}
-          color={theme.colors.request}
+          color={theme.colors.requestAccent}
         />
         <View>
           <Text style={styles.detailLabel}>Proposed delivery by</Text>
           <Text style={styles.detailValue}>
-            {formatRequestDate(offer.proposedLatestBy)} at{" "}
-            {formatRequestTime(offer.proposedLatestBy)}
+            {formatUtcDate(offer.proposedLatestBy)} at{" "}
+            {formatUtcTime(offer.proposedLatestBy)}
           </Text>
         </View>
       </View>
@@ -96,8 +99,8 @@ export function RequestOfferCard({
 
       {offer.createdAt ? (
         <Text style={styles.createdAt}>
-          Received {formatRequestDate(offer.createdAt)} at{" "}
-          {formatRequestTime(offer.createdAt)}
+          Received {formatUtcDate(offer.createdAt)} at{" "}
+          {formatUtcTime(offer.createdAt)}
         </Text>
       ) : null}
 

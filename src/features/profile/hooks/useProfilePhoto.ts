@@ -2,8 +2,10 @@ import * as ImagePicker from "expo-image-picker";
 import { useRef, useState } from "react";
 
 import { useToast } from "../../../shared/components/ToastProvider";
-import { profileService } from "../services/profile.service";
-import type { UpdateUserProfilePayload } from "../services/profile.service";
+import {
+  profileService,
+  type UpdateUserProfilePayload,
+} from "../services/profile.service";
 
 type UpdateProfile = (
   data: UpdateUserProfilePayload,

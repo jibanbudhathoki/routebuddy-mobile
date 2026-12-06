@@ -60,7 +60,7 @@ export const styles = StyleSheet.create((theme) => ({
   introBadgeText: {
     fontSize: 12,
     fontWeight: "700",
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
   },
   introSubtitle: {
     fontSize: 13,

@@ -1,5 +1,9 @@
-import type { PressableProps } from 'react-native';
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  type PressableProps,
+} from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 type ButtonProps = Omit<PressableProps, 'children'> & {

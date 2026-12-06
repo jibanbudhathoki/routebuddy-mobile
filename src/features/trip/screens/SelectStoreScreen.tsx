@@ -1,4 +1,3 @@
-import React from "react";
 import { useRouter } from "expo-router";
 import { StoreSelectionScreen as SharedStoreSelectionScreen } from "../../../shared/components/StoreSelectionScreen";
 import { useTripCreation } from "../context/TripCreationContext";

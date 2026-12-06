@@ -1,5 +1,9 @@
-import type { TextInputProps } from 'react-native';
-import { Text, TextInput, View } from 'react-native';
+import {
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 type TextFieldProps = TextInputProps & {
@@ -41,7 +45,7 @@ const styles = StyleSheet.create((theme) => ({
   inputContainer: {
     alignItems: 'center',
     backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',

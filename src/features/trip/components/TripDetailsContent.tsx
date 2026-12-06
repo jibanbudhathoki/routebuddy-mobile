@@ -1,8 +1,7 @@
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
-import type { TripDetailsResponse } from "../types/trip";
-import type { TripOrder } from "../types/trip";
+import type { TripDetailsResponse, TripOrder } from "../types/trip";
 import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { TripDetailsDriverSections } from "./TripDetailsDriverSections";
 import { TripDetailsOverview } from "./TripDetailsOverview";

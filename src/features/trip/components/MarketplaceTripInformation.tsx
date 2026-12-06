@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Image, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { getInitials } from "../../../shared/utils/getInitials";
 import type { TripDetailsResponse } from "../types/trip";
 import {
   formatApiTime,
@@ -32,7 +33,7 @@ export function MarketplaceTripInformation({
         ) : (
           <View style={styles.driverAvatarFallback}>
             <Text style={styles.driverInitials}>
-              {getInitials(trip.driver.name)}
+              {getInitials(trip.driver.name, "")}
             </Text>
           </View>
         )}
@@ -165,15 +166,6 @@ function InfoCard({
       <Text style={styles.infoText}>{description}</Text>
     </View>
   );
-}
-
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 }
 
 const styles = StyleSheet.create((theme) => ({

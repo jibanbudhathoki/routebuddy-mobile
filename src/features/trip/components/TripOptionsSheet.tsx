@@ -202,7 +202,7 @@ export function TripOptionsSheet({
                     onValueChange={onToggleOrderAvailability}
                     trackColor={{
                       false: theme.colors.border,
-                      true: theme.colors.primary,
+                      true: theme.colors.controlActive,
                     }}
                     thumbColor={theme.colors.onPrimary}
                   />

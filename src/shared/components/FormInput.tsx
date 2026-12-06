@@ -1,9 +1,15 @@
-import { View, Text, TextInput, TextInputProps, TouchableOpacity } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  type TextInputProps,
+  type StyleProp,
+  type ViewStyle,
+  type TextStyle,
+} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useState } from 'react';
-
-import { StyleProp, ViewStyle, TextStyle } from 'react-native';
 
 interface FormInputProps extends TextInputProps {
   label?: string;
@@ -71,7 +77,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     borderRadius: 12,
     minHeight: 56,
     paddingHorizontal: 16,
@@ -81,7 +87,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: 16,
   },
   inputContainerFocused: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   inputContainerError: {
     borderColor: theme.colors.error,

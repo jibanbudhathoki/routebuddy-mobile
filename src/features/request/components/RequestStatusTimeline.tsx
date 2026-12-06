@@ -7,10 +7,10 @@ import type {
   SharedRequestDetails,
 } from "../types/request";
 import {
-  formatRequestDate,
-  formatRequestMonthDay,
-  formatRequestTime,
-} from "../utils/requestFormatters";
+  formatUtcDate,
+  formatUtcMonthDay,
+  formatUtcTime,
+} from "../../../shared/utils/utcDateFormat";
 
 export type RequestStatusTimestamps = Partial<
   Record<"accepted" | "shopping" | "delivering" | "delivered", string>
@@ -54,7 +54,7 @@ export function RequestStatusTimeline({
                   : statusTimestamps?.[step.status] ??
                     (isCurrent ? updatedAt : undefined);
             const timeLabel = timestamp
-              ? `${step.status === "open" || step.status === "delivered" ? formatRequestMonthDay(timestamp) : formatRequestDate(timestamp)}\n${formatRequestTime(timestamp)}`
+              ? `${step.status === "open" || step.status === "delivered" ? formatUtcMonthDay(timestamp) : formatUtcDate(timestamp)}\n${formatUtcTime(timestamp)}`
               : isCurrent &&
                   index > 0 &&
                   normalizedStatus !== "delivered" &&
@@ -99,7 +99,7 @@ export function RequestStatusTimeline({
                     <MaterialCommunityIcons
                       name="check"
                       size={13}
-                      color={theme.colors.request}
+                      color={theme.colors.requestAccent}
                     />
                     <Text style={styles.stepDoneText}>Done</Text>
                   </View>
@@ -215,7 +215,7 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: 2,
   },
   stepDoneText: {
-    color: theme.colors.request,
+    color: theme.colors.requestAccent,
     fontSize: theme.typography.caption,
   },
 }));

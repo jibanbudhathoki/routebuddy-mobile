@@ -16,7 +16,7 @@ export function SelectOriginCityScreen() {
       promptSubtitle="Choose a city first. Stores will be shown for this city."
       initialCityUid={requestData.originCityUid}
       initialCityName={requestData.originCityName}
-      accentColor={theme.colors.request}
+      accentColor={theme.colors.requestAccent}
       accentSoftColor={theme.colors.requestSoft}
       onClose={() => router.back()}
       onSave={(originCityUid, originCityName) => {

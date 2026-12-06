@@ -63,7 +63,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   cityRowSelected: {
     backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   cityName: {
     color: theme.colors.text,
@@ -81,7 +81,7 @@ export const styles = StyleSheet.create((theme) => ({
     textAlign: "center",
   },
   retryText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     fontSize: theme.typography.body,
     fontWeight: "600",
   },

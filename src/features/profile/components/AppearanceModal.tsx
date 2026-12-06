@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Modal,
   View,
@@ -170,7 +170,7 @@ export function AppearanceModal({ visible, onClose }: AppearanceModalProps) {
 const styles = StyleSheet.create((theme) => ({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: theme.colors.overlay,
     justifyContent: "flex-end",
   },
   content: {

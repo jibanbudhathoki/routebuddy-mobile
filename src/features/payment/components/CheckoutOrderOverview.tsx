@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { StoreLogo } from "../../../shared/components/StoreLogo";
+import { PaymentSummaryRow } from "./PaymentSummaryRow";
 import {
   formatCheckoutDate,
   formatCheckoutDateTime,
@@ -89,7 +90,7 @@ export function CheckoutOrderOverview({
         <Text style={styles.summaryTitle}>Order Summary</Text>
         {showBreakdown ? (
           breakdownRows.map((row) => (
-            <SummaryRow
+            <PaymentSummaryRow
               key={row.label}
               label={row.label}
               value={row.value}
@@ -118,40 +119,6 @@ export function CheckoutOrderOverview({
         </View>
       </View>
     </>
-  );
-}
-
-function SummaryRow({
-  label,
-  value,
-  showInfo = false,
-}: {
-  label: string;
-  value: number | null;
-  showInfo?: boolean;
-}) {
-  const { theme } = useUnistyles();
-
-  return (
-    <View style={styles.summaryRow}>
-      <View style={styles.summaryLabelWithIcon}>
-        <Text style={styles.summaryLabel}>{label}</Text>
-        {showInfo ? (
-          <MaterialCommunityIcons
-            name="information-outline"
-            size={14}
-            color={theme.colors.text}
-            style={styles.infoIcon}
-          />
-        ) : null}
-      </View>
-      {value === null ? null : (
-        <View style={styles.summaryValueContainer}>
-          <Text style={styles.summarySymbol}>$</Text>
-          <Text style={styles.summaryValue}>{value.toFixed(2)}</Text>
-        </View>
-      )}
-    </View>
   );
 }
 
@@ -217,40 +184,10 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "bold",
     marginBottom: theme.spacing.lg,
   },
-  summaryRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: theme.spacing.md,
-  },
-  summaryLabelWithIcon: {
-    alignItems: "center",
-    flexDirection: "row",
-  },
   summaryLabel: {
     color: theme.colors.text,
     fontSize: 14,
     opacity: 0.8,
-  },
-  infoIcon: {
-    marginLeft: 6,
-    opacity: 0.6,
-  },
-  summaryValueContainer: {
-    alignItems: "center",
-    flexDirection: "row",
-  },
-  summarySymbol: {
-    color: theme.colors.text,
-    fontSize: 14,
-    marginRight: 6,
-    opacity: 0.8,
-  },
-  summaryValue: {
-    color: theme.colors.text,
-    fontSize: 14,
-    minWidth: 45,
-    textAlign: "right",
   },
   divider: {
     backgroundColor: theme.colors.border,

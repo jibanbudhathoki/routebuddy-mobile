@@ -1,8 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import { useState } from "react";
 import { View, type ColorValue } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { SkeletonImage } from "./SkeletonImage";
 
 interface StoreLogoProps {
   name: string;
@@ -30,12 +30,15 @@ export function StoreLogo({
       style={[styles.container, { height: size, width: size }]}
     >
       {shouldShowImage ? (
-        <Image
+        <SkeletonImage
           accessibilityLabel={`${name || "Store"} logo`}
+          cachePolicy="memory-disk"
           contentFit="contain"
           onError={() => setFailedImageUrl(normalizedImageUrl ?? null)}
+          priority="high"
           source={{ uri: normalizedImageUrl }}
-          style={styles.image}
+          containerStyle={styles.image}
+          imageStyle={styles.image}
         />
       ) : (
         <View

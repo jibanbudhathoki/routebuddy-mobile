@@ -129,7 +129,9 @@ export function MessageRequestCard({
             <MaterialCommunityIcons
               name={isRead ? "check-all" : "check"}
               size={13}
-              color={isRead ? theme.colors.primary : theme.colors.muted}
+              color={
+                isRead ? theme.colors.primaryAccent : theme.colors.muted
+              }
               accessibilityLabel={isRead ? "Read" : "Sent"}
             />
           ) : null}
@@ -178,7 +180,7 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing.sm,
   },
   selectedCard: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderWidth: 2,
   },
   content: {

@@ -3,6 +3,10 @@ import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { StoreLogo } from "../../../shared/components/StoreLogo";
+import {
+  formatShortDate,
+  formatShortTime,
+} from "../../../shared/utils/dateFormat";
 
 interface OrderSummaryTripCardProps {
   storeName: string;
@@ -41,7 +45,7 @@ export function OrderSummaryTripCard({
               style={styles.detailIcon}
             />
             <Text style={styles.tripCardDetailText}>
-              {formatDate(neededBy)}
+              {formatShortDate(neededBy)}
             </Text>
           </View>
           <Text style={styles.tripCardDetailDivider}>|</Text>
@@ -53,30 +57,13 @@ export function OrderSummaryTripCard({
               style={styles.detailIcon}
             />
             <Text style={styles.tripCardDetailText}>
-              Delivery by {formatTime(latestDeliveryTime)}
+              Delivery by {formatShortTime(latestDeliveryTime)}
             </Text>
           </View>
         </View>
       </View>
     </View>
   );
-}
-
-function formatDate(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function formatTime(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 const styles = StyleSheet.create((theme) => ({

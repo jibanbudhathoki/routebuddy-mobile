@@ -112,7 +112,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   loginButton: {
     alignItems: 'center',
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     flexDirection: 'row',

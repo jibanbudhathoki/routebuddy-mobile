@@ -1,4 +1,4 @@
-import { apiEndpoints } from "../../../constant/url";
+import { apiEndpoints } from "../../../shared/api/apiEndpoints";
 import { apiRequest } from "../../../shared/api/apiClient";
 import {
   profileApiResponseSchema,

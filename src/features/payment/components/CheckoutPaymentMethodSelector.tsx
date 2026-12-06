@@ -66,7 +66,7 @@ export function CheckoutPaymentMethodSelector({
                 <MaterialCommunityIcons
                   name="credit-card-outline"
                   size={20}
-                  color={theme.colors.primary}
+                  color={theme.colors.primaryAccent}
                   style={styles.methodIcon}
                 />
 
@@ -88,7 +88,7 @@ export function CheckoutPaymentMethodSelector({
                   <MaterialCommunityIcons
                     name="check-circle"
                     size={20}
-                    color={theme.colors.primary}
+                    color={theme.colors.primaryAccent}
                   />
                 ) : null}
               </TouchableOpacity>
@@ -131,7 +131,10 @@ export function CheckoutPaymentMethodSelector({
 
             <View style={styles.cardLogos}>
               <Text
-                style={[styles.cardLogoText, { color: theme.colors.primary }]}
+                style={[
+                  styles.cardLogoText,
+                  { color: theme.colors.primaryAccent },
+                ]}
               >
                 VISA
               </Text>
@@ -171,12 +174,12 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing.md,
   },
   selectorSelected: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     backgroundColor: theme.colors.primarySoft,
   },
   radioSelected: {
     alignItems: "center",
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: 10,
     borderWidth: 2,
     height: 20,

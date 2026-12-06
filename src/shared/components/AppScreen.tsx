@@ -1,7 +1,6 @@
 import type { PropsWithChildren } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
-import { View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getTopSafeAreaInset } from "../utils/safeArea";
 
@@ -18,7 +17,6 @@ export function AppScreen({
   style,
 }: AppScreenProps) {
   const insets = useSafeAreaInsets();
-  const { theme } = useUnistyles();
 
   return (
     <View

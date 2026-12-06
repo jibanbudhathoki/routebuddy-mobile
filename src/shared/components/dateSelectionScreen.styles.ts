@@ -60,7 +60,7 @@ export const dateSelectionScreenStyles = StyleSheet.create((theme) => ({
   },
   timeButtonPressed: {
     backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   timeIcon: {
     color: theme.colors.text,

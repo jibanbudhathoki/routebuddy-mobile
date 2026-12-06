@@ -4,13 +4,12 @@ import {
   Text,
   TouchableOpacity,
 } from "react-native";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { FlatList } from "react-native-gesture-handler";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback } from "react";
 import { MessageListItem } from "../components/MessageListItem";
 import { MessageDialog, type MessageDialogAction } from "../components/MessageDialog";
 import {
@@ -274,14 +273,14 @@ const styles = StyleSheet.create((theme) => ({
   },
   selectedFilterChip: {
     backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   filterLabel: {
     color: theme.colors.muted,
     fontSize: 13,
   },
   selectedFilterLabel: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     fontWeight: "700",
   },
   listContent: {

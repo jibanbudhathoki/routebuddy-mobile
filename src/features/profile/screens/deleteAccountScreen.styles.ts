@@ -117,11 +117,11 @@ export const styles = StyleSheet.create((theme) => ({
   },
   reasonRowSelected: {
     backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   radioSelected: {
     alignItems: "center",
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: 10,
     borderWidth: 2,
     height: 18,

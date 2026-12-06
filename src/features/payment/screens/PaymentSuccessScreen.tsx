@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
   ScrollView,
-  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -72,8 +71,6 @@ export function PaymentSuccessScreen() {
     tripOrderConversation?.orderUid === orderUid
       ? Number(tripOrderConversation.total)
       : null;
-  const isTripOrder =
-    currentTripOrderTotal !== null || confirmedTripOrderTotal !== null;
 
   useEffect(() => {
     if (

@@ -1,4 +1,3 @@
-import React from "react";
 import { View, Text } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -31,7 +30,7 @@ export function WalletActivityItem({
           <MaterialCommunityIcons
             name="clock-outline"
             size={22}
-            color={theme.colors.secondary}
+            color={theme.colors.warningText}
           />
         </View>
       );
@@ -48,7 +47,7 @@ export function WalletActivityItem({
           <MaterialCommunityIcons
             name="bank-outline"
             size={22}
-            color={theme.colors.primary}
+            color={theme.colors.primaryAccent}
           />
         </View>
       );
@@ -159,6 +158,6 @@ const styles = StyleSheet.create((theme) => ({
   pendingBadgeText: {
     fontSize: 11,
     fontWeight: "700",
-    color: theme.colors.secondary,
+    color: theme.colors.warningText,
   },
 }));

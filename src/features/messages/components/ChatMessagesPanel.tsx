@@ -1,4 +1,3 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMemo } from "react";
 import {
   FlatList,
@@ -6,7 +5,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 
 import type {
   ChatRequestOffer,
@@ -97,7 +96,6 @@ export function ChatMessagesPanel({
   onMessageSwipeReply,
   onInteractionAreaTouch,
 }: ChatMessagesPanelProps) {
-  const { theme } = useUnistyles();
   const items = useMemo(
     () => buildChatItems(messages, selectionMode),
     [messages, selectionMode],
@@ -179,6 +177,9 @@ export function ChatMessagesPanel({
       data={items}
       keyExtractor={(item) => item.id}
       renderItem={renderItem}
+      initialNumToRender={6}
+      maxToRenderPerBatch={4}
+      windowSize={7}
       ListHeaderComponent={
         <ConversationSummaryCard
           contextTitle={contextTitle}

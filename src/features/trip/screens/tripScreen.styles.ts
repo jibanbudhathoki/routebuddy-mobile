@@ -17,7 +17,7 @@ export const styles = StyleSheet.create((theme) => ({
     fontWeight: '700',
   },
   segmentControl: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     flexDirection: 'row',
@@ -25,7 +25,7 @@ export const styles = StyleSheet.create((theme) => ({
     overflow: 'hidden',
   },
   requestSegmentControl: {
-    borderColor: theme.colors.request,
+    borderColor: theme.colors.requestAccent,
   },
   segment: {
     alignItems: 'center',
@@ -67,7 +67,7 @@ export const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.onPrimary,
   },
   activeAssignedCountText: {
-    color: theme.colors.request,
+    color: theme.colors.requestAccent,
   },
   sectionHeading: {
     alignItems: 'center',

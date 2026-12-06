@@ -147,7 +147,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing.sm,
   },
   retryText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     fontSize: theme.typography.body,
     fontWeight: "600",
   },

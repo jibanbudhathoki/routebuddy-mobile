@@ -98,7 +98,9 @@ export function RateDriverPrompt({
                     name={score >= value ? "star" : "star-outline"}
                     size={34}
                     color={
-                      score >= value ? theme.colors.secondary : theme.colors.muted
+                      score >= value
+                        ? theme.colors.warningText
+                        : theme.colors.muted
                     }
                   />
                 </Pressable>

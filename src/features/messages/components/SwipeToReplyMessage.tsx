@@ -1,7 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { View } from "react-native";
-import type { ReactNode } from "react";
 import { Swipeable } from "react-native-gesture-handler";
 import { useUnistyles } from "react-native-unistyles";
 

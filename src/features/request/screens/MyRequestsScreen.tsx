@@ -86,7 +86,7 @@ export function MyRequestsScreen() {
           <MaterialCommunityIcons
             name="clipboard-text-outline"
             size={30}
-            color={theme.colors.request}
+            color={theme.colors.requestAccent}
           />
           <Text style={styles.emptyStateTitle}>No upcoming requests</Text>
           <Text style={styles.emptyStateText}>

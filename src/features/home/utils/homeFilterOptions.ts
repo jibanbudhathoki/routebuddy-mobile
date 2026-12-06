@@ -76,13 +76,6 @@ export function parseFilterDate(value: string): Date | null {
   return date;
 }
 
-export function formatFilterDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 export function getFilterDateKey(value: string, useUtc = false): string {
   const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (dateOnlyMatch) {

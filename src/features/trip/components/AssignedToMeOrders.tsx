@@ -6,7 +6,7 @@ import { useUnistyles } from "react-native-unistyles";
 import { RequestCard } from "../../../shared/components/RequestCard";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
-import { formatRequestDate } from "../../request/utils/requestFormatters";
+import { formatUtcDate } from "../../../shared/utils/utcDateFormat";
 import { useListMyAssignedRequests } from "../../request/hooks/useListMyAssignedRequests";
 import { styles } from "./assignedToMeOrders.styles";
 
@@ -69,8 +69,8 @@ export function AssignedToMeOrders() {
           status={order.status}
           origin={order.origin}
           destination={order.destination}
-          neededDate={formatRequestDate(order.neededBy)}
-          latestDate={formatRequestDate(order.latestDeliveryBy)}
+          neededDate={formatUtcDate(order.neededBy)}
+          latestDate={formatUtcDate(order.latestDeliveryBy)}
           stores={order.stores}
           totalCost={order.totalCost ?? "-"}
           storeImagesByName={storeImageMap.byName}

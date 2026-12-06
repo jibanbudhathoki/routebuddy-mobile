@@ -32,31 +32,31 @@ export function PaymentSuccessHeader({
         <MaterialCommunityIcons
           name="star-four-points"
           size={16}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleTopLeft]}
         />
         <MaterialCommunityIcons
           name="star-four-points"
           size={12}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleMidLeft]}
         />
         <MaterialCommunityIcons
           name="star-four-points"
           size={10}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleBottomLeft]}
         />
         <MaterialCommunityIcons
           name="star-four-points"
           size={20}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleTopRight]}
         />
         <MaterialCommunityIcons
           name="star-four-points"
           size={14}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleMidRight]}
         />
       </View>

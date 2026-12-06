@@ -11,14 +11,13 @@ function normalizeCityParams(params?: GetCitiesParams): GetCitiesParams {
     provinceUid: params?.provinceUid,
     search: params?.search,
     page: params?.page,
-    limit: params?.limit,
+    limit: params?.limit ?? (params?.page === undefined ? 100 : undefined),
   };
 }
 
 async function getCitiesForPicker(params: GetCitiesParams) {
   const firstPage = await cityService.getCities({
     ...params,
-    limit: params.page === undefined ? undefined : params.limit,
     page: params.page ?? 1,
   });
   if (params.page !== undefined || firstPage.data.length >= firstPage.total) {
@@ -56,11 +55,15 @@ export const cityKeys = {
     [...cityKeys.all, 'all-pages', normalizeCityParams(params)] as const,
 };
 
-export function useCities(params?: GetCitiesParams) {
+export function useCities(
+  params?: GetCitiesParams,
+  options?: { enabled?: boolean },
+) {
   const normalizedParams = normalizeCityParams(params);
   const query = useQuery({
     queryKey: cityKeys.list(normalizedParams),
     queryFn: () => getCitiesForPicker(normalizedParams),
+    enabled: options?.enabled ?? true,
     staleTime: referenceDataStaleTime,
     gcTime: referenceDataGcTime,
   });

@@ -48,7 +48,7 @@ export function NotificationItem({
           <MaterialCommunityIcons
             name={getNotificationIcon(notification.type)}
             size={20}
-            color={theme.colors.primary}
+            color={theme.colors.primaryAccent}
           />
         </View>
         <View style={styles.copy}>

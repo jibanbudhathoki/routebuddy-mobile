@@ -55,6 +55,8 @@ export function ChatDetailHeader({
             containerStyle={styles.avatarImage}
             imageStyle={styles.avatarImage}
             contentFit="cover"
+            cachePolicy="memory-disk"
+            priority="high"
             accessibilityLabel={`${participantName} profile photo`}
             onError={() => setHasAvatarError(true)}
           />

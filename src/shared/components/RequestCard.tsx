@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
 import { useCityProvinceRoute } from "../city/hooks/useCityProvinceRoute";
+import { SkeletonImage } from "./SkeletonImage";
 import { StoreLogoStrip } from "./StoreLogoStrip";
 import { styles } from "./requestCard.styles";
 
@@ -61,10 +62,14 @@ export function RequestCard({
     <View style={styles.card}>
       <View style={styles.requesterRow}>
         {requesterPhotoUrl ? (
-          <Image
-            source={{ uri: requesterPhotoUrl }}
-            style={styles.avatar}
+          <SkeletonImage
             accessibilityLabel={`${requesterName}'s profile photo`}
+            cachePolicy="memory-disk"
+            contentFit="cover"
+            priority="high"
+            source={{ uri: requesterPhotoUrl }}
+            containerStyle={styles.avatar}
+            imageStyle={styles.avatarImage}
           />
         ) : (
           <View style={styles.avatar}>

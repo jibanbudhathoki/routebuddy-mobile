@@ -25,8 +25,10 @@ export const styles = StyleSheet.create((theme) => ({
     height: 44,
     justifyContent: "center",
     marginRight: theme.spacing.sm,
-    resizeMode: "cover",
     width: 44,
+  },
+  avatarImage: {
+    borderRadius: 22,
   },
   avatarInitials: {
     color: theme.colors.text,
@@ -159,7 +161,7 @@ export const styles = StyleSheet.create((theme) => ({
   },
   shareButton: {
     alignItems: "center",
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     height: 36,

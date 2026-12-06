@@ -43,7 +43,7 @@ export function ChangeEmailVerificationStep({
           <MaterialCommunityIcons
             name="email-check-outline"
             size={18}
-            color={theme.colors.primary}
+            color={theme.colors.primaryAccent}
           />
           <Text style={styles.introBadgeText}>Verification Required</Text>
         </View>

@@ -1,10 +1,9 @@
-import React from "react";
 import { useRouter } from "expo-router";
 import { DateSelectionScreen } from "../../../shared/components/DateSelectionScreen";
 import { useTripCreation } from "../context/TripCreationContext";
 import { useToast } from "../../../shared/components/ToastProvider";
+import { formatLocalDate } from "../../../shared/utils/dateFormat";
 import {
-  formatTripCalendarDate,
   getTripDepartureDayBounds,
   parseTripCalendarDate,
 } from "../utils/tripDate";
@@ -17,7 +16,7 @@ export function DayOfDepartureScreen() {
   const handleContinue = (date: Date | null) => {
     if (date) {
       const departureBounds = getTripDepartureDayBounds(
-        formatTripCalendarDate(date),
+        formatLocalDate(date),
       );
       if (!departureBounds) {
         showToast("Please select a valid departure date.");
@@ -41,7 +40,7 @@ export function DayOfDepartureScreen() {
         return;
       }
 
-      updateTripData({ departureAt: formatTripCalendarDate(date) });
+      updateTripData({ departureAt: formatLocalDate(date) });
     }
 
     router.back();

@@ -6,7 +6,7 @@ import type {
   RequestDetailsResponse,
   SharedRequestDetails,
 } from "../types/request";
-import { formatRequestDateTime } from "../utils/requestFormatters";
+import { formatUtcDateTime } from "../../../shared/utils/utcDateFormat";
 
 export function RequestDetailsSummary({
   request,
@@ -26,7 +26,7 @@ export function RequestDetailsSummary({
           <MaterialCommunityIcons
             name="chat-outline"
             size={18}
-            color={theme.colors.request}
+            color={theme.colors.requestAccent}
           />
           <View style={styles.instructionsContent}>
             <Text style={styles.instructionsTitle}>Special Instructions</Text>
@@ -75,7 +75,7 @@ export function RequestDetailsSummary({
             />
             <Text style={styles.authExpiryText}>
               Pre-authorization hold expires{" "}
-              {formatRequestDateTime(request.captureBefore)}
+              {formatUtcDateTime(request.captureBefore)}
             </Text>
           </View>
         ) : null}

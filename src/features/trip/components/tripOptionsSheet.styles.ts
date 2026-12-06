@@ -155,7 +155,7 @@ export const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing.sm,
   },
   statusChoiceSelected: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   statusChoiceText: {
     color: theme.colors.text,

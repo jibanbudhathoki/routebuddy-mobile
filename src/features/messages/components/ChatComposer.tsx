@@ -190,7 +190,7 @@ const styles = StyleSheet.create((theme) => ({
   replyPreview: {
     alignItems: "center",
     backgroundColor: theme.colors.primarySoft,
-    borderLeftColor: theme.colors.primary,
+    borderLeftColor: theme.colors.primaryAccent,
     borderLeftWidth: 3,
     borderRadius: theme.radius.sm,
     flexDirection: "row",

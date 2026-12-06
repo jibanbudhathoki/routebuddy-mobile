@@ -2,15 +2,18 @@ import { Image, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { getInitials } from "../../../shared/utils/getInitials";
+import {
+  formatUtcDate,
+  formatUtcTime,
+} from "../../../shared/utils/utcDateFormat";
 import type { RequestDetailsResponse } from "../types/request";
-import { formatRequestDate, formatRequestTime } from "../utils/requestFormatters";
 
 export function MarketplaceRequestInformation({
   request,
 }: {
   request: RequestDetailsResponse;
 }) {
-  const { theme } = useUnistyles();
   const requesterName =
     request.requester.name?.trim() ||
     request.requester.fName?.trim() ||
@@ -70,22 +73,10 @@ function DateColumn({
       <Text style={styles.dateLabel} numberOfLines={1}>
         {label}
       </Text>
-      <Text style={styles.dateValue}>{formatRequestDate(date)}</Text>
-      <Text style={styles.dateTime}>{formatRequestTime(date)}</Text>
+      <Text style={styles.dateValue}>{formatUtcDate(date)}</Text>
+      <Text style={styles.dateTime}>{formatUtcTime(date)}</Text>
     </View>
   );
-}
-
-function getInitials(name: string) {
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  return initials || "?";
 }
 
 const styles = StyleSheet.create((theme) => ({

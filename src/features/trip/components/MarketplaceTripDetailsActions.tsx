@@ -137,7 +137,7 @@ const styles = StyleSheet.create((theme) => ({
   secondaryButton: {
     alignItems: "center",
     backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     flexDirection: "row",

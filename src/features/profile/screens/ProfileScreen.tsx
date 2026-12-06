@@ -5,7 +5,6 @@ import {
   Text,
   TouchableOpacity,
 } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
 import { styles } from "./profileScreen.styles";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -32,7 +31,6 @@ export function ProfileScreen() {
   const { showToast } = useToast();
   const { summary, isLoading, isRefreshing, error, refetch } =
     useProfileSummary();
-  const { theme } = useUnistyles();
   const [isAppearanceModalVisible, setAppearanceModalVisible] = useState(false);
   const [isLogoutModalVisible, setLogoutModalVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);

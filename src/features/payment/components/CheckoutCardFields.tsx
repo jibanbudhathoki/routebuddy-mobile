@@ -108,7 +108,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   inputWrapper: {
     alignItems: "center",
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     flexDirection: "row",

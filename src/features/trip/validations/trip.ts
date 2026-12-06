@@ -4,8 +4,8 @@ import type {
   CreateTripRequest,
   TripCreationFormData,
 } from '../types/trip';
+import { formatLocalDate } from '../../../shared/utils/dateFormat';
 import {
-  formatTripCalendarDate,
   getTripDepartureDayBounds,
   parseTripCalendarDate,
 } from '../utils/tripDate';
@@ -120,7 +120,7 @@ export function validateTripData(
       originCityUid: tripData.originCityUid,
       destinationCityUid: tripData.destinationCityUid,
       stores: tripData.stores,
-      departureAt: formatTripCalendarDate(departureDate),
+      departureAt: formatLocalDate(departureDate),
       orderCutoffAt: tripData.orderCutoffAt,
       deliveryLatestBy: tripData.deliveryLatestBy,
       capacity: tripData.capacity,

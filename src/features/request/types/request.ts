@@ -1,8 +1,10 @@
 import type { AddressLocation } from "../../../shared/address/types/address";
 import type { StoreLocation } from "../../../shared/store/types/store";
 import type { RequestDeliveryProof } from "./requestDeliveryProof";
-import type { RequestOffer } from "./requestOffer";
-import type { RequestAction as RequestOfferAction } from "./requestOffer";
+import type {
+  RequestAction as RequestOfferAction,
+  RequestOffer,
+} from "./requestOffer";
 
 export type RequestAction = RequestOfferAction;
 

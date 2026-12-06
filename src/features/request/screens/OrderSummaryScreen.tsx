@@ -16,14 +16,15 @@ import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { useStores } from "../../../shared/store/hooks/useStores";
 import { useProvince } from "../../../shared/location/hooks/useProvince";
-import { calculateEstimate } from "../../../shared/utils/pricing";
-import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
+import {
+  calculateEstimate,
+  DEFAULT_PRICING_CURRENCY,
+} from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { validateOpenRequest } from "../validations/openRequest";
 import { NotificationBellButton } from "../../../shared/components/NotificationBellButton";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
-import { requestService } from "../services/request.service";
 import { useQueryClient } from "@tanstack/react-query";
 
 export function OrderSummaryScreen() {

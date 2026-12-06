@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { useToast } from "../../../shared/components/ToastProvider";
 import { useRequestDetails } from "../../request/hooks/useRequestDetails";
+import { parseCurrencyAmount } from "../utils/paymentAmounts";
 
 interface UsePaymentSuccessRequestSummaryParams {
   requestUid: string;
@@ -37,16 +38,4 @@ export function usePaymentSuccessRequestSummary({
       parseCurrencyAmount(details?.total) ??
       parseCurrencyAmount(fallbackTotalCost),
   };
-}
-
-function parseCurrencyAmount(
-  value: string | number | null | undefined,
-): number | null {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : null;
-  }
-  if (!value) return null;
-
-  const amount = Number(value.replace(/[^0-9.-]/g, ""));
-  return Number.isFinite(amount) ? amount : null;
 }

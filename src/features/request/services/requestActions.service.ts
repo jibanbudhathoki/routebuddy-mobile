@@ -1,5 +1,5 @@
 import { apiRequest } from "../../../shared/api/apiClient";
-import { apiEndpoints } from "../../../constant/url";
+import { apiEndpoints } from "../../../shared/api/apiEndpoints";
 import type { AddRequestDeliveryProofPayload } from "../types/requestDeliveryProof";
 import type { RequestAction } from "../types/requestOffer";
 import type {

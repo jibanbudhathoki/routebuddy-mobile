@@ -1,4 +1,3 @@
-import React from "react";
 import { View, Text } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -35,7 +34,7 @@ export function WithdrawalRequestsCard({
 
           let statusLabel = "Pending Review";
           let statusBg: string = theme.colors.secondarySoft;
-          let statusTextColor: string = theme.colors.secondary;
+          let statusTextColor: string = theme.colors.warningText;
           let statusIcon: keyof typeof MaterialCommunityIcons.glyphMap = "clock-outline";
 
           if (isPaid) {
@@ -46,7 +45,7 @@ export function WithdrawalRequestsCard({
           } else if (isFailed) {
             statusLabel = "Failed / Returned";
             statusBg = theme.colors.primarySoft;
-            statusTextColor = theme.colors.error;
+            statusTextColor = theme.colors.errorText;
             statusIcon = "alert-circle-outline";
           }
 
@@ -126,7 +125,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   countBadge: {
     backgroundColor: theme.colors.primarySoft,
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     fontSize: 12,
     fontWeight: "700",
     paddingHorizontal: 8,
@@ -187,7 +186,7 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 12,
   },
   infoNote: {
-    color: theme.colors.secondary,
+    color: theme.colors.warningText,
     fontSize: 12,
     fontWeight: "600",
   },

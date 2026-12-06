@@ -63,7 +63,7 @@ const styles = StyleSheet.create((theme) => ({
   container: {
     alignItems: "center",
     backgroundColor: theme.colors.background,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     borderRadius: theme.radius.md,
     borderWidth: 1,
     flexDirection: "row",

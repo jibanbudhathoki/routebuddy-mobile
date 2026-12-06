@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Image } from "react-native";
+import { useEffect, useState } from "react";
+import { Image } from "expo-image";
+import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -108,7 +109,13 @@ export function StoreSelectionScreen({
                 onPress={() => toggleStore(store.uid)}
               >
                 {store.image ? (
-                  <Image source={{ uri: store.image }} style={styles.storeImage} />
+                  <Image
+                    cachePolicy="memory-disk"
+                    contentFit="cover"
+                    priority="high"
+                    source={{ uri: store.image }}
+                    style={styles.storeImage}
+                  />
                 ) : (
                   <View style={styles.storeLogoPlaceholder}>
                     <MaterialCommunityIcons name="storefront-outline" size={32} color={theme.colors.muted} />
@@ -210,7 +217,7 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
   },
   storeCardSelected: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     backgroundColor: theme.colors.primarySoft,
   },
   storeImage: {
@@ -218,7 +225,6 @@ const styles = StyleSheet.create((theme) => ({
     height: 60,
     borderRadius: theme.radius.sm,
     marginRight: theme.spacing.md,
-    resizeMode: "cover",
   },
   storeLogoPlaceholder: {
     width: 60,
@@ -255,7 +261,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   checkboxSelected: {
     backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   footer: {
     paddingHorizontal: theme.spacing.sm,

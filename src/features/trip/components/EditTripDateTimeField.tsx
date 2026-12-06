@@ -5,8 +5,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { formatLocalDate } from "../../../shared/utils/dateFormat";
 import {
-  formatTripCalendarDate,
   parseTripCalendarDate,
 } from "../utils/tripDate";
 
@@ -46,7 +46,7 @@ export function EditTripDateTimeField({
     if (selectedDate) {
       onChange(
         dateOnly
-          ? formatTripCalendarDate(selectedDate)
+          ? formatLocalDate(selectedDate)
           : selectedDate.toISOString(),
       );
     }

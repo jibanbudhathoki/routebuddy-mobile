@@ -87,7 +87,9 @@ export function HomeFilterPickerModal({
                     name={isSelected ? "radiobox-marked" : "radiobox-blank"}
                     size={20}
                     color={
-                      isSelected ? theme.colors.primary : theme.colors.muted
+                      isSelected
+                        ? theme.colors.primaryAccent
+                        : theme.colors.muted
                     }
                   />
                 </Pressable>

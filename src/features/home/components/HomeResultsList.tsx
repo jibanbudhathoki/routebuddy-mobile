@@ -1,5 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useMemo } from "react";
+import {
+  FlatList,
+  Pressable,
+  Text,
+  View,
+  type ListRenderItem,
+} from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
@@ -11,9 +18,12 @@ import type { BrowseMode } from "./HomeBrowseControls";
 import { HomeRequestCard } from "./HomeRequestCard";
 import { HomeTripCard } from "./HomeTripCard";
 
+type HomeResultListItem =
+  | { type: "trip"; value: ListAllTripsItem }
+  | { type: "request"; value: MyRequestListItem };
+
 interface HomeResultsListProps {
   mode: BrowseMode;
-  trips: ListAllTripsItem[];
   requests: MyRequestListItem[];
   filteredTrips: ListAllTripsItem[];
   filteredRequests: MyRequestListItem[];
@@ -30,7 +40,6 @@ interface HomeResultsListProps {
 
 export function HomeResultsList({
   mode,
-  trips,
   requests,
   filteredTrips,
   filteredRequests,
@@ -50,112 +59,120 @@ export function HomeResultsList({
   const isLoading = isTripsMode ? isTripsLoading : isRequestsLoading;
   const error = isTripsMode ? tripsError : requestsError;
   const count = isTripsMode ? filteredTrips.length : filteredRequests.length;
+  const data = useMemo<HomeResultListItem[]>(() => {
+    if (isLoading || error) return [];
+    return isTripsMode
+      ? filteredTrips.map((trip) => ({ type: "trip", value: trip }))
+      : filteredRequests.map((request) => ({
+          type: "request",
+          value: request,
+        }));
+  }, [error, filteredRequests, filteredTrips, isLoading, isTripsMode]);
+  const renderItem = useCallback<ListRenderItem<HomeResultListItem>>(
+    ({ item }) =>
+      item.type === "trip" ? (
+        <HomeTripCard
+          trip={item.value}
+          storeImagesByName={storeImageMap.byName}
+        />
+      ) : (
+        <HomeRequestCard
+          request={item.value}
+          storeImagesByName={storeImageMap.byName}
+        />
+      ),
+    [storeImageMap.byName],
+  );
+  const keyExtractor = useCallback(
+    (item: HomeResultListItem) => `${item.type}:${item.value.uid}`,
+    [],
+  );
+  const listEmptyContent = isLoading ? (
+    <SkeletonLoader variant="list" rows={3} />
+  ) : error ? (
+    <View style={styles.emptyState}>
+      <MaterialCommunityIcons
+        name="alert-circle-outline"
+        size={28}
+        color={theme.colors.error}
+      />
+      <Text style={styles.emptyTitle}>
+        {isTripsMode ? "Could not load trips" : "Could not load open requests"}
+      </Text>
+      <Text style={styles.emptyDescription}>{error.message}</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={isTripsMode ? onRetryTrips : onRetryRequests}
+        style={[
+          styles.retryButton,
+          !isTripsMode && { backgroundColor: theme.colors.request },
+        ]}
+      >
+        <Text style={styles.retryButtonText}>Try Again</Text>
+      </Pressable>
+    </View>
+  ) : isTripsMode ? (
+    <EmptyResults
+      icon="map-search-outline"
+      title="No matching trips"
+      description="Try changing your search or filters."
+      onReset={onResetFilters}
+    />
+  ) : (
+    <EmptyResults
+      icon="bag-personal-outline"
+      title={requests.length ? "No matching requests" : "No open requests nearby"}
+      description={
+        requests.length
+          ? "Try changing your search or filters."
+          : "Open requests will appear here when available."
+      }
+      onReset={requests.length ? onResetFilters : undefined}
+      accentColor={theme.colors.requestAccent}
+    />
+  );
 
   return (
-    <ScrollView
+    <FlatList
       style={styles.list}
+      data={data}
+      keyExtractor={keyExtractor}
+      renderItem={renderItem}
+      initialNumToRender={4}
+      maxToRenderPerBatch={4}
+      windowSize={7}
       contentContainerStyle={styles.listContent}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      refreshControl={
-        <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
-    >
-      <View style={styles.sectionHeading}>
-        <View style={styles.sectionTitleGroup}>
-          <MaterialCommunityIcons
-            name={isTripsMode ? "car-outline" : "bag-personal-outline"}
-            size={18}
-            color={theme.colors.text}
-          />
+      ListHeaderComponent={
+        <View style={styles.sectionHeading}>
+          <View style={styles.sectionTitleGroup}>
+            <MaterialCommunityIcons
+              name={isTripsMode ? "car-outline" : "bag-personal-outline"}
+              size={18}
+              color={theme.colors.text}
+            />
+            <Text style={styles.sectionTitle}>
+              {isTripsMode ? "Trips near you" : "Open requests near you"}
+            </Text>
+          </View>
           <Text
             style={[
-              styles.sectionTitle,
+              styles.resultCount,
               !isTripsMode && { color: theme.colors.text },
             ]}
           >
-            {isTripsMode ? "Trips near you" : "Open requests near you"}
+            {isLoading
+              ? "Loading..."
+              : `${count} ${isTripsMode ? "trips" : "requests"}`}
           </Text>
         </View>
-        <Text
-          style={[
-            styles.resultCount,
-            !isTripsMode && { color: theme.colors.text },
-          ]}
-        >
-          {isLoading
-            ? "Loading..."
-            : `${count} ${isTripsMode ? "trips" : "requests"}`}
-        </Text>
-      </View>
-
-      {isLoading ? (
-        <SkeletonLoader variant="list" rows={3} />
-      ) : error ? (
-        <View style={styles.emptyState}>
-          <MaterialCommunityIcons
-            name="alert-circle-outline"
-            size={28}
-            color={theme.colors.error}
-          />
-          <Text style={styles.emptyTitle}>
-            {isTripsMode ? "Could not load trips" : "Could not load open requests"}
-          </Text>
-          <Text style={styles.emptyDescription}>{error.message}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={isTripsMode ? onRetryTrips : onRetryRequests}
-            style={[
-              styles.retryButton,
-              !isTripsMode && { backgroundColor: theme.colors.request },
-            ]}
-          >
-            <Text style={styles.retryButtonText}>Try Again</Text>
-          </Pressable>
-        </View>
-      ) : isTripsMode ? (
-        filteredTrips.length ? (
-          filteredTrips.map((trip) => (
-            <HomeTripCard
-              key={trip.uid}
-              trip={trip}
-              storeImagesByName={storeImageMap.byName}
-            />
-          ))
-        ) : (
-          <EmptyResults
-            icon="map-search-outline"
-            title="No matching trips"
-            description="Try changing your search or filters."
-            onReset={onResetFilters}
-          />
-        )
-      ) : filteredRequests.length ? (
-        filteredRequests.map((request) => (
-          <HomeRequestCard
-            key={request.uid}
-            request={request}
-            storeImagesByName={storeImageMap.byName}
-          />
-        ))
-      ) : (
-        <EmptyResults
-          icon="bag-personal-outline"
-          title={
-            requests.length
-              ? "No matching requests"
-              : "No open requests nearby"
-          }
-          description={
-            requests.length
-              ? "Try changing your search or filters."
-              : "Open requests will appear here when available."
-          }
-          onReset={requests.length ? onResetFilters : undefined}
-          accentColor={theme.colors.request}
-        />
-      )}
-    </ScrollView>
+      }
+      ListEmptyComponent={listEmptyContent}
+      refreshControl={
+        <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
+    />
   );
 }
 

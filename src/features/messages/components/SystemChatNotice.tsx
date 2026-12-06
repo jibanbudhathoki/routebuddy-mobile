@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import type { Message } from "../types/message.types";
+import { formatMessageTime } from "../utils/messagePresentation";
 
 export function SystemChatNotice({ message }: { message: Message }) {
   const { theme } = useUnistyles();
@@ -20,18 +21,11 @@ export function SystemChatNotice({ message }: { message: Message }) {
         <View style={styles.copy}>
           <Text style={styles.title}>Trip update</Text>
           <Text style={styles.text}>{message.text}</Text>
-          <Text style={styles.time}>{formatTime(message.createdAt)}</Text>
+          <Text style={styles.time}>{formatMessageTime(message.createdAt)}</Text>
         </View>
       </View>
     </View>
   );
-}
-
-function formatTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 const styles = StyleSheet.create((theme) => ({

@@ -4,6 +4,8 @@ import { userStorage } from '../../../shared/storage/userStorage';
 import type { AuthResponse } from '../types/auth';
 import { Platform } from 'react-native';
 
+let cachedServerAccessToken: string | null = null;
+
 export async function saveAuthSession(session: AuthResponse): Promise<void> {
   await Promise.all([
     accessTokenStorage.set(session.accessToken),
@@ -12,6 +14,9 @@ export async function saveAuthSession(session: AuthResponse): Promise<void> {
       ? refreshTokenStorage.set(session.refreshToken)
       : refreshTokenStorage.remove(),
   ]);
+  cachedServerAccessToken = session.refreshToken
+    ? session.accessToken
+    : null;
 }
 
 export async function getAuthSession(): Promise<AuthResponse | null> {
@@ -25,10 +30,12 @@ export async function getAuthSession(): Promise<AuthResponse | null> {
     return null;
   }
 
+  cachedServerAccessToken = refreshToken ? accessToken : null;
   return { accessToken, refreshToken: refreshToken ?? undefined, user: storedUser };
 }
 
 export async function clearAuthSession(): Promise<void> {
+  cachedServerAccessToken = null;
   await Promise.all([
     accessTokenStorage.remove(),
     refreshTokenStorage.remove(),
@@ -60,14 +67,24 @@ export async function getFirebaseIdToken(
 }
 
 export async function getAccessToken(): Promise<string | null> {
-  if (!(await refreshTokenStorage.get())) {
+  if (cachedServerAccessToken) {
+    return cachedServerAccessToken;
+  }
+
+  const refreshToken = await refreshTokenStorage.get();
+  if (!refreshToken) {
     const firebaseIdToken = await getFirebaseIdToken();
     if (firebaseIdToken) {
       await accessTokenStorage.set(firebaseIdToken);
       return firebaseIdToken;
     }
   }
-  return accessTokenStorage.get();
+
+  const accessToken = await accessTokenStorage.get();
+  if (refreshToken) {
+    cachedServerAccessToken = accessToken;
+  }
+  return accessToken;
 }
 
 export const getRefreshToken = refreshTokenStorage.get;

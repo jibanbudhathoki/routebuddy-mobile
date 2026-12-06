@@ -1,4 +1,4 @@
-import { apiEndpoints } from "../../../constant/url";
+import { apiEndpoints } from "../../api/apiEndpoints";
 import { apiRequest } from "../../api/apiClient";
 import {
   provinceResponseSchema,

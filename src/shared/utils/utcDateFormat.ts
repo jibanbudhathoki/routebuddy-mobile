@@ -1,4 +1,4 @@
-export function formatRequestDate(value: string) {
+export function formatUtcDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
 
@@ -10,7 +10,7 @@ export function formatRequestDate(value: string) {
   });
 }
 
-export function formatRequestMonthDay(value: string) {
+export function formatUtcMonthDay(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
 
@@ -21,7 +21,7 @@ export function formatRequestMonthDay(value: string) {
   });
 }
 
-export function formatRequestTime(value: string) {
+export function formatUtcTime(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
 
@@ -32,9 +32,20 @@ export function formatRequestTime(value: string) {
   });
 }
 
-export function formatRequestDateTime(value: string) {
+export function formatUtcDateTime(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
 
-  return `${formatRequestDate(value)} at ${formatRequestTime(value)}`;
+  const dateLabel = date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const timeLabel = date.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  });
+  return `${dateLabel} at ${timeLabel}`;
 }

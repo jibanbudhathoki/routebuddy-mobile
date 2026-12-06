@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { getInitials } from "../../../shared/utils/getInitials";
 import type { SharedTripDetails, TripDetailsResponse } from "../types/trip";
 
 export function TripDetailsDriverSections({
@@ -118,19 +119,6 @@ function DetailMetric({
       <Text style={styles.metricValue}>{value}</Text>
     </View>
   );
-}
-
-function getInitials(name: string | null | undefined) {
-  const safeName = typeof name === "string" ? name.trim() : "";
-  const initials = safeName
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  return initials || "?";
 }
 
 const styles = StyleSheet.create((theme) => ({

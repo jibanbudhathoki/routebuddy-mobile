@@ -4,12 +4,15 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { StoreLogo } from "../../../shared/components/StoreLogo";
 import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import {
+  formatUtcDate,
+  formatUtcTime,
+} from "../../../shared/utils/utcDateFormat";
 import type {
   RequestDetailsResponse,
   SharedRequestDetails,
 } from "../types/request";
 import { useRequestRouteLocations } from "../hooks/useRequestRouteLocations";
-import { formatRequestDate, formatRequestTime } from "../utils/requestFormatters";
 
 export function RequestDetailsOverview({
   request,
@@ -54,7 +57,7 @@ export function RequestDetailsOverview({
             <MaterialCommunityIcons
               name="arrow-right"
               size={16}
-              color={theme.colors.request}
+              color={theme.colors.requestAccent}
             />
             <Text style={styles.routeText}>
               {routeLocations.destination}
@@ -96,10 +99,10 @@ function DateLine({ label, value }: { label: string; value: string }) {
       <MaterialCommunityIcons
         name="calendar-clock-outline"
         size={12}
-        color={theme.colors.request}
+        color={theme.colors.requestAccent}
       />
       <Text style={styles.dateText}>
-        {label}: {formatRequestDate(value)} at {formatRequestTime(value)}
+        {label}: {formatUtcDate(value)} at {formatUtcTime(value)}
       </Text>
     </View>
   );
@@ -113,7 +116,7 @@ function MetaItem({ icon, label }: { icon: string; label: string }) {
       <MaterialCommunityIcons
         name={icon as keyof typeof MaterialCommunityIcons.glyphMap}
         size={13}
-        color={theme.colors.request}
+        color={theme.colors.requestAccent}
       />
       <Text style={styles.metaText} numberOfLines={1}>
         {label}

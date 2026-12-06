@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Text, View } from "react-native";
-import type { StyleProp, ViewStyle } from "react-native";
+import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
 import type { RequestDetailsResponse } from "../types/request";

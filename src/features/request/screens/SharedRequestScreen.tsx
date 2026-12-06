@@ -21,7 +21,7 @@ export function SharedRequestScreen() {
   return (
     <SharedDetailLayout
       title="Shared Request"
-      accentColor={theme.colors.request}
+      accentColor={theme.colors.requestAccent}
       isLoading={isLoading}
       errorMessage={
         error?.message ??

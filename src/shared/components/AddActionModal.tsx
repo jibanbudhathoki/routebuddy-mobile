@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Modal,
   View,
@@ -86,7 +85,7 @@ export function AddActionModal({
                   <MaterialCommunityIcons
                     name="shopping-outline"
                     size={32}
-                    color={theme.colors.request}
+                    color={theme.colors.requestAccent}
                   />
                 </View>
                 <View style={styles.cardTextContainer}>
@@ -123,7 +122,7 @@ export function AddActionModal({
 const styles = StyleSheet.create((theme) => ({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: theme.colors.overlay,
     justifyContent: "flex-end",
   },
   content: {

@@ -1,4 +1,3 @@
-import React from "react";
 import { useRouter } from "expo-router";
 import { DateSelectionScreen } from "../../../shared/components/DateSelectionScreen";
 import { useTripCreation } from "../context/TripCreationContext";

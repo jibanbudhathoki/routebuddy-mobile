@@ -1,8 +1,10 @@
 import { View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { getAuthSession } from '../features/auth/services/authStorage';
-import { getRefreshToken } from '../features/auth/services/authStorage';
+import {
+  getAuthSession,
+  getRefreshToken,
+} from '../features/auth/services/authStorage';
 import { useUnistyles } from 'react-native-unistyles';
 import { SkeletonLoader } from '../shared/components/SkeletonLoader';
 

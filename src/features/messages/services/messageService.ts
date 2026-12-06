@@ -13,27 +13,28 @@ import type {
   ReadConversationResponse,
   SendMessageData,
 } from "../types/message.types";
-import { apiEndpoints } from "../../../constant/url";
+import { apiEndpoints } from "../../../shared/api/apiEndpoints";
 import { getAuthSession } from "../../auth/services/authStorage";
 import { formatMessagePreview } from "../utils/messagePreview";
 import { normalizeMessage } from "../utils/normalizeMessage";
 import { resolveAvatarUrl } from "../utils/resolveAvatarUrl";
-import { getConversationParticipantAvatar } from "../utils/conversationAvatar";
 
 export { normalizeMessage } from "../utils/normalizeMessage";
 
 export const messageService = {
   listMessages: async (): Promise<InboxMessage[]> => {
-    const response = await apiRequest<
-      { success?: boolean; message?: string; data: InboxMessageResponse[] }
-    >(apiEndpoints.messages.listMessages);
+    const [response, session] = await Promise.all([
+      apiRequest<
+        { success?: boolean; message?: string; data: InboxMessageResponse[] }
+      >(apiEndpoints.messages.listMessages),
+      getAuthSession(),
+    ]);
     if (response.success === false) {
       throw new Error(response.message || "Failed to load conversations.");
     }
     if (!Array.isArray(response.data)) {
       throw new Error("The messages response did not include a conversation list.");
     }
-    const session = await getAuthSession();
     const conversations = response.data.map((item) => {
       const msgId = item.msgId ?? item.uid;
       if (!msgId) {
@@ -80,40 +81,7 @@ export const messageService = {
       };
     });
 
-    const conversationsMissingAvatars = conversations.filter(
-      (conversation) => !conversation.avatarUrl,
-    );
-    const avatarResults = await Promise.allSettled(
-      conversationsMissingAvatars.map(async (conversation) => ({
-        conversationId: conversation.msgId,
-        avatarUrl: await getConversationParticipantAvatar(
-          session?.user.id ?? "",
-          () => messageService.getConversationMessages(conversation.msgId),
-        ),
-      })),
-    );
-    const avatarByConversationId = new Map<string, string>();
-    avatarResults.forEach((result, index) => {
-      if (result.status === "fulfilled" && result.value.avatarUrl) {
-        avatarByConversationId.set(
-          result.value.conversationId,
-          result.value.avatarUrl,
-        );
-      } else if (result.status === "rejected") {
-        console.warn(
-          `Unable to load participant photo for conversation ${conversationsMissingAvatars[index]?.msgId}.`,
-          result.reason,
-        );
-      }
-    });
-
-    return conversations.map((conversation) => ({
-      ...conversation,
-      avatarUrl:
-        conversation.avatarUrl ??
-        avatarByConversationId.get(conversation.msgId) ??
-        null,
-    }));
+    return conversations;
   },
 
   createConversation: async (

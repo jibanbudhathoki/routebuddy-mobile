@@ -1,9 +1,10 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useUnistyles } from "react-native-unistyles";
 
 import { useCityProvinceRoute } from "../city/hooks/useCityProvinceRoute";
 
+import { SkeletonImage } from "./SkeletonImage";
 import { StoreLogoStrip } from "./StoreLogoStrip";
 import { styles } from "./homeTripCard.styles";
 
@@ -62,10 +63,14 @@ export function HomeTripCard({
     <View style={styles.card}>
       <View style={styles.driverRow}>
         {driver.photoUrl ? (
-          <Image
-            source={{ uri: driver.photoUrl }}
-            style={styles.avatar}
+          <SkeletonImage
             accessibilityLabel={`${driver.name}'s profile photo`}
+            cachePolicy="memory-disk"
+            contentFit="cover"
+            priority="high"
+            source={{ uri: driver.photoUrl }}
+            containerStyle={styles.avatar}
+            imageStyle={styles.avatarImage}
           />
         ) : (
           <View style={styles.avatar}>
@@ -195,7 +200,7 @@ export function HomeTripCard({
               <MaterialCommunityIcons
                 name="share-variant"
                 size={17}
-                color={theme.colors.primary}
+                color={theme.colors.primaryAccent}
               />
             </Pressable>
           ) : null}

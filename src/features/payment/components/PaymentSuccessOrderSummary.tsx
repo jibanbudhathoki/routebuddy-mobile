@@ -3,6 +3,11 @@ import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { StoreLogo } from "../../../shared/components/StoreLogo";
+import {
+  formatShortDate,
+  formatShortTime,
+} from "../../../shared/utils/dateFormat";
+import { PaymentSummaryRow } from "./PaymentSummaryRow";
 
 interface PaymentSuccessOrderSummaryProps {
   isRequestPublished?: boolean;
@@ -56,7 +61,7 @@ export function PaymentSuccessOrderSummary({
                 style={styles.detailIcon}
               />
               <Text style={styles.tripCardDetailText}>
-                {formatDate(neededBy)}
+                {formatShortDate(neededBy)}
               </Text>
             </View>
             <Text style={styles.tripCardDetailDivider}>|</Text>
@@ -68,7 +73,7 @@ export function PaymentSuccessOrderSummary({
                 style={styles.detailIcon}
               />
               <Text style={styles.tripCardDetailText}>
-                Delivery by {formatTime(latestDeliveryTime)}
+                Delivery by {formatShortTime(latestDeliveryTime)}
               </Text>
             </View>
           </View>
@@ -79,15 +84,22 @@ export function PaymentSuccessOrderSummary({
       {showRequestBreakdown ? (
         <>
           {subtotal === null ? null : (
-            <SummaryRow
+            <PaymentSummaryRow
+              compact
               label={`Items Subtotal (${itemCount} items)`}
               value={subtotal}
             />
           )}
           {serviceFee === null ? null : (
-            <SummaryRow label="Service Fee" value={serviceFee} showInfo />
+            <PaymentSummaryRow
+              compact
+              label="Service Fee"
+              value={serviceFee}
+              showInfo
+            />
           )}
-          <SummaryRow
+          <PaymentSummaryRow
+            compact
             label={taxes === null ? "Tax calculated at checkout" : "Tax"}
             value={taxes}
             showInfo={taxes !== null}
@@ -115,57 +127,6 @@ export function PaymentSuccessOrderSummary({
       </View>
     </View>
   );
-}
-
-function SummaryRow({
-  label,
-  value,
-  showInfo = false,
-}: {
-  label: string;
-  value: number | null;
-  showInfo?: boolean;
-}) {
-  const { theme } = useUnistyles();
-
-  return (
-    <View style={styles.summaryRow}>
-      <View style={styles.summaryLabelWithIcon}>
-        <Text style={styles.summaryLabel}>{label}</Text>
-        {showInfo ? (
-          <MaterialCommunityIcons
-            name="information-outline"
-            size={14}
-            color={theme.colors.text}
-            style={styles.infoIcon}
-          />
-        ) : null}
-      </View>
-      {value === null ? null : (
-        <View style={styles.summaryValueContainer}>
-          <Text style={styles.summarySymbol}>$</Text>
-          <Text style={styles.summaryValue}>{value.toFixed(2)}</Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
-function formatDate(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function formatTime(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -225,40 +186,10 @@ const styles = StyleSheet.create((theme) => ({
     height: 1,
     marginVertical: theme.spacing.md,
   },
-  summaryRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: theme.spacing.sm,
-  },
-  summaryLabelWithIcon: {
-    alignItems: "center",
-    flexDirection: "row",
-  },
   summaryLabel: {
     color: theme.colors.text,
     fontSize: 13,
     opacity: 0.8,
-  },
-  infoIcon: {
-    marginLeft: 6,
-    opacity: 0.6,
-  },
-  summaryValueContainer: {
-    alignItems: "center",
-    flexDirection: "row",
-  },
-  summarySymbol: {
-    color: theme.colors.text,
-    fontSize: 13,
-    marginRight: 6,
-    opacity: 0.8,
-  },
-  summaryValue: {
-    color: theme.colors.text,
-    fontSize: 13,
-    minWidth: 45,
-    textAlign: "right",
   },
   totalRow: {
     alignItems: "center",

@@ -1,10 +1,8 @@
-import React from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
 } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -53,7 +51,7 @@ export function WithdrawalSuccessScreen() {
               <MaterialCommunityIcons
                 name="email-outline"
                 size={64}
-                color={theme.colors.primary}
+                color={theme.colors.primaryAccent}
               />
               <View style={styles.checkBadge}>
                 <MaterialCommunityIcons
