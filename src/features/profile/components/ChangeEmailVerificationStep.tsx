@@ -1,10 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
-import { styles } from "../screens/changeEmailScreen.styles";
 
 const CODE_LENGTH = 6;
 
@@ -126,3 +125,105 @@ export function ChangeEmailVerificationStep({
     </>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  introSection: {
+    alignItems: "flex-start",
+    gap: 6,
+    marginBottom: theme.spacing.xs,
+  },
+  introBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: theme.colors.primarySoft,
+    paddingHorizontal: theme.spacing.sm + 2,
+    paddingVertical: 5,
+    borderRadius: theme.radius.sm,
+  },
+  introBadgeText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: theme.colors.primaryAccent,
+  },
+  introSubtitle: {
+    fontSize: 13,
+    color: theme.colors.muted,
+    lineHeight: 18,
+  },
+  pendingEmailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 4,
+  },
+  pendingEmailText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: theme.colors.text,
+  },
+  editEmailLink: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: theme.colors.primaryAccent,
+    textDecorationLine: "underline",
+  },
+  codeEntryContainer: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    justifyContent: "center",
+    position: "relative",
+    marginVertical: theme.spacing.md,
+  },
+  codeCell: {
+    alignItems: "center",
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1.5,
+    flex: 1,
+    height: 54,
+    justifyContent: "center",
+    maxWidth: 50,
+  },
+  activeCodeCell: {
+    borderColor: theme.colors.primaryAccent,
+    borderWidth: 2,
+  },
+  filledCodeCell: {
+    borderColor: theme.colors.primaryAccent,
+  },
+  codeDigit: {
+    color: theme.colors.text,
+    fontSize: 22,
+    fontWeight: "700",
+  },
+  hiddenInput: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0,
+  },
+  resendSection: {
+    alignItems: "center",
+    gap: 6,
+    marginTop: theme.spacing.sm,
+  },
+  resendHint: {
+    fontSize: 13,
+    color: theme.colors.muted,
+  },
+  countdownText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: theme.colors.muted,
+  },
+  resendButtonText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: theme.colors.primaryAccent,
+  },
+  buttonContainer: {
+    marginTop: theme.spacing.sm,
+    paddingBottom: 20,
+  },
+}));

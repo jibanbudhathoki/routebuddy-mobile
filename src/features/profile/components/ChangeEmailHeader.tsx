@@ -1,8 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
-import { styles } from "../screens/changeEmailScreen.styles";
 
 type ChangeEmailHeaderProps = {
   title: string;
@@ -37,3 +36,35 @@ export function ChangeEmailHeader({
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.radius.sm,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerTitleContainer: {
+    flex: 1,
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: theme.colors.text,
+  },
+  headerPlaceholder: {
+    width: 40,
+  },
+}));

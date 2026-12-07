@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "../../../shared/api/apiClient";
@@ -28,7 +28,6 @@ import { MarketplaceRequestItems } from "../components/MarketplaceRequestItems";
 import { RequestStatusTimeline } from "../components/RequestStatusTimeline";
 import { SendRequestOfferModal } from "../components/SendRequestOfferModal";
 import { useRequestDetails } from "../hooks/useRequestDetails";
-import { styles } from "./marketplaceRequestDetailsScreen.styles";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { useMarketplaceRequestDetailsActions } from "../hooks/useMarketplaceRequestDetailsActions";
 import { useCurrentUserUid } from "../../auth/hooks/useCurrentUserUid";
@@ -274,3 +273,72 @@ export function MarketplaceRequestDetailsScreen() {
     </AppScreen>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    gap: theme.spacing.sm,
+    paddingBottom: theme.spacing.sm,
+    paddingTop: theme.spacing.xs,
+  },
+  sections: {
+    gap: theme.spacing.sm,
+  },
+  stateCard: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.lg,
+  },
+  stateTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.sectionTitle,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  stateText: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: theme.colors.request,
+    borderRadius: theme.radius.sm,
+    marginTop: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+  },
+  retryButtonText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.caption,
+    fontWeight: "600",
+  },
+  footer: {
+    borderTopColor: theme.colors.border,
+    borderTopWidth: 1,
+    paddingBottom: theme.spacing.xs,
+    paddingTop: theme.spacing.xs,
+  },
+  messageButton: {
+    alignItems: "center",
+    backgroundColor: theme.colors.request,
+    borderRadius: 6,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    height: 42,
+    justifyContent: "center",
+  },
+  disabledButton: {
+    opacity: 0.65,
+  },
+  messageButtonText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+  },
+}));

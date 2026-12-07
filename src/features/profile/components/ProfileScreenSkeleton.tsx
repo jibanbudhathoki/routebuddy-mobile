@@ -2,7 +2,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { SkeletonBlock } from "../../../shared/components/SkeletonLoader";
 import { ProfileSection } from "./ProfileSection";
-import { styles } from "../screens/profileScreen.styles";
+import { StyleSheet } from "react-native-unistyles";
 
 export function ProfileScreenSkeleton() {
   const sections = [
@@ -60,3 +60,52 @@ export function ProfileScreenSkeleton() {
     </>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  topBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  title: {
+    color: theme.colors.text,
+    fontSize: theme.typography.screenTitle,
+    fontWeight: "700",
+  },
+  scrollContent: {
+    paddingBottom: 40,
+  },
+  skeletonProfileHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    marginTop: 16,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  skeletonProfileInfo: {
+    flex: 1,
+    gap: theme.spacing.xs,
+    marginLeft: 20,
+  },
+  skeletonRating: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+  },
+  skeletonMenuItem: {
+    alignItems: "center",
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  skeletonMenuItemDivider: {
+    borderTopColor: theme.colors.border,
+    borderTopWidth: 1,
+  },
+  skeletonMenuCopy: {
+    flex: 1,
+    gap: 4,
+  },
+}));

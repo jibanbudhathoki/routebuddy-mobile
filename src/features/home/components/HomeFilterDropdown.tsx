@@ -1,10 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { SearchBar } from "../../../shared/components/SearchBar";
-import { homeFiltersModalStyles as styles } from "./HomeFiltersModal.styles";
 import type { HomeFilterOption } from "../types/homeFilters";
 
 interface HomeFilterDropdownProps {
@@ -109,3 +108,65 @@ export function HomeFilterDropdown({
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  fieldGroup: {
+    gap: theme.spacing.sm,
+  },
+  label: {
+    color: theme.colors.text,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  dropdown: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    minHeight: 48,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  dropdownText: {
+    color: theme.colors.text,
+    flex: 1,
+    fontSize: 14,
+  },
+  placeholder: {
+    color: theme.colors.muted,
+  },
+  dropdownOptions: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  dropdownSearch: {
+    margin: theme.spacing.sm,
+  },
+  dropdownList: {
+    maxHeight: 180,
+  },
+  dropdownOption: {
+    alignItems: "center",
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 44,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  dropdownOptionText: {
+    color: theme.colors.text,
+    flex: 1,
+    fontSize: 14,
+  },
+  noOptions: {
+    color: theme.colors.muted,
+    fontSize: 13,
+    padding: theme.spacing.md,
+  },
+}));

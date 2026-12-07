@@ -1,5 +1,5 @@
 import { ScrollView, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { RouteDetailsCard } from "../../../shared/components/RouteDetailsCard";
@@ -8,7 +8,6 @@ import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap
 import { MarketplaceRequestItems } from "../../request/components/MarketplaceRequestItems";
 import { useRequestRouteLocations } from "../../request/hooks/useRequestRouteLocations";
 import { RequesterAvatar } from "./TripOrdersSection";
-import { styles } from "./tripOrderDetailsScreen.styles";
 import type { RequestDetailsResponse } from "../../request/types/request";
 import { RequestStatusTimeline } from "../../request/components/RequestStatusTimeline";
 
@@ -200,3 +199,102 @@ function formatDeliveryAddress(
     .filter(Boolean)
     .join(", ");
 }
+
+const styles = StyleSheet.create((theme) => ({
+  content: {
+    gap: theme.spacing.md,
+    paddingBottom: theme.spacing.lg,
+  },
+  contentScroll: {
+    flex: 1,
+  },
+  requesterCard: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+  },
+  personInfo: {
+    flex: 1,
+    gap: 3,
+  },
+  eyebrow: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+  },
+  personName: {
+    color: theme.colors.text,
+    fontSize: theme.typography.body,
+    fontWeight: "700",
+  },
+  section: {
+    gap: theme.spacing.xs,
+  },
+  sectionTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.sectionTitle,
+    fontWeight: "700",
+  },
+  card: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  detailRow: {
+    gap: theme.spacing.xs,
+    paddingVertical: theme.spacing.sm,
+  },
+  detailDivider: {
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+  },
+  detailLabel: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+  },
+  detailValue: {
+    color: theme.colors.text,
+    fontSize: theme.typography.body,
+    fontWeight: "600",
+  },
+  person: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+  },
+  notes: {
+    color: theme.colors.text,
+    fontSize: theme.typography.bodySmall,
+    lineHeight: 18,
+    paddingVertical: theme.spacing.sm,
+  },
+  costRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: theme.spacing.sm,
+  },
+  totalRow: {
+    borderTopColor: theme.colors.border,
+    borderTopWidth: 1,
+    marginTop: theme.spacing.xs,
+  },
+  totalLabel: {
+    color: theme.colors.text,
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+  },
+  totalValue: {
+    color: theme.colors.text,
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+  },
+}));

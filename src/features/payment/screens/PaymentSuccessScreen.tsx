@@ -21,7 +21,7 @@ import {
   formatDateTime,
   formatProvince,
 } from "../utils/paymentSuccessFormatters";
-import { styles } from "./paymentSuccessScreen.styles";
+import { StyleSheet } from "react-native-unistyles";
 
 export function PaymentSuccessScreen() {
   const insets = useSafeAreaInsets();
@@ -270,3 +270,14 @@ export function PaymentSuccessScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  container: {
+    backgroundColor: theme.colors.surface,
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.sm,
+  },
+}));

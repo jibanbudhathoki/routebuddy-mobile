@@ -1,11 +1,10 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { StoreLogo } from "../../../shared/components/StoreLogo";
 import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import type { RequestDetailsResponse } from "../../request/types/request";
-import { styles } from "./tripShoppingScreen.styles";
 
 export interface ShoppingOrder {
   uid: string;
@@ -110,3 +109,108 @@ export function TripShoppingListContent({
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  orderList: {
+    gap: theme.spacing.md,
+  },
+  orderCard: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    overflow: "hidden",
+    paddingHorizontal: theme.spacing.sm,
+  },
+  requesterHeader: {
+    alignItems: "center",
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+  },
+  requesterIcon: {
+    alignItems: "center",
+    backgroundColor: theme.colors.primarySoft,
+    borderRadius: theme.radius.sm,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  requesterInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  requesterLabel: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+    fontWeight: "700",
+  },
+  requesterName: {
+    color: theme.colors.text,
+    fontSize: theme.typography.bodySmall,
+    fontWeight: "700",
+  },
+  itemsCount: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+  },
+  storeHeader: {
+    alignItems: "center",
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+    paddingVertical: theme.spacing.xs,
+  },
+  storeName: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+    fontWeight: "600",
+  },
+  itemRow: {
+    alignItems: "center",
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    minHeight: 54,
+    paddingVertical: theme.spacing.xs,
+  },
+  checkbox: {
+    alignItems: "center",
+    borderColor: theme.colors.muted,
+    borderRadius: 4,
+    borderWidth: 1,
+    height: 20,
+    justifyContent: "center",
+    width: 20,
+  },
+  checkboxChecked: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
+  },
+  itemInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  itemName: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+    fontWeight: "600",
+  },
+  itemChecked: {
+    textDecorationLine: "line-through",
+    color: theme.colors.muted,
+  },
+  itemDescription: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+  },
+  itemPrice: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+    fontWeight: "600",
+  },
+}));

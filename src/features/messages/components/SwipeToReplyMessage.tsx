@@ -2,9 +2,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRef, type ReactNode } from "react";
 import { View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
-import { styles } from "./swipeToReplyMessage.styles";
 
 interface SwipeToReplyMessageProps {
   children: ReactNode;
@@ -52,3 +51,15 @@ export function SwipeToReplyMessage({
     </Swipeable>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  replyAction: {
+    alignItems: "center",
+    alignSelf: "stretch",
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.radius.sm,
+    justifyContent: "center",
+    marginBottom: theme.spacing.xs,
+    width: 44,
+  },
+}));

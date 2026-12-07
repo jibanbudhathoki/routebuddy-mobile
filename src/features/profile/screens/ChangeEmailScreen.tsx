@@ -10,8 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
-import { styles } from "./changeEmailScreen.styles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
@@ -238,3 +237,248 @@ export function ChangeEmailScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+  },
+  flex: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.radius.sm,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerTitleContainer: {
+    flex: 1,
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: theme.colors.text,
+  },
+  headerPlaceholder: {
+    width: 40,
+  },
+  scrollContent: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: theme.spacing.md,
+    paddingBottom: 60,
+    gap: theme.spacing.md,
+  },
+  profileState: {
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.xl,
+  },
+  profileStateText: {
+    color: theme.colors.muted,
+    fontSize: 14,
+    textAlign: "center",
+  },
+  profileRetryText: {
+    color: theme.colors.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  introSection: {
+    alignItems: "flex-start",
+    gap: 6,
+    marginBottom: theme.spacing.xs,
+  },
+  introBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: theme.colors.primarySoft,
+    paddingHorizontal: theme.spacing.sm + 2,
+    paddingVertical: 5,
+    borderRadius: theme.radius.sm,
+  },
+  introBadgeText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: theme.colors.primaryAccent,
+  },
+  introSubtitle: {
+    fontSize: 13,
+    color: theme.colors.muted,
+    lineHeight: 18,
+  },
+  currentEmailCard: {
+    backgroundColor: theme.colors.background,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    padding: theme.spacing.md,
+    gap: 6,
+  },
+  currentEmailHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  verifiedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: theme.colors.successSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+  },
+  verifiedBadgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: theme.colors.success,
+  },
+  currentEmailText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: theme.colors.text,
+  },
+  fieldGroup: {
+    gap: 8,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: theme.colors.muted,
+    letterSpacing: 0.8,
+  },
+  inputWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: theme.colors.background,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    paddingHorizontal: theme.spacing.md,
+    height: 52,
+  },
+  inputWrapperError: {
+    borderColor: theme.colors.error,
+  },
+  leftIcon: {
+    marginRight: theme.spacing.sm,
+  },
+  textInput: {
+    flex: 1,
+    fontSize: 15,
+    color: theme.colors.text,
+    height: "100%",
+  },
+  errorText: {
+    fontSize: 12,
+    color: theme.colors.error,
+    fontWeight: "500",
+    marginTop: 2,
+  },
+  noticeCard: {
+    flexDirection: "row",
+    backgroundColor: theme.colors.primarySoft,
+    borderRadius: theme.radius.sm,
+    padding: theme.spacing.md,
+    gap: theme.spacing.sm,
+    alignItems: "flex-start",
+  },
+  noticeIcon: {
+    marginTop: 1,
+  },
+  noticeText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: theme.colors.text,
+  },
+  pendingEmailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 4,
+  },
+  pendingEmailText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: theme.colors.text,
+  },
+  editEmailLink: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: theme.colors.primaryAccent,
+    textDecorationLine: "underline",
+  },
+  codeEntryContainer: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    justifyContent: "center",
+    position: "relative",
+    marginVertical: theme.spacing.md,
+  },
+  codeCell: {
+    alignItems: "center",
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1.5,
+    flex: 1,
+    height: 54,
+    justifyContent: "center",
+    maxWidth: 50,
+  },
+  activeCodeCell: {
+    borderColor: theme.colors.primaryAccent,
+    borderWidth: 2,
+  },
+  filledCodeCell: {
+    borderColor: theme.colors.primaryAccent,
+  },
+  codeDigit: {
+    color: theme.colors.text,
+    fontSize: 22,
+    fontWeight: "700",
+  },
+  hiddenInput: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0,
+  },
+  resendSection: {
+    alignItems: "center",
+    gap: 6,
+    marginTop: theme.spacing.sm,
+  },
+  resendHint: {
+    fontSize: 13,
+    color: theme.colors.muted,
+  },
+  countdownText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: theme.colors.muted,
+  },
+  resendButtonText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: theme.colors.primaryAccent,
+  },
+  buttonContainer: {
+    marginTop: theme.spacing.sm,
+    paddingBottom: 20,
+  },
+}));

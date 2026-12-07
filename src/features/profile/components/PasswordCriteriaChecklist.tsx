@@ -1,8 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
-import { styles } from "../screens/changePasswordScreen.styles";
 
 interface PasswordCriteriaChecklistProps {
   hasMinLength: boolean;
@@ -39,3 +38,27 @@ export function PasswordCriteriaChecklist({
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  criteriaContainer: {
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.sm,
+    padding: theme.spacing.sm + 2,
+    gap: 6,
+    marginTop: 4,
+  },
+  criteriaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  criteriaText: {
+    fontSize: 12,
+    color: theme.colors.muted,
+    fontWeight: "500",
+  },
+  criteriaTextActive: {
+    color: theme.colors.text,
+    fontWeight: "600",
+  },
+}));

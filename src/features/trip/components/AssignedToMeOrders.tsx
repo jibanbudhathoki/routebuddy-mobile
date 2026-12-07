@@ -1,14 +1,13 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { RequestCard } from "../../../shared/components/RequestCard";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { formatUtcDate } from "../../../shared/utils/utcDateFormat";
 import { useListMyAssignedRequests } from "../../request/hooks/useListMyAssignedRequests";
-import { styles } from "./assignedToMeOrders.styles";
 
 export function AssignedToMeOrders() {
   const router = useRouter();
@@ -87,3 +86,34 @@ export function AssignedToMeOrders() {
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  stateCard: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.lg,
+  },
+  stateTitle: {
+    color: theme.colors.text,
+    fontSize: 14,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  stateText: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    textAlign: "center",
+  },
+  retryButton: {
+    padding: theme.spacing.xs,
+  },
+  retryText: {
+    color: theme.colors.text,
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+  },
+}));

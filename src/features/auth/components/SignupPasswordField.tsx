@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable } from "react-native";
 
 import { TextField } from "../../../shared/components/TextField";
-import { styles } from "../screens/signupScreen.styles";
+import { StyleSheet } from "react-native-unistyles";
 
 type SignupPasswordFieldProps = {
   placeholder: string;
@@ -52,3 +52,8 @@ export function SignupPasswordField({
     />
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  icon: { color: theme.colors.text },
+  inputIcon: { marginRight: theme.spacing.sm },
+}));

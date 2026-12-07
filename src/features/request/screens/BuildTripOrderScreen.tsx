@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { BuildTripOrderAddressPicker } from "../components/BuildTripOrderAddressPicker";
 import { BuildTripOrderAddressSection } from "../components/BuildTripOrderAddressSection";
@@ -31,7 +31,6 @@ import {
 } from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useTripDetails } from "../../trip/hooks/useTripDetails";
-import { buildTripOrderScreenStyles as styles } from "./buildTripOrderScreen.styles";
 
 export function BuildTripOrderScreen() {
   const insets = useSafeAreaInsets();
@@ -252,3 +251,44 @@ export function BuildTripOrderScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  container: {
+    backgroundColor: theme.colors.surface,
+    flex: 1,
+  },
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+  },
+  headerButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 36,
+    padding: theme.spacing.xs,
+  },
+  headerTitle: {
+    color: theme.colors.text,
+    fontSize: 20,
+    fontWeight: "700",
+  },
+  scrollContent: {
+    paddingBottom: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  footer: {
+    backgroundColor: theme.colors.surface,
+    borderTopColor: theme.colors.border,
+    borderTopWidth: 1,
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: theme.spacing.md,
+  },
+  errorText: {
+    color: theme.colors.error,
+    fontSize: 13,
+    marginBottom: theme.spacing.sm,
+  },
+}));

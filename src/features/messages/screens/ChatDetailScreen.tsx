@@ -28,9 +28,9 @@ import type { InboxMessage } from "../types/message.types";
 import { formatContextTitle } from "../utils/formatContextTitle";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { resolveAvatarUrl } from "../utils/resolveAvatarUrl";
-import { styles } from "../components/chatDetailScreen.styles";
 import type { ChatDetailScreenProps } from "../types/chatDetailScreen.types";
 import { getRequestStatusTimestamps } from "../utils/getRequestStatusTimestamps";
+import { StyleSheet } from "react-native-unistyles";
 
 export function ChatDetailScreen({
   requestUid,
@@ -311,3 +311,18 @@ export function ChatDetailScreen({
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  composerSticky: {
+    zIndex: 1,
+  },
+  screen: {
+    backgroundColor: theme.colors.background,
+    flex: 1,
+  },
+  requestStatus: {
+    backgroundColor: theme.colors.background,
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: theme.spacing.xs,
+  },
+}));

@@ -7,6 +7,7 @@ import {
 } from "@react-native-firebase/messaging";
 
 import {
+  ensureNotificationPermission,
   getDeviceToken,
   registerDeviceToken,
   withDeviceTokenSessionLock,
@@ -42,6 +43,7 @@ export function DeviceTokenRefreshListener() {
           const session = await getAuthSession();
           if (!session) return;
 
+          await ensureNotificationPermission();
           const token =
             refreshedToken ??
             (await deviceTokenStorage.get()) ??

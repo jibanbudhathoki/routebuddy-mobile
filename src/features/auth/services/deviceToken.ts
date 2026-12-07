@@ -24,12 +24,18 @@ export function withDeviceTokenSessionLock<T>(operation: () => Promise<T>): Prom
   return result;
 }
 
-export async function getDeviceToken(): Promise<string> {
-  if (Platform.OS === 'web') {
-    throw new Error('Push notifications are only supported in the iOS and Android apps.');
-  }
+let hasPromptedThisLaunch = false;
+
+/**
+ * Makes sure the OS notification permission is granted, showing the system
+ * prompt when it can. The prompt is shown at most once per app launch so the
+ * periodic registration retry never nags the user.
+ */
+export async function ensureNotificationPermission(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
 
   if (Platform.OS === 'android') {
+    // Android 13+ only shows the prompt once a channel exists.
     await Notifications.setNotificationChannelAsync('routebuddy-default', {
       name: 'RouteBuddy Alerts',
       importance: Notifications.AndroidImportance.DEFAULT,
@@ -37,15 +43,21 @@ export async function getDeviceToken(): Promise<string> {
     });
   }
 
-  const { status: existingStatus } = await Notifications.getPermissionsAsync();
-  let finalStatus = existingStatus;
+  const existing = await Notifications.getPermissionsAsync();
+  if (existing.granted) return true;
+  if (!existing.canAskAgain || hasPromptedThisLaunch) return false;
 
-  if (existingStatus !== 'granted') {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
+  hasPromptedThisLaunch = true;
+  const requested = await Notifications.requestPermissionsAsync();
+  return requested.granted;
+}
+
+export async function getDeviceToken(): Promise<string> {
+  if (Platform.OS === 'web') {
+    throw new Error('Push notifications are only supported in the iOS and Android apps.');
   }
 
-  if (finalStatus !== 'granted') {
+  if (!(await ensureNotificationPermission())) {
     throw new Error('Notification permission is required to continue.');
   }
 
@@ -62,6 +74,9 @@ export async function registerDeviceTokenIfAvailable(
   userId: string,
 ): Promise<void> {
   try {
+    // Ask for permission even when a token is cached: SecureStore can keep the
+    // token across reinstalls, which used to skip the prompt entirely.
+    await ensureNotificationPermission();
     const token = (await deviceTokenStorage.get()) ?? (await getDeviceToken());
     await registerDeviceToken(token, userId);
   } catch (error) {

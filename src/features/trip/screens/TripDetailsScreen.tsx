@@ -5,7 +5,6 @@ import { Alert, ScrollView, Share, View } from "react-native";
 import { AppScreen } from "../../../shared/components/AppScreen";
 import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { useToast } from "../../../shared/components/ToastProvider";
-import { styles } from "../components/tripDetailsScreen.styles";
 import { TripDetailsContent } from "../components/TripDetailsContent";
 import { TripDetailsState } from "../components/TripDetailsState";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
@@ -21,6 +20,7 @@ import { useUpdateTripStatus } from "../hooks/useUpdateTripStatus";
 import type { TripOrder, TripStatus } from "../types/trip";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { createTripSharePayload } from "../utils/createTripSharePayload";
+import { StyleSheet } from "react-native-unistyles";
 
 export function TripDetailsScreen() {
   const router = useRouter();
@@ -332,3 +332,9 @@ export function TripDetailsScreen() {
     });
   }
 }
+
+const styles = StyleSheet.create(() => ({
+  screen: {
+    flex: 1,
+  },
+}));
