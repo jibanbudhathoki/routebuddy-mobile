@@ -1,6 +1,6 @@
 import { ApiError, apiRequest } from '../../../shared/api/apiClient';
 import { getApiMessage } from '../../../shared/api/apiError';
-import { apiEndpoints } from '../../../shared/api/apiEndpoints';
+import { apiEndpoints } from '../../../constant/url';
 import {
   getAuthSession,
   saveAuthSession,

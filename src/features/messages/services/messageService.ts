@@ -13,7 +13,7 @@ import type {
   ReadConversationResponse,
   SendMessageData,
 } from "../types/message.types";
-import { apiEndpoints } from "../../../shared/api/apiEndpoints";
+import { apiEndpoints } from "../../../constant/url";
 import { getAuthSession } from "../../auth/services/authStorage";
 import { formatMessagePreview } from "../utils/messagePreview";
 import { normalizeMessage } from "../utils/normalizeMessage";

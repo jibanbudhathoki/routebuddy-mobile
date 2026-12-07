@@ -1,5 +1,5 @@
 import { apiRequest } from '../../api/apiClient';
-import { apiEndpoints } from '../../api/apiEndpoints';
+import { apiEndpoints } from '../../../constant/url';
 import type { GetCitiesParams, CityResponse } from '../types/city';
 
 export const cityService = {

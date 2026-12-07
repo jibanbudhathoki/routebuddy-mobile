@@ -1,5 +1,5 @@
 import { ApiError, apiRequest } from '../../../shared/api/apiClient';
-import { apiEndpoints } from '../../../shared/api/apiEndpoints';
+import { apiEndpoints } from '../../../constant/url';
 
 type LogoutResponse = {
   success: boolean;

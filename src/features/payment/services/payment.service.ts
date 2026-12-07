@@ -1,5 +1,5 @@
 import { apiRequest } from "../../../shared/api/apiClient";
-import { apiEndpoints } from "../../../shared/api/apiEndpoints";
+import { apiEndpoints } from "../../../constant/url";
 import type {
   CreatePaymentIntentRequest,
   PaymentIntentResponse,

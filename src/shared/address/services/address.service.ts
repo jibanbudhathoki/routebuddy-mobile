@@ -1,4 +1,4 @@
-import { apiEndpoints } from "../../api/apiEndpoints";
+import { apiEndpoints } from "../../../constant/url";
 import { apiRequest } from "../../api/apiClient";
 import {
   addressDeleteResponseSchema,

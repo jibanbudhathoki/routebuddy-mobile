@@ -1,4 +1,4 @@
-import { apiEndpoints } from "../../../shared/api/apiEndpoints";
+import { apiEndpoints } from "../../../constant/url";
 import { apiRequest } from "../../../shared/api/apiClient";
 import type { AppNotification } from "../types/notification";
 import { notificationsEnvelopeSchema } from "../validations/notification";
