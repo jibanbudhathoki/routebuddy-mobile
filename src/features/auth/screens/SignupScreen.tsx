@@ -257,9 +257,9 @@ export function SignupScreen({
 }
 
 const styles = StyleSheet.create((theme) => ({
-  screen: { 
-    backgroundColor: theme.colors.surface, f
-    lex: 1 
+  screen: {
+    backgroundColor: theme.colors.surface,
+    flex: 1,
   },
   keyboardView: { flex: 1 },
   scrollContent: { flexGrow: 1 },

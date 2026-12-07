@@ -3,7 +3,6 @@ import { router, Stack, usePathname } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
-import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { KeyboardAvoidingView, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -20,7 +19,6 @@ import {
   saveAuthSession,
 } from "../features/auth/services/authStorage";
 import { ToastProvider } from "../shared/components/ToastProvider";
-import { AnimatedSplashScreen } from "../shared/components/AnimatedSplashScreen";
 import { configureApiAuth } from "../shared/api/apiClient";
 import { resumePendingLogoutRetry } from "../features/auth/services/logoutRetry";
 import { DeviceTokenRefreshListener } from "../features/auth/components/DeviceTokenRefreshListener";
@@ -31,9 +29,6 @@ import {
 
 import { StripeProvider } from "@stripe/stripe-react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-
-// Keep the native splash up until AnimatedSplashScreen takes over.
-void SplashScreen.preventAutoHideAsync();
 
 configureApiAuth({
   getAccessToken,
@@ -267,7 +262,6 @@ export default function RootLayout() {
                 </TripCreationProvider>
               </RequestCreationProvider>
               <StatusBar style="auto" />
-              <AnimatedSplashScreen />
             </SafeAreaProvider>
           </KeyboardProvider>
         </GestureHandlerRootView>

@@ -37,15 +37,6 @@
       "expo-status-bar",
       "expo-notifications",
       [
-        "expo-splash-screen",
-        {
-          "image": "./assets/splash-logo.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF"
-        }
-      ],
-      [
         "@stripe/stripe-react-native",
         {
           "merchantIdentifier": "merchant.com.anonymous.routebuddymobile",
