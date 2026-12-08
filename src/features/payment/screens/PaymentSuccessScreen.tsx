@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
@@ -215,17 +215,19 @@ export function PaymentSuccessScreen() {
     shouldClearRequestDraft,
   ]);
 
-  useEffect(() => {
-    if (!shouldClearRequestDraft) return;
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        handleGoHome();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, [handleGoHome, shouldClearRequestDraft]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!shouldClearRequestDraft) return;
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          handleGoHome();
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, [handleGoHome, shouldClearRequestDraft]),
+  );
 
   return (
     <View

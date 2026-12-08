@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePaymentMethods } from "../hooks/usePaymentMethods";
 import { DefaultPaymentMethodCard } from "../components/DefaultPaymentMethodCard";
@@ -27,19 +27,23 @@ export function ManagePaymentMethodsScreen() {
     router.replace("/(tabs)/profile");
   };
 
-  useEffect(() => {
-    const onBackPress = () => {
-      handleBack();
-      return true;
-    };
+  // Only intercept the hardware back button while this tab is focused;
+  // tab screens stay mounted, so a plain effect would hijack back everywhere.
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        handleBack();
+        return true;
+      };
 
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      onBackPress
-    );
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        onBackPress
+      );
 
-    return () => subscription.remove();
-  }, []);
+      return () => subscription.remove();
+    }, [])
+  );
 
   const {
     defaultPaymentMethod,

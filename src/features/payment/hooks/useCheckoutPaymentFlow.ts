@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BackHandler } from "react-native";
 import { useStripe, type PaymentIntent } from "@stripe/stripe-react-native";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import { ApiError } from "../../../shared/api/apiClient";
 import { useRequestCreation } from "../../request/context/RequestCreationContext";
@@ -273,17 +273,19 @@ export function useCheckoutPaymentFlow({
     showToast,
   ]);
 
-  useEffect(() => {
-    if (!isTripOrder) return;
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        void abandonTripOrder();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, [abandonTripOrder, isTripOrder]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!isTripOrder) return;
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          void abandonTripOrder();
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, [abandonTripOrder, isTripOrder]),
+  );
 
   return {
     abandonTripOrder,

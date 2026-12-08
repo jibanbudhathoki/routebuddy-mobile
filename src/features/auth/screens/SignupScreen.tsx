@@ -3,11 +3,10 @@ import { useState } from "react";
 import {
   Platform,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from "react-native";
-
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { Button } from "../../../shared/components/Button";
 import { TextField } from "../../../shared/components/TextField";
@@ -115,7 +114,8 @@ export function SignupScreen({
         }}
       />
       <View style={styles.keyboardView}>
-        <ScrollView
+        <KeyboardAwareScrollView
+          bottomOffset={16}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -250,7 +250,7 @@ export function SignupScreen({
               </Text>
             </Text>
           </View>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
     </View>
   );
