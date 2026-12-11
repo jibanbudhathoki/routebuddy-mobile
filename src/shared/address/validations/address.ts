@@ -48,16 +48,6 @@ export const createAddressSchema = z.object({
 
 export const updateAddressSchema = createAddressSchema.partial();
 
-export const addressListSchema = z.array(
-  addressObjectSchema.extend({ createdAt: z.string() }),
-);
-
-export const addressListResponseSchema = z.object({
-  success: z.boolean(),
-  message: z.string(),
-  data: addressListSchema,
-});
-
 const addressMutationObjectSchema: z.ZodType<AddressMutationResponse> =
   z.object({
     uid: z.string().min(1),

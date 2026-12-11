@@ -2,19 +2,18 @@ import { apiRequest } from "../../../shared/api/apiClient";
 import { apiEndpoints } from "../../../constant/url";
 import type {
   ListAllRequestsResponse,
+  ListAllRequestsParams,
   ListMyAssignedRequestsResponse,
   ListMyRequestsResponse,
   RequestDetailsResponse,
   SharedRequestDetails,
 } from "../types/request";
-import { listMyAssignedRequestsResponseSchema } from "../validations/assignedRequests";
-import { myRequestsResponseSchema } from "../validations/myRequests";
 import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
-import { sharedRequestResponseSchema } from "../validations/sharedRequest";
+import type { PaginatedResult } from "../../../shared/api/types";
 
-function formatRequestCosts<T extends { totalCost: string | null; currency?: string | null }>(
-  requests: T[],
-): T[] {
+function formatRequestCosts<
+  T extends { totalCost: string | null; currency?: string | null },
+>(requests: T[]): T[] {
   return requests.map((request) => ({
     ...request,
     totalCost: formatCurrencyAmount(request.totalCost, request.currency),
@@ -24,102 +23,66 @@ function formatRequestCosts<T extends { totalCost: string | null; currency?: str
 export const listMyRequests = async (): Promise<
   ListMyRequestsResponse["data"]
 > => {
-  const response = await apiRequest<unknown>(
+  const response = await apiRequest<ListMyRequestsResponse>(
     apiEndpoints.requests.listMyRequests,
     { method: "GET" },
   );
 
-  if (
-    typeof response === "object" &&
-    response !== null &&
-    "success" in response &&
-    response.success === false
-  ) {
-    throw new Error(
-      "message" in response && typeof response.message === "string"
-        ? response.message
-        : "Failed to load your requests.",
-    );
-  }
-
-  const parsedResponse = myRequestsResponseSchema.safeParse(response);
-  if (!parsedResponse.success) {
-    throw new Error(
-      parsedResponse.error.issues[0]?.message ??
-        "The requests response was invalid.",
-    );
-  }
-  return formatRequestCosts(parsedResponse.data.data);
+  return formatRequestCosts(response.data);
 };
 
 export const listMyAssignedRequests = async (): Promise<
   ListMyAssignedRequestsResponse["data"]
 > => {
-  const response = await apiRequest<unknown>(
+  const response = await apiRequest<ListMyAssignedRequestsResponse>(
     apiEndpoints.requests.listMyAssignedRequests,
     { method: "GET" },
   );
 
-  if (
-    typeof response === "object" &&
-    response !== null &&
-    "success" in response &&
-    response.success === false
-  ) {
-    const message =
-      "message" in response && typeof response.message === "string"
-        ? response.message
-        : "Failed to load assigned requests.";
-    throw new Error(message);
-  }
-
-  const parsedResponse =
-    listMyAssignedRequestsResponseSchema.safeParse(response);
-  if (!parsedResponse.success) {
-    throw new Error(
-      parsedResponse.error.issues[0]?.message ??
-        "The assigned requests response was invalid.",
-    );
-  }
-  if (!parsedResponse.data.success) {
-    throw new Error(
-      parsedResponse.data.message || "Failed to load assigned requests.",
-    );
-  }
-
-  return formatRequestCosts(parsedResponse.data.data);
+  return formatRequestCosts(response.data);
 };
 
-export const listAllRequests = async (): Promise<
-  ListAllRequestsResponse["data"]
+export const listAllRequests = async ({
+  communityUid,
+  search,
+  excludeMine,
+  deliveryCityUid,
+  originCityUid,
+  store,
+  neededByStart,
+  neededByEnd,
+  page = 1,
+  limit = 20,
+}: ListAllRequestsParams = {}): Promise<
+  PaginatedResult<ListAllRequestsResponse["data"][number]>
 > => {
-  const response = await apiRequest<unknown>(
+  const response = await apiRequest<ListAllRequestsResponse>(
     apiEndpoints.requests.listAllRequests,
-    { method: "GET" },
+    {
+      params: {
+        ...(communityUid?.trim()
+          ? { communityUid: communityUid.trim() }
+          : {}),
+        ...(search?.trim() ? { search: search.trim() } : {}),
+        ...(excludeMine ? { excludeMine: true } : {}),
+        ...(deliveryCityUid ? { deliveryCityUid } : {}),
+        ...(originCityUid ? { originCityUid } : {}),
+        ...(store ? { store } : {}),
+        ...(neededByStart ? { neededByStart } : {}),
+        ...(neededByEnd ? { neededByEnd } : {}),
+        page,
+        limit,
+      },
+      method: "GET",
+    },
   );
 
-  if (
-    typeof response === "object" &&
-    response !== null &&
-    "success" in response &&
-    response.success === false
-  ) {
-    throw new Error(
-      "message" in response && typeof response.message === "string"
-        ? response.message
-        : "Failed to load open requests.",
-    );
-  }
-
-  const parsedResponse = myRequestsResponseSchema.safeParse(response);
-  if (!parsedResponse.success) {
-    throw new Error(
-      parsedResponse.error.issues[0]?.message ??
-        "The open requests response was invalid.",
-    );
-  }
-
-  return formatRequestCosts(parsedResponse.data.data);
+  return {
+    data: formatRequestCosts(response.data),
+    page: response.page ?? page,
+    limit: response.limit ?? limit,
+    total: response.total,
+  };
 };
 
 export const getRequestDetails = async (
@@ -144,7 +107,9 @@ export const getRequestDetails = async (
   }
 
   if (!response.data) {
-    throw new Error("The request details response did not include request data.");
+    throw new Error(
+      "The request details response did not include request data.",
+    );
   }
 
   return response.data;
@@ -156,7 +121,11 @@ export const getSharedRequestDetails = async (
   if (!uid.trim()) {
     throw new Error("A request ID is required to load shared request details.");
   }
-  const response = await apiRequest<unknown>(
+  const response = await apiRequest<{
+    success?: boolean;
+    message?: string;
+    data: SharedRequestDetails;
+  }>(
     apiEndpoints.requests.sharedRequestDetails.replace(
       ":uid",
       encodeURIComponent(uid),
@@ -164,12 +133,5 @@ export const getSharedRequestDetails = async (
     { method: "GET", skipAuth: true },
   );
 
-  const parsedResponse = sharedRequestResponseSchema.safeParse(response);
-  if (!parsedResponse.success) {
-    throw new Error(
-      parsedResponse.error.issues[0]?.message ??
-        "The shared request response was invalid.",
-    );
-  }
-  return parsedResponse.data;
+  return response.data;
 };

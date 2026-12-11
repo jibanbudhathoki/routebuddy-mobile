@@ -17,6 +17,23 @@ export const changePasswordSchema = z
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
+export const changePasswordResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string(),
+  data: z.object({
+    user: z
+      .object({
+        uid: z.string().min(1),
+        displayName: z.string().nullable().optional(),
+        email: z.string().nullable().optional(),
+      })
+      .passthrough(),
+    idToken: z.string().min(1),
+    refreshToken: z.string().min(1),
+    expiresIn: z.union([z.string(), z.number()]).optional(),
+  }),
+});
+
 export const changeEmailSchema = z.object({
   email: z
     .string()

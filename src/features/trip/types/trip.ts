@@ -49,9 +49,23 @@ export interface ListMyTripsResponse {
 }
 
 export interface ListAllTripsItem extends ListMyTripsResponse {
+  // communityUid: string;
   deliveryLatestBy: string;
   stores: string[];
   isMine: boolean;
+}
+
+export interface ListAllTripsParams {
+  communityUid?: string;
+  search?: string;
+  excludeMine?: boolean;
+  originCityUid?: string;
+  destinationCityUid?: string;
+  store?: string;
+  departureAtStart?: string;
+  departureAtEnd?: string;
+  page?: number;
+  limit?: number;
 }
 
 export interface TripDetailsResponse {

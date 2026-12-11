@@ -1,15 +1,11 @@
 import { apiEndpoints } from "../../../constant/url";
 import { apiRequest } from "../../../shared/api/apiClient";
 import {
-  profileApiResponseSchema,
   profilePhotoUploadDataSchema,
   profilePhotoUploadEnvelopeSchema,
-  profileSummaryResponseSchema,
   profilePhotoUploadPayloadSchema,
-  profileNotificationPreferencesResponseSchema,
   profileNotificationPreferencesSchema,
   updateUserProfilePayloadSchema,
-  userProfileSchema,
 } from "../validations/profile";
 import type {
   ProfilePhotoFile,
@@ -31,33 +27,30 @@ export type {
 
 export const profileService = {
   async getProfileSummary(): Promise<ProfileSummary | null> {
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<ApiEnvelope<ProfileSummary | null>>(
       apiEndpoints.profile.profileSummary,
       { method: "GET" },
     );
-    const parsed = profileSummaryResponseSchema.parse(response);
-    if (!parsed.success) {
-      throw new Error(parsed.message || "Failed to load profile summary.");
-    }
-    return parsed.data;
+    return response.data;
   },
 
   async getProfile(): Promise<UserProfile | null> {
-    const response = await apiRequest<unknown>(apiEndpoints.profile.base, {
-      method: "GET",
-    });
-    return parseProfileResponse(response);
+    const response = await apiRequest<ApiEnvelope<UserProfile | null>>(
+      apiEndpoints.profile.base,
+      { method: "GET" },
+    );
+    return response.data;
   },
 
   async updateProfile(
     data: UpdateUserProfilePayload,
   ): Promise<UserProfile> {
     const payload = updateUserProfilePayloadSchema.parse(data);
-    const response = await apiRequest<unknown>(apiEndpoints.profile.base, {
-      method: "PUT",
-      body: payload,
-    });
-    const updatedProfile = parseProfileResponse(response);
+    const response = await apiRequest<ApiEnvelope<UserProfile | null>>(
+      apiEndpoints.profile.base,
+      { method: "PUT", body: payload },
+    );
+    const updatedProfile = response.data;
     if (!updatedProfile) {
       throw new Error("The profile update response did not include a profile.");
     }
@@ -67,22 +60,26 @@ export const profileService = {
   async getNotificationPreferences(): Promise<
     ProfileNotificationPreferences | null
   > {
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<
+      ApiEnvelope<ProfileNotificationPreferences | null>
+    >(
       apiEndpoints.profile.getNotificationPreferences,
       { method: "GET" },
     );
-    return parseNotificationPreferencesResponse(response);
+    return response.data;
   },
 
   async updateNotificationPreferences(
     preferences: ProfileNotificationPreferences,
   ): Promise<ProfileNotificationPreferences> {
     const payload = profileNotificationPreferencesSchema.parse(preferences);
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<
+      ApiEnvelope<ProfileNotificationPreferences | null>
+    >(
       apiEndpoints.profile.updateNotificationPreferences,
       { method: "PATCH", body: payload },
     );
-    const updatedPreferences = parseNotificationPreferencesResponse(response);
+    const updatedPreferences = response.data;
     if (!updatedPreferences) {
       throw new Error(
         "The notification preferences response did not include preferences.",
@@ -132,29 +129,8 @@ export const profileService = {
   },
 };
 
-function parseProfileResponse(response: unknown): UserProfile | null {
-  const parsedResponse = profileApiResponseSchema.parse(response);
-  if (!parsedResponse.success) {
-    throw new Error(parsedResponse.message || "The profile request failed.");
-  }
-  if (parsedResponse.data === null) {
-    return null;
-  }
-  return userProfileSchema.parse(parsedResponse.data);
-}
-
-function parseNotificationPreferencesResponse(
-  response: unknown,
-): ProfileNotificationPreferences | null {
-  const parsedResponse =
-    profileNotificationPreferencesResponseSchema.parse(response);
-  if (!parsedResponse.success) {
-    throw new Error(
-      parsedResponse.message || "The notification preferences request failed.",
-    );
-  }
-  if (parsedResponse.data === null) {
-    return null;
-  }
-  return profileNotificationPreferencesSchema.parse(parsedResponse.data);
+interface ApiEnvelope<T> {
+  success?: boolean;
+  message?: string;
+  data: T;
 }

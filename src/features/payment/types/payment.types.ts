@@ -13,7 +13,7 @@ export interface PaymentHistoryItem {
   uid: string;
   amount: number;
   currency: string;
-  status: "PENDING" | "SUCCESS" | "FAILED";
+  status: string;
   paymentGateway: string;
   gatewayReference: string | null;
   metadata: Record<string, unknown> | null;

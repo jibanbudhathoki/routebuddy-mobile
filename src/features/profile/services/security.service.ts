@@ -15,6 +15,7 @@ import type {
   ChangeEmailInput,
   VerifyChangeEmailInput,
 } from "../validations/security.schema";
+import { changePasswordResponseSchema } from "../validations/security.schema";
 
 export const securityService = {
   async changePassword(data: ChangePasswordInput): Promise<{ message?: string }> {
@@ -23,12 +24,13 @@ export const securityService = {
       throw new Error("You must be signed in to change your password.");
     }
 
-    const response = await apiRequest<{ message?: string; success?: boolean }>(
+    const response = await apiRequest<unknown>(
       apiEndpoints.auth.changePassword,
       {
         method: "POST",
         body: {
           idToken: session.accessToken,
+          email: session.user.email,
           currentPassword: data.currentPassword,
           password: data.password,
           confirmPassword: data.confirmPassword,
@@ -36,7 +38,32 @@ export const securityService = {
       },
     );
 
-    return response;
+    const parsedResponse = changePasswordResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The password update response did not include fresh session tokens.",
+      );
+    }
+
+    if (!parsedResponse.data.success) {
+      throw new Error(
+        parsedResponse.data.message || "Unable to update your password.",
+      );
+    }
+
+    const { data: updatedAuth } = parsedResponse.data;
+    await saveAuthSession({
+      accessToken: updatedAuth.idToken,
+      refreshToken: updatedAuth.refreshToken,
+      user: {
+        id: updatedAuth.user.uid,
+        fullName: updatedAuth.user.displayName ?? session.user.fullName,
+        email: updatedAuth.user.email ?? session.user.email,
+      },
+    });
+
+    return { message: parsedResponse.data.message };
   },
 
   async requestEmailChange(data: ChangeEmailInput): Promise<{ message: string }> {

@@ -84,7 +84,7 @@ export function AddPaymentMethodForm({
           <MaterialCommunityIcons
             name="account-outline"
             size={20}
-            color={theme.colors.muted}
+            color={theme.colors.text}
             style={styles.inputIcon}
           />
           <TextInput
@@ -148,7 +148,7 @@ export function AddPaymentMethodForm({
         <MaterialCommunityIcons
           name="shield-lock-outline"
           size={18}
-          color={theme.colors.muted}
+          color={theme.colors.text}
         />
         <Text style={styles.securityHintText}>
           Your card details are end-to-end encrypted by Stripe.

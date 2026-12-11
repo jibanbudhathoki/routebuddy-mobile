@@ -33,6 +33,9 @@ interface HomeFiltersModalProps {
   originOptions: HomeFilterOption[];
   destinationOptions: HomeFilterOption[];
   storeOptions: HomeFilterOption[];
+  isLoadingOptions: boolean;
+  optionsError: string | null;
+  onRetryOptions: () => void;
   values: HomeFilterValues;
   onApply: (values: HomeFilterValues) => void;
   onClose: () => void;
@@ -43,6 +46,9 @@ export function HomeFiltersModal({
   originOptions,
   destinationOptions,
   storeOptions,
+  isLoadingOptions,
+  optionsError,
+  onRetryOptions,
   values,
   onApply,
   onClose,
@@ -157,6 +163,22 @@ export function HomeFiltersModal({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            {isLoadingOptions ? (
+              <Text style={styles.lookupInfo}>
+                Loading city and store options...
+              </Text>
+            ) : optionsError ? (
+              <View style={styles.lookupError}>
+                <Text style={styles.lookupErrorText}>{optionsError}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onRetryOptions}
+                  style={styles.lookupRetryButton}
+                >
+                  <Text style={styles.lookupRetryText}>Try again</Text>
+                </Pressable>
+              </View>
+            ) : null}
             <HomeFilterDropdown
               label="Origin city"
               placeholder="All origin cities"
@@ -432,7 +454,29 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 13,
     padding: theme.spacing.md,
   },
+  lookupInfo: {
+    color: theme.colors.muted,
+    fontSize: 13,
+  },
+  lookupError: {
+    alignItems: "center",
+    gap: theme.spacing.xs,
+  },
+  lookupErrorText: {
+    color: theme.colors.error,
+    fontSize: 13,
+    textAlign: "center",
+  },
+  lookupRetryButton: {
+    padding: theme.spacing.xs,
+  },
+  lookupRetryText: {
+    color: theme.colors.primary,
+    fontSize: 13,
+    fontWeight: "600",
+  },
   dateRangeRow: {
+    alignItems: "flex-start",
     flexDirection: "row",
     gap: theme.spacing.sm,
   },
@@ -451,10 +495,9 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
-    flex: 1,
     flexDirection: "row",
     gap: theme.spacing.xs,
-    minHeight: 48,
+    height: 48,
     paddingHorizontal: theme.spacing.sm,
   },
   dateText: {

@@ -7,26 +7,21 @@ import {
   mapApiPaymentMethod,
 } from "../types/paymentMethod.types";
 import { setupIntentResponseSchema } from "../validations/setupIntent";
-import { paymentMethodsResponseSchema } from "../validations/paymentMethodsResponse";
 import { deletePaymentMethodResponseSchema } from "../validations/deletePaymentMethodResponse";
 import { setDefaultPaymentMethodResponseSchema } from "../validations/setDefaultPaymentMethodResponse";
 import { paymentMethodNameStorage } from "./paymentMethodNameStorage";
 
 export const paymentMethodsService = {
   getPaymentMethods: async (): Promise<PaymentMethodItem[]> => {
-    const response = await apiRequest<unknown>(apiEndpoints.payments.methods, {
-      method: "GET",
-    });
-
-    const parsedResponse = paymentMethodsResponseSchema.safeParse(response);
-    if (!parsedResponse.success) {
-      throw new Error(
-        parsedResponse.error.issues[0]?.message ??
-          "The payment methods response was invalid.",
-      );
-    }
-
-    const methods: ApiPaymentMethod[] = parsedResponse.data;
+    const response = await apiRequest<
+      | ApiPaymentMethod[]
+      | {
+          success?: boolean;
+          message?: string;
+          data: ApiPaymentMethod[];
+        }
+    >(apiEndpoints.payments.methods, { method: "GET" });
+    const methods = Array.isArray(response) ? response : response.data;
     return Promise.all(
       methods.map(async (method) => {
         const paymentMethod = mapApiPaymentMethod(method);

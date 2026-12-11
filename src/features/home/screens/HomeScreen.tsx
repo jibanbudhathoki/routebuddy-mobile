@@ -1,11 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "expo-router";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
 import { useJoinedCommunities } from "../../communities/hooks/useJoinedCommunities";
+import type { Community } from "../../communities/types/community";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
 import { useListAllRequests } from "../../request/hooks/useListAllRequests";
 import { useListAllTrips } from "../../trip/hooks/useListAllTrips";
+import { useCities } from "../../../shared/city/hooks/useCities";
+import { useStores } from "../../../shared/store/hooks/useStores";
 import { HomeFilterPickerModal } from "../components/HomeFilterPickerModal";
 import {
   HomeBrowseControls,
@@ -13,49 +16,92 @@ import {
 } from "../components/HomeBrowseControls";
 import { HomeHeader } from "../components/HomeHeader";
 import { HomeResultsList } from "../components/HomeResultsList";
-import {
-  createTextFilterOptions,
-  matchesFilterDateRange,
-  normalizeFilterValue,
-} from "../utils/homeFilterOptions";
+import { toFilterDateBound } from "../utils/homeFilterOptions";
 
 export function HomeScreen() {
   const router = useRouter();
   const unreadCount = useUnreadNotificationCount();
-  const joinedCommunitiesQuery = useJoinedCommunities();
-  const joinedCommunities = joinedCommunitiesQuery.data ?? [];
-  const [selectedCommunityUid, setSelectedCommunityUid] = useState("");
   const [isCommunityPickerVisible, setIsCommunityPickerVisible] =
     useState(false);
+  const [selectedCommunity, setSelectedCommunity] =
+    useState<Community | null>(null);
   const [mode, setMode] = useState<BrowseMode>("trips");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [originFilter, setOriginFilter] = useState("");
   const [destinationFilter, setDestinationFilter] = useState("");
   const [dateFromFilter, setDateFromFilter] = useState("");
   const [dateToFilter, setDateToFilter] = useState("");
   const [storeFilter, setStoreFilter] = useState("");
   const {
-    data: trips,
+    cities,
+    isLoading: areCitiesLoading,
+    error: citiesError,
+    refetch: refetchCities,
+  } = useCities();
+  const {
+    stores,
+    isLoading: areStoresLoading,
+    error: storesError,
+    refetch: refetchStores,
+  } = useStores({ limit: 100 });
+  const joinedCommunitiesQuery = useJoinedCommunities();
+  const joinedCommunities = joinedCommunitiesQuery.data ?? [];
+  useEffect(() => {
+    const timeout = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timeout);
+  }, [search]);
+
+  const tripDateStart = toFilterDateBound(dateFromFilter);
+  const tripDateEnd = toFilterDateBound(dateToFilter, true);
+  const requestDateStart = toFilterDateBound(dateFromFilter, false, true);
+  const requestDateEnd = toFilterDateBound(dateToFilter, true, true);
+  const {
+    data: tripPages,
     error,
     isLoading,
     isRefetching: isRefetchingTrips,
+    isRefetchError: isTripRefetchError,
     refetch,
-  } = useListAllTrips(mode === "trips");
+    hasNextPage: tripsHaveNextPage,
+    isFetchingNextPage: isFetchingNextTripPage,
+    isFetchNextPageError: isTripNextPageError,
+    fetchNextPage: fetchNextTripPage,
+  } = useListAllTrips({
+    enabled: mode === "trips",
+    communityUid: selectedCommunity?.uid,
+    search: debouncedSearch,
+    excludeMine: true,
+    originCityUid: originFilter,
+    destinationCityUid: destinationFilter,
+    store: storeFilter,
+    departureAtStart: tripDateStart,
+    departureAtEnd: tripDateEnd,
+  });
   const {
-    data: requests,
+    data: requestPages,
     error: requestsError,
     isLoading: areRequestsLoading,
     isRefetching: isRefetchingRequests,
+    isRefetchError: isRequestRefetchError,
     refetch: refetchRequests,
-  } = useListAllRequests(mode === "requests");
-  const visibleTrips = useMemo(
-    () => (trips ?? []).filter((trip) => !trip.isMine),
-    [trips],
-  );
-  const visibleRequests = useMemo(
-    () => (requests ?? []).filter((request) => !request.isMine),
-    [requests],
-  );
+    hasNextPage: requestsHaveNextPage,
+    isFetchingNextPage: isFetchingNextRequestPage,
+    isFetchNextPageError: isRequestNextPageError,
+    fetchNextPage: fetchNextRequestPage,
+  } = useListAllRequests({
+    enabled: mode === "requests",
+    communityUid: selectedCommunity?.uid,
+    search: debouncedSearch,
+    excludeMine: true,
+    originCityUid: originFilter,
+    deliveryCityUid: destinationFilter,
+    store: storeFilter,
+    neededByStart: requestDateStart,
+    neededByEnd: requestDateEnd,
+  });
+  const trips = tripPages?.pages.flatMap((page) => page.data) ?? [];
+  const requests = requestPages?.pages.flatMap((page) => page.data) ?? [];
 
   const communityOptions = useMemo(
     () => [
@@ -67,152 +113,32 @@ export function HomeScreen() {
     ],
     [joinedCommunities],
   );
-  const selectedCommunityName =
-    communityOptions.find((option) => option.value === selectedCommunityUid)
-      ?.label ?? "All communities";
+  const selectedCommunityName = selectedCommunity?.name ?? "All communities";
 
   const originOptions = useMemo(
     () =>
-      createTextFilterOptions(
-        mode === "trips"
-          ? visibleTrips.map((trip) => trip.origin)
-          : visibleRequests.map((request) => request.origin),
-        "All origin cities",
-      ),
-    [mode, visibleRequests, visibleTrips],
+      [
+        { value: "", label: "All origin cities" },
+        ...cities.map((city) => ({ value: city.uid, label: city.name })),
+      ],
+    [cities],
   );
   const destinationOptions = useMemo(
     () =>
-      createTextFilterOptions(
-        mode === "trips"
-          ? visibleTrips.map((trip) => trip.destination)
-          : visibleRequests.map((request) => request.destination),
-        "All destination cities",
-      ),
-    [mode, visibleRequests, visibleTrips],
+      [
+        { value: "", label: "All destination cities" },
+        ...cities.map((city) => ({ value: city.uid, label: city.name })),
+      ],
+    [cities],
   );
   const storeOptions = useMemo(
     () =>
-      createTextFilterOptions(
-        mode === "trips"
-          ? visibleTrips.flatMap((trip) => trip.stores)
-          : visibleRequests.flatMap((request) => request.stores),
-        "All stores",
-      ),
-    [mode, visibleRequests, visibleTrips],
+      [
+        { value: "", label: "All stores" },
+        ...stores.map((store) => ({ value: store.uid, label: store.name })),
+      ],
+    [stores],
   );
-
-  const filteredTrips = useMemo(() => {
-    if (mode !== "trips") return [];
-
-    const query = search.trim().toLowerCase();
-    const selectedOrigin = normalizeFilterValue(originFilter);
-    const selectedDestination = normalizeFilterValue(destinationFilter);
-    const selectedStore = normalizeFilterValue(storeFilter);
-
-    return visibleTrips.filter((trip) => {
-      const matchesOrigin =
-        !selectedOrigin ||
-        normalizeFilterValue(trip.origin) === selectedOrigin;
-      const matchesDestination =
-        !selectedDestination ||
-        normalizeFilterValue(trip.destination) === selectedDestination;
-      const matchesDate = matchesFilterDateRange(
-        trip.departureAt,
-        dateFromFilter,
-        dateToFilter,
-      );
-      const matchesStore =
-        !selectedStore ||
-        trip.stores.some(
-          (store) => normalizeFilterValue(store) === selectedStore,
-        );
-      const searchableText = [
-        trip.driver.name,
-        trip.origin,
-        trip.destination,
-        trip.departureAt,
-        trip.deliveryLatestBy,
-        ...trip.stores,
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      return (
-        matchesOrigin &&
-        matchesDestination &&
-        matchesDate &&
-        matchesStore &&
-        (!query || searchableText.includes(query))
-      );
-    });
-  }, [
-    dateFromFilter,
-    dateToFilter,
-    destinationFilter,
-    mode,
-    originFilter,
-    search,
-    storeFilter,
-    visibleTrips,
-  ]);
-
-  const filteredRequests = useMemo(() => {
-    if (mode !== "requests") return [];
-
-    const query = search.trim().toLowerCase();
-    const selectedOrigin = normalizeFilterValue(originFilter);
-    const selectedDestination = normalizeFilterValue(destinationFilter);
-    const selectedStore = normalizeFilterValue(storeFilter);
-
-    return visibleRequests.filter((request) => {
-      const matchesOrigin =
-        !selectedOrigin ||
-        normalizeFilterValue(request.origin) === selectedOrigin;
-      const matchesDestination =
-        !selectedDestination ||
-        normalizeFilterValue(request.destination) === selectedDestination;
-      const matchesDate = matchesFilterDateRange(
-        request.neededBy,
-        dateFromFilter,
-        dateToFilter,
-        true,
-      );
-      const matchesStore =
-        !selectedStore ||
-        request.stores.some(
-          (store) => normalizeFilterValue(store) === selectedStore,
-        );
-      const searchableText = [
-        request.requester?.name,
-        request.origin,
-        request.destination,
-        request.deliveryCity,
-        request.neededBy,
-        request.latestDeliveryBy,
-        ...request.stores,
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      return (
-        matchesOrigin &&
-        matchesDestination &&
-        matchesDate &&
-        matchesStore &&
-        (!query || searchableText.includes(query))
-      );
-    });
-  }, [
-    dateFromFilter,
-    dateToFilter,
-    destinationFilter,
-    mode,
-    originFilter,
-    search,
-    storeFilter,
-    visibleRequests,
-  ]);
 
   const clearFilters = () => {
     setSearch("");
@@ -221,7 +147,17 @@ export function HomeScreen() {
     setDateFromFilter("");
     setDateToFilter("");
     setStoreFilter("");
+    setSelectedCommunity(null);
   };
+  const hasActiveFilters = Boolean(
+    search ||
+      originFilter ||
+      destinationFilter ||
+      dateFromFilter ||
+      dateToFilter ||
+      storeFilter ||
+      selectedCommunity,
+  );
 
   const changeMode = (nextMode: BrowseMode) => {
     if (nextMode !== mode) {
@@ -255,8 +191,15 @@ export function HomeScreen() {
                 : "Choose one of your joined communities."
         }
         options={communityOptions}
-        selectedValue={selectedCommunityUid}
-        onSelect={setSelectedCommunityUid}
+        selectedValue={selectedCommunity?.uid ?? ""}
+        onSelect={(uid) => {
+          if (!uid) {
+            setSelectedCommunity(null);
+            return;
+          }
+          const community = joinedCommunities.find((item) => item.uid === uid);
+          if (community) setSelectedCommunity(community);
+        }}
         onClose={() => setIsCommunityPickerVisible(false)}
       />
       <HomeBrowseControls
@@ -267,9 +210,15 @@ export function HomeScreen() {
         dateFromFilter={dateFromFilter}
         dateToFilter={dateToFilter}
         storeFilter={storeFilter}
+        hasSelectedCommunity={selectedCommunity !== null}
         originOptions={originOptions}
         destinationOptions={destinationOptions}
         storeOptions={storeOptions}
+        isLoadingFilterOptions={areCitiesLoading || areStoresLoading}
+        filterOptionsError={citiesError ?? storesError}
+        onRetryFilterOptions={() => {
+          void Promise.all([refetchCities(), refetchStores()]);
+        }}
         onModeChange={changeMode}
         onSearchChange={setSearch}
         onOriginFilterChange={setOriginFilter}
@@ -280,13 +229,43 @@ export function HomeScreen() {
       />
       <HomeResultsList
         mode={mode}
-        requests={visibleRequests}
-        filteredTrips={filteredTrips}
-        filteredRequests={filteredRequests}
+        trips={trips}
+        requests={requests}
+        totalCount={
+          mode === "trips"
+            ? tripPages?.pages[0]?.total
+            : requestPages?.pages[0]?.total
+        }
         isTripsLoading={isLoading}
-        tripsError={error ?? null}
+        tripsError={
+          isTripRefetchError || !tripPages ? error ?? null : null
+        }
         isRequestsLoading={areRequestsLoading}
-        requestsError={requestsError ?? null}
+        requestsError={
+          isRequestRefetchError || !requestPages
+            ? requestsError ?? null
+            : null
+        }
+        hasActiveFilters={hasActiveFilters}
+        hasNextPage={
+          mode === "trips"
+            ? Boolean(tripsHaveNextPage)
+            : Boolean(requestsHaveNextPage)
+        }
+        isFetchingNextPage={
+          mode === "trips"
+            ? isFetchingNextTripPage
+            : isFetchingNextRequestPage
+        }
+        nextPageError={
+          mode === "trips"
+            ? isTripNextPageError
+              ? error
+              : null
+            : isRequestNextPageError
+              ? requestsError
+              : null
+        }
         refreshing={
           mode === "trips" ? isRefetchingTrips : isRefetchingRequests
         }
@@ -295,6 +274,11 @@ export function HomeScreen() {
         }
         onRetryTrips={() => refetch()}
         onRetryRequests={() => refetchRequests()}
+        onLoadMore={() =>
+          void (mode === "trips"
+            ? fetchNextTripPage()
+            : fetchNextRequestPage())
+        }
         onResetFilters={clearFilters}
       />
     </AppScreen>

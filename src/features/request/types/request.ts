@@ -186,6 +186,19 @@ export interface ListMyRequestsResponse {
 
 export interface ListAllRequestsResponse extends ListMyRequestsResponse {}
 
+export interface ListAllRequestsParams {
+  communityUid?: string;
+  search?: string;
+  excludeMine?: boolean;
+  deliveryCityUid?: string;
+  originCityUid?: string;
+  store?: string;
+  neededByStart?: string;
+  neededByEnd?: string;
+  page?: number;
+  limit?: number;
+}
+
 export interface AssignedRequestListItem extends MyRequestListItem {}
 
 export interface ListMyAssignedRequestsResponse {
