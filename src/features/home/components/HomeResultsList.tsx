@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useCallback, useMemo } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   Pressable,
   Text,
@@ -24,33 +25,43 @@ type HomeResultListItem =
 
 interface HomeResultsListProps {
   mode: BrowseMode;
+  trips: ListAllTripsItem[];
   requests: MyRequestListItem[];
-  filteredTrips: ListAllTripsItem[];
-  filteredRequests: MyRequestListItem[];
+  totalCount?: number;
   isTripsLoading: boolean;
   tripsError: Error | null;
   isRequestsLoading: boolean;
   requestsError: Error | null;
+  hasActiveFilters: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  nextPageError: Error | null;
   refreshing: boolean;
   onRefresh: () => void;
   onRetryTrips: () => void;
   onRetryRequests: () => void;
+  onLoadMore: () => void;
   onResetFilters: () => void;
 }
 
 export function HomeResultsList({
   mode,
+  trips,
   requests,
-  filteredTrips,
-  filteredRequests,
+  totalCount,
   isTripsLoading,
   tripsError,
   isRequestsLoading,
   requestsError,
+  hasActiveFilters,
+  hasNextPage,
+  isFetchingNextPage,
+  nextPageError,
   refreshing,
   onRefresh,
   onRetryTrips,
   onRetryRequests,
+  onLoadMore,
   onResetFilters,
 }: HomeResultsListProps) {
   const { theme } = useUnistyles();
@@ -58,16 +69,17 @@ export function HomeResultsList({
   const isTripsMode = mode === "trips";
   const isLoading = isTripsMode ? isTripsLoading : isRequestsLoading;
   const error = isTripsMode ? tripsError : requestsError;
-  const count = isTripsMode ? filteredTrips.length : filteredRequests.length;
+  const items = isTripsMode ? trips : requests;
+  const count = totalCount ?? items.length;
   const data = useMemo<HomeResultListItem[]>(() => {
     if (isLoading || error) return [];
     return isTripsMode
-      ? filteredTrips.map((trip) => ({ type: "trip", value: trip }))
-      : filteredRequests.map((request) => ({
+      ? trips.map((trip) => ({ type: "trip", value: trip }))
+      : requests.map((request) => ({
           type: "request",
           value: request,
         }));
-  }, [error, filteredRequests, filteredTrips, isLoading, isTripsMode]);
+  }, [error, isLoading, isTripsMode, requests, trips]);
   const renderItem = useCallback<ListRenderItem<HomeResultListItem>>(
     ({ item }) =>
       item.type === "trip" ? (
@@ -117,18 +129,20 @@ export function HomeResultsList({
       title="No matching trips"
       description="Try changing your search or filters."
       onReset={onResetFilters}
+      hasMore={hasNextPage && !nextPageError}
     />
   ) : (
     <EmptyResults
       icon="bag-personal-outline"
-      title={requests.length ? "No matching requests" : "No open requests nearby"}
+      title={hasActiveFilters ? "No matching requests" : "No open requests nearby"}
       description={
-        requests.length
+        hasActiveFilters
           ? "Try changing your search or filters."
           : "Open requests will appear here when available."
       }
-      onReset={requests.length ? onResetFilters : undefined}
+      onReset={hasActiveFilters ? onResetFilters : undefined}
       accentColor={theme.colors.requestAccent}
+      hasMore={hasNextPage && !nextPageError}
     />
   );
 
@@ -169,6 +183,30 @@ export function HomeResultsList({
         </View>
       }
       ListEmptyComponent={listEmptyContent}
+      onEndReached={() => {
+        if (data.length > 0 && hasNextPage && !isFetchingNextPage) {
+          onLoadMore();
+        }
+      }}
+      onEndReachedThreshold={0.5}
+      ListFooterComponent={
+        isFetchingNextPage ? (
+          <ActivityIndicator
+            color={theme.colors.primary}
+            style={styles.loadingMore}
+          />
+        ) : nextPageError ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onLoadMore}
+            style={styles.loadMoreError}
+          >
+            <Text style={styles.loadMoreErrorText}>
+              Could not load more results. Tap to retry.
+            </Text>
+          </Pressable>
+        ) : null
+      }
       refreshControl={
         <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
@@ -182,12 +220,14 @@ function EmptyResults({
   description,
   onReset,
   accentColor,
+  hasMore = false,
 }: {
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
   title: string;
   description: string;
   onReset?: () => void;
   accentColor?: string;
+  hasMore?: boolean;
 }) {
   const { theme } = useUnistyles();
 
@@ -199,7 +239,9 @@ function EmptyResults({
         color={theme.colors.text}
       />
       <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyDescription}>{description}</Text>
+      <Text style={styles.emptyDescription}>
+        {hasMore ? "Loading more results..." : description}
+      </Text>
       {onReset ? (
         <Pressable accessibilityRole="button" onPress={onReset}>
           <Text
@@ -282,5 +324,16 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.onPrimary,
     fontSize: theme.typography.caption,
     fontWeight: "600",
+  },
+  loadingMore: {
+    padding: theme.spacing.md,
+  },
+  loadMoreError: {
+    alignItems: "center",
+    padding: theme.spacing.md,
+  },
+  loadMoreErrorText: {
+    color: theme.colors.error,
+    fontSize: theme.typography.caption,
   },
 }));

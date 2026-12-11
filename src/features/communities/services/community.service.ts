@@ -1,16 +1,14 @@
 import { apiEndpoints } from "../../../constant/url";
 import { apiRequest } from "../../../shared/api/apiClient";
 import {
-  communityPageResponseSchema,
   communitySubmissionEnvelopeSchema,
   communitySubmissionSchema,
-  communityTypesEnvelopeSchema,
-  communityTypesSchema,
   joinCommunityResponseSchema,
   submitCommunityPayloadSchema,
 } from "../validations/community";
 import type {
   CommunityPage,
+  CommunityPageResponse,
   CommunitySubmission,
   CommunityType,
   SubmitCommunityPayload,
@@ -27,51 +25,55 @@ export const communityService = {
     if (params.page !== undefined) query.set("page", String(params.page));
     if (params.limit !== undefined) query.set("limit", String(params.limit));
     const suffix = query.size ? `?${query.toString()}` : "";
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<CommunityPageResponse>(
       `${apiEndpoints.communities.listAllCommunities}${suffix}`,
       { method: "GET" },
     );
-    return parseCommunityPage(response);
+    return toCommunityPage(response);
   },
 
   async listJoined(params: {
     page?: number;
     limit?: number;
   } = {}): Promise<CommunityPage> {
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<CommunityPageResponse>(
       withPagination(apiEndpoints.communities.listJoinedCommunities, params),
       { method: "GET" },
     );
-    return parseCommunityPage(response);
+    return toCommunityPage(response);
   },
 
   async listMySubmissions(params: {
     page?: number;
     limit?: number;
   } = {}): Promise<CommunityPage> {
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<CommunityPageResponse>(
       withPagination(
         apiEndpoints.communities.listMySubmittedCommunities,
         params,
       ),
       { method: "GET" },
     );
-    return parseCommunityPage(response);
+    return toCommunityPage(response);
   },
 
   async getTypes(): Promise<CommunityType[]> {
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<
+      | CommunityType[]
+      | {
+          success?: boolean;
+          message?: string;
+          data: CommunityType[];
+        }
+    >(
       apiEndpoints.communities.getCommunityTypes,
       { method: "GET" },
     );
-    const directResponse = communityTypesSchema.safeParse(response);
-    if (directResponse.success) return directResponse.data;
-
-    const envelopeResponse = communityTypesEnvelopeSchema.parse(response);
-    if (!envelopeResponse.success) {
-      throw new Error(envelopeResponse.message || "Unable to load community types.");
+    if (Array.isArray(response)) return response;
+    if (response.success === false) {
+      throw new Error(response.message || "Unable to load community types.");
     }
-    return communityTypesSchema.parse(envelopeResponse.data);
+    return response.data;
   },
 
   async submit(
@@ -117,17 +119,13 @@ function withPagination(
   return query.size ? `${path}?${query.toString()}` : path;
 }
 
-function parseCommunityPage(response: unknown): CommunityPage {
-  const parsed = communityPageResponseSchema.parse(response);
-  if (!parsed.success) {
-    throw new Error(parsed.message || "Unable to load communities.");
-  }
+function toCommunityPage(response: CommunityPageResponse): CommunityPage {
   return {
-    data: parsed.data,
+    data: response.data,
     meta: {
-      page: parsed.page,
-      limit: parsed.limit,
-      total: parsed.total,
+      page: response.page,
+      limit: response.limit,
+      total: response.total,
     },
   };
 }

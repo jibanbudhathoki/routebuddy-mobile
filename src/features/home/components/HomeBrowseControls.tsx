@@ -20,11 +20,15 @@ interface HomeBrowseControlsProps {
   dateFromFilter: string;
   dateToFilter: string;
   storeFilter: string;
+  hasSelectedCommunity: boolean;
   onModeChange: (mode: BrowseMode) => void;
   onSearchChange: (search: string) => void;
   originOptions: HomeFilterOption[];
   destinationOptions: HomeFilterOption[];
   storeOptions: HomeFilterOption[];
+  isLoadingFilterOptions: boolean;
+  filterOptionsError: string | null;
+  onRetryFilterOptions: () => void;
   onOriginFilterChange: (value: string) => void;
   onDestinationFilterChange: (value: string) => void;
   onDateFromFilterChange: (value: string) => void;
@@ -40,9 +44,13 @@ export function HomeBrowseControls({
   dateFromFilter,
   dateToFilter,
   storeFilter,
+  hasSelectedCommunity,
   originOptions,
   destinationOptions,
   storeOptions,
+  isLoadingFilterOptions,
+  filterOptionsError,
+  onRetryFilterOptions,
   onModeChange,
   onSearchChange,
   onOriginFilterChange,
@@ -57,7 +65,8 @@ export function HomeBrowseControls({
     originFilter,
     destinationFilter,
     storeFilter,
-  ].filter(Boolean).length + (dateFromFilter || dateToFilter ? 1 : 0);
+  ].filter(Boolean).length + (dateFromFilter || dateToFilter ? 1 : 0) +
+    (hasSelectedCommunity ? 1 : 0);
 
   return (
     <View style={styles.container}>
@@ -104,13 +113,13 @@ export function HomeBrowseControls({
           <TextInput
             accessibilityLabel={
               mode === "trips"
-                ? "Search trips, locations, or stores"
-                : "Search requests, locations, or stores"
+                ? "Search trips, cities, or stores"
+                : "Search requests, delivery cities, stores, or items"
             }
             placeholder={
               mode === "trips"
                 ? "Search trips, locations or store"
-                : "Search requests, locations or store"
+                : "Search requests, locations, stores or items"
             }
             placeholderTextColor={theme.colors.muted}
             value={search}
@@ -150,6 +159,9 @@ export function HomeBrowseControls({
         originOptions={originOptions}
         destinationOptions={destinationOptions}
         storeOptions={storeOptions}
+        isLoadingOptions={isLoadingFilterOptions}
+        optionsError={filterOptionsError}
+        onRetryOptions={onRetryFilterOptions}
         values={{
           origin: originFilter,
           destination: destinationFilter,

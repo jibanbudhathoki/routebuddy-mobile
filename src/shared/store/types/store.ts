@@ -32,6 +32,8 @@ export interface StoreResponse {
   message: string;
   data: Store[];
   total: number;
+  page?: number;
+  limit?: number;
 }
 
 export interface GetStoresParams {

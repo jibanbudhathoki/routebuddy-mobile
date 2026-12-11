@@ -1,4 +1,4 @@
-export type CommunityType = "town" | "rural" | "city";
+export type CommunityType = string;
 
 export interface CommunityLocation {
   uid: string;
@@ -9,8 +9,8 @@ export interface Community {
   uid: string;
   slug: string;
   name: string;
-  type: CommunityType;
-  status: "approved" | "pending";
+  type: string;
+  status: string;
   city?: CommunityLocation | null;
   province?: CommunityLocation | null;
 }
@@ -22,6 +22,13 @@ export interface CommunityPage {
     limit: number;
     total: number;
   };
+}
+
+export interface CommunityPageResponse {
+  data: Community[];
+  total: number;
+  page: number;
+  limit: number;
 }
 
 export interface SubmitCommunityPayload {

@@ -10,7 +10,6 @@ import type {
   ConfirmDeliveryResponse,
   PaymentDetail,
 } from "../types/payment.types";
-import { paymentHistoryResponseSchema } from "../validations/paymentHistory";
 import {
   checkoutRequestSchema,
   checkoutResponseSchema,
@@ -23,7 +22,6 @@ import {
   confirmDeliveryRequestSchema,
   confirmDeliveryResponseSchema,
 } from "../validations/confirmDelivery";
-import { paymentDetailResponseSchema } from "../validations/paymentDetail";
 import {
   createPaymentIntentRequestSchema,
   paymentIntentResponseSchema,
@@ -63,19 +61,17 @@ export const paymentService = {
    * Get payment transaction history for authenticated user
    */
   getPaymentHistory: async (): Promise<PaymentHistoryItem[]> => {
-    const response = await apiRequest<unknown>(apiEndpoints.payments.history, {
-      method: "GET",
-    });
+    const response = await apiRequest<
+      | PaymentHistoryItem[]
+      | {
+          success?: boolean;
+          message?: string;
+          data: PaymentHistoryItem[];
+        }
+    >(apiEndpoints.payments.history, { method: "GET" });
 
-    const parsedResponse = paymentHistoryResponseSchema.safeParse(response);
-    if (!parsedResponse.success) {
-      throw new Error(
-        parsedResponse.error.issues[0]?.message ??
-          "The payment history response was invalid.",
-      );
-    }
-
-    return parsedResponse.data;
+    if (Array.isArray(response)) return response;
+    return response.data;
   },
 
   initiateCheckout: async (
@@ -203,18 +199,11 @@ export const paymentService = {
       ":id",
       encodeURIComponent(id),
     );
-    const response = await apiRequest<unknown>(endpoint, {
-      method: "GET",
-    });
-
-    const parsedResponse = paymentDetailResponseSchema.safeParse(response);
-    if (!parsedResponse.success) {
-      throw new Error(
-        parsedResponse.error.issues[0]?.message ??
-          "The payment detail response was invalid.",
-      );
-    }
-
-    return parsedResponse.data;
+    const response = await apiRequest<{
+      success?: boolean;
+      message?: string;
+      data: PaymentDetail;
+    }>(endpoint, { method: "GET" });
+    return response.data;
   },
 };

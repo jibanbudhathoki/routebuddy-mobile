@@ -2,18 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CLIENT_ID</key>
+	<string>116669879574-nkhgvr0euirev634uoh19d5098r56psa.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.116669879574-nkhgvr0euirev634uoh19d5098r56psa</string>
 	<key>API_KEY</key>
-	<string>AIzaSyDBVKEXNo7NuE2nYCXfbO8Lu-i0U2pgIJk</string>
+	<string>AIzaSyDG9pNJMITbqqsVP1NJqBjVOi7O36lbZnQ</string>
 	<key>GCM_SENDER_ID</key>
-	<string>728016802055</string>
+	<string>116669879574</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>routebuddy.net.anapphubs</string>
+	<string>routebuddyapp</string>
 	<key>PROJECT_ID</key>
-	<string>routebuddy-prod-9d3b0</string>
+	<string>routebuddy-651ca</string>
 	<key>STORAGE_BUCKET</key>
-	<string>routebuddy-prod-9d3b0.firebasestorage.app</string>
+	<string>routebuddy-651ca.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:728016802055:ios:f8a64ba7c1e0452a72f5a2</string>
+	<string>1:116669879574:ios:2d7a79b465bc3eff19ec37</string>
 </dict>
 </plist>

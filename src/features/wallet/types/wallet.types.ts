@@ -22,19 +22,30 @@ export interface WalletActivity {
 
 export interface ApiWalletSummary {
   currency: string;
-  totalBalance: number;
-  withdrawable: number;
-  pendingEscrow: number;
+  totalBalance: number | string;
+  withdrawable: number | string;
+  pendingEscrow: number | string;
 }
 
 export interface ApiWalletActivity {
   id: string;
   walletId: string;
   orderId: string | null;
-  type: "credit" | "debit";
-  reason: "delivery_payout" | "withdrawal" | "reversal";
-  amount: number;
+  type: string;
+  reason: string;
+  amount: number | string;
   createdAt: string;
+}
+
+export interface ApiWithdrawalRequestItem {
+  id: string;
+  walletId: string;
+  amount: number | string;
+  destinationEmail: string;
+  status: string;
+  requestedAt: string;
+  paidAt: string | null;
+  paidByAdminId: string | null;
 }
 
 export interface WithdrawalRequestItem {
@@ -42,7 +53,7 @@ export interface WithdrawalRequestItem {
   walletId: string;
   amount: number;
   destinationEmail: string;
-  status: "pending" | "paid" | "failed";
+  status: string;
   requestedAt: string;
   paidAt: string | null;
   paidByAdminId: string | null;
@@ -88,9 +99,9 @@ export interface WithdrawalResult {
 export function mapApiWalletSummary(data: ApiWalletSummary): WalletBalance {
   return {
     currency: data.currency.toUpperCase(),
-    totalBalance: Number(data.totalBalance.toFixed(2)),
-    withdrawableBalance: Number(data.withdrawable.toFixed(2)),
-    escrowBalance: Number(data.pendingEscrow.toFixed(2)),
+    totalBalance: Number(Number(data.totalBalance).toFixed(2)),
+    withdrawableBalance: Number(Number(data.withdrawable).toFixed(2)),
+    escrowBalance: Number(Number(data.pendingEscrow).toFixed(2)),
   };
 }
 
@@ -126,7 +137,7 @@ export function mapApiWalletActivity(item: ApiWalletActivity): WalletActivity {
     }
   }
 
-  const amount = Math.abs(item.amount);
+  const amount = Math.abs(Number(item.amount));
 
   return {
     id: item.id,

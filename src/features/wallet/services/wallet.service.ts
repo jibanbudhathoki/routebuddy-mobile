@@ -6,55 +6,55 @@ import {
   WithdrawalResult,
   ApiWalletSummary,
   ApiWalletActivity,
+  ApiWithdrawalRequestItem,
   WithdrawalRequestItem,
   mapApiWalletSummary,
   mapApiWalletActivity,
 } from "../types/wallet.types";
 import { withdrawalResponseSchema } from "../validations/withdrawalResponse.schema";
-import { withdrawalRequestsResponseSchema } from "../validations/withdrawalRequests.schema";
-import { walletSummaryResponseSchema } from "../validations/walletSummary.schema";
-import { walletActivityResponseSchema } from "../validations/walletActivity.schema";
 import { withdrawSchema } from "../validations/withdraw.schema";
 
 export const walletService = {
   getBalance: async (): Promise<WalletBalance> => {
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<
+      | ApiWalletSummary
+      | {
+          success?: boolean;
+          message?: string;
+          data: ApiWalletSummary;
+        }
+    >(
       apiEndpoints.payments.walletSummary,
       {
         method: "GET",
       },
     );
 
-    const parsedResponse = walletSummaryResponseSchema.safeParse(response);
-    if (!parsedResponse.success) {
-      throw new Error(
-        parsedResponse.error.issues[0]?.message ??
-          "The wallet summary response was invalid.",
-      );
+    if (!("data" in response)) {
+      return mapApiWalletSummary(response);
     }
-
-    const summary: ApiWalletSummary = parsedResponse.data;
-    return mapApiWalletSummary(summary);
+    return mapApiWalletSummary(response.data);
   },
 
   getActivities: async (): Promise<WalletActivity[]> => {
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<
+      | ApiWalletActivity[]
+      | {
+          success?: boolean;
+          message?: string;
+          data: ApiWalletActivity[];
+        }
+    >(
       apiEndpoints.payments.walletActivity,
       {
         method: "GET",
       },
     );
 
-    const parsedResponse = walletActivityResponseSchema.safeParse(response);
-    if (!parsedResponse.success) {
-      throw new Error(
-        parsedResponse.error.issues[0]?.message ??
-          "The wallet activity response was invalid.",
-      );
+    if (Array.isArray(response)) {
+      return response.map(mapApiWalletActivity);
     }
-
-    const activities: ApiWalletActivity[] = parsedResponse.data;
-    return activities.map(mapApiWalletActivity);
+    return response.data.map(mapApiWalletActivity);
   },
 
   requestWithdrawal: async (
@@ -101,23 +101,20 @@ export const walletService = {
   },
 
   getWithdrawalRequests: async (): Promise<WithdrawalRequestItem[]> => {
-    const response = await apiRequest<unknown>(apiEndpoints.payments.withdraw, {
-      method: "GET",
-    });
+    const response = await apiRequest<
+      | ApiWithdrawalRequestItem[]
+      | {
+          success?: boolean;
+          message?: string;
+          data: ApiWithdrawalRequestItem[];
+        }
+    >(apiEndpoints.payments.withdraw, { method: "GET" });
+    const requests = Array.isArray(response) ? response : response.data;
 
-    const parsedResponse =
-      withdrawalRequestsResponseSchema.safeParse(response);
-    if (!parsedResponse.success) {
-      throw new Error(
-        parsedResponse.error.issues[0]?.message ??
-          "The withdrawal requests response was invalid.",
-      );
-    }
-
-    return parsedResponse.data.map((request) => ({
+    return requests.map((request) => ({
       id: request.id,
       walletId: request.walletId,
-      amount: request.amount,
+      amount: Number(request.amount),
       destinationEmail: request.destinationEmail,
       status: request.status,
       requestedAt: request.requestedAt,
