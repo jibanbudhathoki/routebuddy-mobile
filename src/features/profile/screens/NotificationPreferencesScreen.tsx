@@ -30,7 +30,7 @@ const notificationOptions: {
   title: string;
   description: string;
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
-  section: "push" | "email" | "sound";
+  section: "push" | "sound";
 }[] = [
   {
     key: "pushNewTripRequests",
@@ -68,13 +68,6 @@ const notificationOptions: {
     section: "push",
   },
   {
-    key: "emailNotifications",
-    title: "Email notifications",
-    description: "Receive important updates in your email inbox.",
-    icon: "email-outline",
-    section: "email",
-  },
-  {
     key: "notificationSound",
     title: "Notification sounds",
     description: "Play a sound when a notification arrives.",
@@ -85,7 +78,6 @@ const notificationOptions: {
 
 const sections = [
   { key: "push", title: "PUSH NOTIFICATIONS" },
-  { key: "email", title: "EMAIL" },
   { key: "sound", title: "SOUND" },
 ] as const;
 

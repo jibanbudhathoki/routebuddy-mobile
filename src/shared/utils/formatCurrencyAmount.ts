@@ -1,3 +1,15 @@
+import { DEFAULT_PRICING_CURRENCY } from "./pricing";
+
+export function normalizeCurrencyCode(currency?: string | null): string {
+  const currencyCode = currency?.trim().toUpperCase();
+
+  if (!currencyCode || currencyCode === "$" || currencyCode === "CA$") {
+    return DEFAULT_PRICING_CURRENCY;
+  }
+
+  return currencyCode;
+}
+
 export function formatCurrencyAmount(
   amountValue: string | number | null | undefined,
   currency?: string | null,
@@ -11,14 +23,22 @@ export function formatCurrencyAmount(
     return null;
   }
 
-  const currencyCode = currency?.trim();
-  if (
-    !currencyCode ||
-    amount.toUpperCase() === currencyCode.toUpperCase() ||
-    amount.toUpperCase().startsWith(`${currencyCode} `.toUpperCase())
-  ) {
-    return amount;
+  const currencyCode = normalizeCurrencyCode(currency);
+  const escapedCurrencyCode = currencyCode.replace(
+    /[.*+?^${}()|[\]\\]/g,
+    "\\$&",
+  );
+  const prefixPattern = new RegExp(
+    `^(?:${escapedCurrencyCode}|CA\\$|C\\$|\\$)\\s*`,
+    "i",
+  );
+  const suffixPattern = new RegExp(`\\s*${escapedCurrencyCode}$`, "i");
+  let normalizedAmount = amount;
+
+  while (prefixPattern.test(normalizedAmount)) {
+    normalizedAmount = normalizedAmount.replace(prefixPattern, "").trim();
   }
 
-  return `${currencyCode} ${amount}`;
+  normalizedAmount = normalizedAmount.replace(suffixPattern, "").trim();
+  return normalizedAmount ? `${currencyCode} ${normalizedAmount}` : null;
 }

@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { Button } from "../../../shared/components/Button";
 
 interface MarketplaceTripDetailsActionsProps {
   onBuildShoppingList?: () => void;
@@ -15,6 +16,11 @@ interface MarketplaceTripDetailsActionsProps {
     loading?: boolean;
     disabled?: boolean;
   };
+  ownerSecondaryAction?: {
+    title: string;
+    onPress: () => void;
+    disabled?: boolean;
+  };
 }
 
 export function MarketplaceTripDetailsActions({
@@ -24,6 +30,7 @@ export function MarketplaceTripDetailsActions({
   isOwner,
   isMessagingDriver = false,
   ownerAction,
+  ownerSecondaryAction,
 }: MarketplaceTripDetailsActionsProps) {
   const { theme } = useUnistyles();
 
@@ -67,7 +74,16 @@ export function MarketplaceTripDetailsActions({
             <Text style={styles.primaryButtonText}>{primaryAction.title}</Text>
           </Pressable>
         ) : null
-      ) : (
+      ) : null}
+      {isOwner && ownerSecondaryAction ? (
+        <Button
+          title={ownerSecondaryAction.title}
+          variant="outlined"
+          disabled={ownerSecondaryAction.disabled}
+          onPress={ownerSecondaryAction.onPress}
+        />
+      ) : null}
+      {!isOwner ? (
         <>
           {onBuildShoppingList ? (
             <Pressable
@@ -108,7 +124,7 @@ export function MarketplaceTripDetailsActions({
             </Pressable>
           ) : null}
         </>
-      )}
+      ) : null}
     </View>
   );
 }

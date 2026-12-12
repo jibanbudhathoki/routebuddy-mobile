@@ -12,6 +12,7 @@ import { SkeletonBlock } from "./SkeletonLoader";
 import { SearchBar } from "./SearchBar";
 import type { LocationOption } from "../location/types/location";
 import { getTopSafeAreaInset } from "../utils/safeArea";
+import { matchesSearchQuery } from "../utils/matchesSearchQuery";
 
 interface AddressLocationSelectionModalProps {
   visible: boolean;
@@ -36,12 +37,8 @@ export function AddressLocationSelectionModal({
   const [searchQuery, setSearchQuery] = useState("");
   const searchableLabel = title.toLowerCase().replace(/^select\s+/, "");
   const filteredOptions = useMemo(() => {
-    const query = searchQuery.trim().toLocaleLowerCase();
-    if (!query) return options;
     return options.filter((option) =>
-      `${option.name} ${option.subtitle ?? ""}`
-        .toLocaleLowerCase()
-        .includes(query),
+      matchesSearchQuery(searchQuery, [option.name, option.subtitle]),
     );
   }, [options, searchQuery]);
 

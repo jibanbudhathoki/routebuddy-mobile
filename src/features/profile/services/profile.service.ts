@@ -27,34 +27,39 @@ export type {
 
 export const profileService = {
   async getProfileSummary(): Promise<ProfileSummary | null> {
-    const response = await apiRequest<ApiEnvelope<ProfileSummary | null>>(
+    const response = await apiRequest<
+      ApiEnvelope<(Omit<ProfileSummary, "rating"> & { rating?: unknown }) | null>
+    >(
       apiEndpoints.profile.profileSummary,
       { method: "GET" },
     );
-    return response.data;
+    if (!response.data) return null;
+    return {
+      ...response.data,
+      rating: normalizeRating(response.data.rating) ?? 0,
+    };
   },
 
   async getProfile(): Promise<UserProfile | null> {
-    const response = await apiRequest<ApiEnvelope<UserProfile | null>>(
+    const response = await apiRequest<ApiEnvelope<ApiUserProfile | null>>(
       apiEndpoints.profile.base,
       { method: "GET" },
     );
-    return response.data;
+    return response.data ? normalizeUserProfile(response.data) : null;
   },
 
   async updateProfile(
     data: UpdateUserProfilePayload,
   ): Promise<UserProfile> {
     const payload = updateUserProfilePayloadSchema.parse(data);
-    const response = await apiRequest<ApiEnvelope<UserProfile | null>>(
+    const response = await apiRequest<ApiEnvelope<ApiUserProfile | null>>(
       apiEndpoints.profile.base,
       { method: "PUT", body: payload },
     );
-    const updatedProfile = response.data;
-    if (!updatedProfile) {
+    if (!response.data) {
       throw new Error("The profile update response did not include a profile.");
     }
-    return updatedProfile;
+    return normalizeUserProfile(response.data);
   },
 
   async getNotificationPreferences(): Promise<
@@ -66,7 +71,9 @@ export const profileService = {
       apiEndpoints.profile.getNotificationPreferences,
       { method: "GET" },
     );
-    return response.data;
+    return response.data
+      ? profileNotificationPreferencesSchema.parse(response.data)
+      : null;
   },
 
   async updateNotificationPreferences(
@@ -85,7 +92,7 @@ export const profileService = {
         "The notification preferences response did not include preferences.",
       );
     }
-    return updatedPreferences;
+    return profileNotificationPreferencesSchema.parse(updatedPreferences);
   },
 
   async uploadProfilePhoto(
@@ -133,4 +140,19 @@ interface ApiEnvelope<T> {
   success?: boolean;
   message?: string;
   data: T;
+}
+
+type ApiUserProfile = Omit<UserProfile, "rating"> & { rating?: unknown };
+
+function normalizeUserProfile(profile: ApiUserProfile): UserProfile {
+  return {
+    ...profile,
+    rating: normalizeRating(profile.rating),
+  };
+}
+
+function normalizeRating(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const rating = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(rating) ? rating : null;
 }

@@ -3,6 +3,14 @@ import type {
   ChatRequestOffer,
   ChatTripOrder,
 } from "./message.types";
+import type { DeliveryProofPhoto } from "../../request/types/requestDeliveryProof";
+
+export interface ChatDeliveryProofAction {
+  isSubmitting: boolean;
+  submissionState: "idle" | "prepared" | "saved";
+  preparedPhotoCount: number;
+  onSubmit: (photos: DeliveryProofPhoto[], note: string) => Promise<void>;
+}
 
 interface RespondingItem {
   uid: string;
@@ -23,4 +31,5 @@ export interface ChatDetailScreenProps {
   onOrderAction?: (orderUid: string, action: RequestAction) => Promise<void>;
   onConfirmDelivery?: (requestUid: string) => Promise<void>;
   onDeliveryConfirmed?: () => void;
+  deliveryProofAction?: ChatDeliveryProofAction;
 }

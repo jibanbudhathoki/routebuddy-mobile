@@ -25,10 +25,8 @@ import type { Address } from "../../../shared/address/types/address";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { useProvince } from "../../../shared/location/hooks/useProvince";
-import {
-  calculateEstimate,
-  DEFAULT_PRICING_CURRENCY,
-} from "../../../shared/utils/pricing";
+import { calculateEstimate } from "../../../shared/utils/pricing";
+import { normalizeCurrencyCode } from "../../../shared/utils/formatCurrencyAmount";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useTripDetails } from "../../trip/hooks/useTripDetails";
 
@@ -73,8 +71,7 @@ export function BuildTripOrderScreen() {
   const { province: destinationProvince, error: taxRateError } =
     useProvince(destinationProvinceUid);
   const estimate = calculateEstimate(items, destinationProvince?.taxRate ?? null);
-  const currency =
-    trip?.currency?.trim().toUpperCase() || DEFAULT_PRICING_CURRENCY;
+  const currency = normalizeCurrencyCode(trip?.currency);
 
   useEffect(() => {
     if (!selectedAddressUid && addresses.length > 0) {

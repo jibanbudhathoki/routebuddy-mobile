@@ -2,12 +2,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { z } from "zod";
 
 const checkedItemsSchema = z.array(z.string().min(1));
-const storageKey = (tripUid: string) =>
-  `trip-shopping-checklist:${encodeURIComponent(tripUid)}`;
+type ShoppingChecklistScope = "trip" | "order";
+const storageKey = (uid: string, scope: ShoppingChecklistScope) =>
+  `${scope}-shopping-checklist:${encodeURIComponent(uid)}`;
 
 export const shoppingChecklistStorage = {
-  async getCheckedItems(tripUid: string): Promise<string[]> {
-    const value = await AsyncStorage.getItem(storageKey(tripUid));
+  async getCheckedItems(
+    uid: string,
+    scope: ShoppingChecklistScope = "trip",
+  ): Promise<string[]> {
+    const value = await AsyncStorage.getItem(storageKey(uid, scope));
     if (value === null) return [];
 
     let parsedValue: unknown;
@@ -25,15 +29,16 @@ export const shoppingChecklistStorage = {
   },
 
   async saveCheckedItems(
-    tripUid: string,
+    uid: string,
     checkedItems: string[],
+    scope: ShoppingChecklistScope = "trip",
   ): Promise<void> {
     const parsed = checkedItemsSchema.safeParse([...new Set(checkedItems)]);
     if (!parsed.success) {
       throw new Error("Shopping checklist contains invalid item selections.");
     }
     await AsyncStorage.setItem(
-      storageKey(tripUid),
+      storageKey(uid, scope),
       JSON.stringify(parsed.data),
     );
   },

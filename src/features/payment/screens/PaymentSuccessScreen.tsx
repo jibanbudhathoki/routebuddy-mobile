@@ -102,7 +102,9 @@ export function PaymentSuccessScreen() {
     const itemLines = tripOrderConversation.items.map((item) => {
       const description = item.description ? ` (${item.description})` : "";
       const price = Number(item.estimatedPrice);
-      const priceText = Number.isFinite(price) ? ` — $${formatCurrency(price)}` : "";
+      const priceText = Number.isFinite(price)
+        ? ` — CAD ${formatCurrency(price)}`
+        : "";
       return `• ${item.name}${description}${priceText}`;
     });
     const paymentMessage = [
@@ -121,7 +123,7 @@ export function PaymentSuccessScreen() {
         ? `\nRequester notes: ${tripOrderConversation.notes.trim()}`
         : "",
       "",
-      `Total paid: $${formatCurrency(tripOrderConversation.total)} CAD`,
+      `Total paid: CAD ${formatCurrency(tripOrderConversation.total)}`,
       "",
       "Payment is secured. Please review the list and accept or reject the order.",
     ]

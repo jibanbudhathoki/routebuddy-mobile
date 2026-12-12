@@ -12,17 +12,21 @@ export function getRouteCitySearchTerm(
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
-  const knownCities = new Set([
-    request?.deliveryLocation.city.name,
+  const knownCities = [
+    request?.deliveryLocation.city,
     ...(request?.stores ?? []).flatMap((store) =>
-      (store.location.cities ?? []).map((city) => city.name),
+      store.location.cities ?? [],
     ),
-  ].map((city) => city?.toLowerCase()));
-  const matchingCity = parts.find((part) =>
-    knownCities.has(part.toLowerCase()),
+  ].filter((city): city is { uid: string; name: string } => Boolean(city));
+  const matchingCity = knownCities.find((city) =>
+    parts.some(
+      (part) =>
+        part.toLowerCase() === city.name.toLowerCase() ||
+        part.toLowerCase() === city.uid.toLowerCase(),
+    ),
   );
 
-  return matchingCity ?? parts[parts.length - 1] ?? location.trim();
+  return matchingCity?.name ?? parts[parts.length - 1] ?? location.trim();
 }
 
 export function formatRequestRouteLocation(

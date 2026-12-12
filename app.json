@@ -67,8 +67,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow RouteBuddy to access your photos so you can share them in chats.",
-          "cameraPermission": "Allow RouteBuddy to take photos for chats.",
+          "photosPermission": "Allow RouteBuddy to access your photos to share them in chats and delivery proofs.",
+          "cameraPermission": "Allow RouteBuddy to take photos for chats and delivery proofs.",
           "microphonePermission": "Allow RouteBuddy to record voice messages."
         }
       ],

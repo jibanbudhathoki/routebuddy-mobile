@@ -25,6 +25,7 @@ interface ChatComposerProps {
   onPickImage: () => void;
   onTakePhoto: () => void;
   onPickAudioFile: () => void;
+  onSubmitDeliveryProof?: () => void;
   onVoiceMessage: () => void;
   isRecording: boolean;
   isMediaBusy: boolean;
@@ -44,6 +45,7 @@ export function ChatComposer({
   onPickImage,
   onTakePhoto,
   onPickAudioFile,
+  onSubmitDeliveryProof,
   onVoiceMessage,
   isRecording,
   isMediaBusy,
@@ -62,6 +64,7 @@ export function ChatComposer({
         onPickImage={onPickImage}
         onTakePhoto={onTakePhoto}
         onPickAudio={onPickAudioFile}
+        onSubmitDeliveryProof={onSubmitDeliveryProof}
       />
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>

@@ -1,5 +1,5 @@
 import "../theme/unistyles";
-import { router, Stack, usePathname } from "expo-router";
+import { router, Stack, usePathname, useSegments } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
@@ -30,6 +30,9 @@ import {
 import { StripeProvider } from "@stripe/stripe-react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+let currentRouteSegments: readonly string[] = [];
+let isLoginRedirectPending = false;
+
 configureApiAuth({
   getAccessToken,
   getSession: async () => {
@@ -50,7 +53,15 @@ configureApiAuth({
   },
   getFirebaseIdToken,
   clearAuthSession,
-  onSessionExpired: () => router.replace("/(auth)/login"),
+  onSessionExpired: () => {
+    if (currentRouteSegments.includes("(auth)") || isLoginRedirectPending) {
+      isLoginRedirectPending = true;
+      return;
+    }
+
+    isLoginRedirectPending = true;
+    router.replace("/(auth)/login");
+  },
 });
 
 Notifications.setNotificationHandler({
@@ -66,10 +77,18 @@ const queryClient = new QueryClient();
 
 export default function RootLayout() {
   const pathname = usePathname();
+  const routeSegments = useSegments();
   const stripePublishableKey =
     process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() ?? "";
   const isKeyboardControllerScreen =
     pathname.startsWith("/chat/") || pathname === "/login";
+
+  useEffect(() => {
+    currentRouteSegments = routeSegments;
+    if (!routeSegments.includes("(auth)")) {
+      isLoginRedirectPending = false;
+    }
+  }, [routeSegments]);
 
   useEffect(() => {
     void resumePendingLogoutRetry().catch((error: unknown) => {

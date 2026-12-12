@@ -23,6 +23,7 @@ import { ChatDetailHeader } from "../components/ChatDetailHeader";
 import {
   RequestStatusTimeline,
 } from "../../request/components/RequestStatusTimeline";
+import { RequestDeliveryProofSheet } from "../../request/components/RequestDeliveryProofSheet";
 import { SelectedMessageReactions } from "../components/SelectedMessageReactions";
 import type { InboxMessage } from "../types/message.types";
 import { formatContextTitle } from "../utils/formatContextTitle";
@@ -30,6 +31,7 @@ import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { resolveAvatarUrl } from "../utils/resolveAvatarUrl";
 import type { ChatDetailScreenProps } from "../types/chatDetailScreen.types";
 import { getRequestStatusTimestamps } from "../utils/getRequestStatusTimestamps";
+import { useToast } from "../../../shared/components/ToastProvider";
 import { StyleSheet } from "react-native-unistyles";
 
 export function ChatDetailScreen({
@@ -46,12 +48,14 @@ export function ChatDetailScreen({
   onOrderAction,
   onConfirmDelivery,
   onDeliveryConfirmed,
+  deliveryProofAction,
 }: ChatDetailScreenProps = {}) {
   const insets = useSafeAreaInsets();
   const isKeyboardVisible = useKeyboardState((state) => state.isVisible);
   const keyboardHeight = useKeyboardState((state) => state.height);
   const isKeyboardActive = isKeyboardVisible && Math.abs(keyboardHeight) > 0;
   const router = useRouter();
+  const { showToast } = useToast();
   const { id: routeId, recipientName: routeRecipientName } =
     useLocalSearchParams<{ id?: string; recipientName?: string }>();
   const conversationId = typeof routeId === "string" ? routeId : "";
@@ -77,6 +81,8 @@ export function ChatDetailScreen({
   const [messageText, setMessageText] = useState("");
   const [currentUserUid, setCurrentUserUid] = useState("");
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+  const [isDeliveryProofSheetVisible, setDeliveryProofSheetVisible] =
+    useState(false);
   const isPullRefreshInProgress = useRef(false);
   const {
     replyTo,
@@ -157,6 +163,13 @@ export function ChatDetailScreen({
       conversation?.avatarUrl,
   );
   const effectiveRequestUid = requestUid || conversation?.requestId || "";
+  const canSubmitDeliveryProof = Boolean(
+    deliveryProofAction &&
+      request &&
+      currentUserUid &&
+      request.driver?.uid === currentUserUid &&
+      request.status.trim().toLowerCase() === "delivering",
+  );
   const requestActions = useChatRequestActions({
     requestUid: effectiveRequestUid,
     onOfferAction,
@@ -295,6 +308,11 @@ export function ChatDetailScreen({
           onPickImage={media.pickImage}
           onTakePhoto={media.takePhoto}
           onPickAudioFile={media.pickAudioFile}
+          onSubmitDeliveryProof={
+            canSubmitDeliveryProof
+              ? () => setDeliveryProofSheetVisible(true)
+              : undefined
+          }
           onVoiceMessage={media.stopAndSendVoiceRecording}
           isRecording={media.isRecording}
           isMediaBusy={media.isUploading}
@@ -307,6 +325,23 @@ export function ChatDetailScreen({
         message={dialog?.message}
         actions={dialog?.actions ?? []}
         onDismiss={interactions.dismissDialog}
+      />
+      <RequestDeliveryProofSheet
+        visible={isDeliveryProofSheetVisible}
+        submissionState={deliveryProofAction?.submissionState ?? "idle"}
+        preparedPhotoCount={deliveryProofAction?.preparedPhotoCount ?? 0}
+        isSubmitting={deliveryProofAction?.isSubmitting ?? false}
+        onClose={() => setDeliveryProofSheetVisible(false)}
+        onSubmit={async (photos, note) => {
+          if (!deliveryProofAction) {
+            throw new Error("Delivery proof is unavailable in this conversation.");
+          }
+          await deliveryProofAction.onSubmit(photos, note);
+          setDeliveryProofSheetVisible(false);
+          showToast("Delivery proof was sent in the conversation.", {
+            variant: "success",
+          });
+        }}
       />
     </View>
   );

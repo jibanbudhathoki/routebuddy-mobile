@@ -23,13 +23,15 @@ export function TripOrdersSection({
   onSelectOrder,
 }: TripOrdersSectionProps) {
   const { theme } = useUnistyles();
-  const acceptedOrders = orders.filter(
-    (order) => order.status.trim().toLowerCase() === "accepted",
+  const activeOrders = orders.filter((order) =>
+    ["accepted", "shopping", "delivering", "delivered"].includes(
+      order.status.trim().toLowerCase(),
+    ),
   );
 
   return (
     <View style={styles.section}>
-      <Text style={styles.title}>Orders ({acceptedOrders.length})</Text>
+      <Text style={styles.title}>Orders ({activeOrders.length})</Text>
       {isLoading ? (
         <SkeletonLoader variant="list" rows={2} />
       ) : error ? (
@@ -43,13 +45,13 @@ export function TripOrdersSection({
             <Text style={styles.retryText}>Try again</Text>
           </Pressable>
         </View>
-      ) : acceptedOrders.length === 0 ? (
+      ) : activeOrders.length === 0 ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>No accepted orders for this trip.</Text>
+          <Text style={styles.stateText}>No active orders for this trip.</Text>
         </View>
       ) : (
         <View style={styles.orderList}>
-          {acceptedOrders.map((order) => (
+          {activeOrders.map((order) => (
             <Pressable
               key={order.uid}
               accessibilityRole="button"

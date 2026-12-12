@@ -34,8 +34,10 @@ export function PaymentSummaryRow({
       </View>
       {value === null ? null : (
         <View style={styles.valueContainer}>
-          <Text style={[styles.symbol, compact && styles.compactSymbol]}>
-            $
+          <Text
+            style={[styles.currencyCode, compact && styles.compactCurrencyCode]}
+          >
+            CAD
           </Text>
           <Text style={[styles.value, compact && styles.compactValue]}>
             {value.toFixed(2)}
@@ -76,13 +78,13 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
   },
-  symbol: {
+  currencyCode: {
     color: theme.colors.text,
     fontSize: 14,
     marginRight: 6,
     opacity: 0.8,
   },
-  compactSymbol: {
+  compactCurrencyCode: {
     fontSize: 13,
   },
   value: {

@@ -5,10 +5,12 @@ import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { StoreLogo } from "../../../shared/components/StoreLogo";
 import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import type { RequestDetailsResponse } from "../../request/types/request";
+import { RequesterAvatar } from "./TripOrdersSection";
 
 export interface ShoppingOrder {
   uid: string;
   requesterName: string;
+  requesterPhotoUrl: string | null;
   request: RequestDetailsResponse;
 }
 
@@ -31,13 +33,11 @@ export function TripShoppingListContent({
       {orders.map((order) => (
         <View key={order.uid} style={styles.orderCard}>
           <View style={styles.requesterHeader}>
-            <View style={styles.requesterIcon}>
-              <MaterialCommunityIcons
-                name="account-outline"
-                size={18}
-                color={theme.colors.text}
-              />
-            </View>
+            <RequesterAvatar
+              name={order.requesterName}
+              photoUrl={order.requesterPhotoUrl}
+              size={44}
+            />
             <View style={styles.requesterInfo}>
               <Text style={styles.requesterLabel}>REQUESTER</Text>
               <Text numberOfLines={1} style={styles.requesterName}>
@@ -129,14 +129,6 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     gap: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
-  },
-  requesterIcon: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: theme.radius.sm,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
   },
   requesterInfo: {
     flex: 1,

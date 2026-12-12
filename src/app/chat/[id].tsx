@@ -18,6 +18,7 @@ import {
 import { useRequestDetails } from "../../features/request/hooks/useRequestDetails";
 import { useConfirmDelivery } from "../../features/payment/hooks/useConfirmDelivery";
 import { useTripDetails } from "../../features/trip/hooks/useTripDetails";
+import { useSubmitTripOrderDeliveryProof } from "../../features/trip/hooks/useSubmitTripOrderDeliveryProof";
 
 export default function ChatScreen() {
   const { id, requestUid: routeRequestUid } = useLocalSearchParams<{
@@ -63,6 +64,7 @@ export default function ChatScreen() {
   const { data: request } = useRequestDetails(requestUid, {
     refetchInterval: requestUid ? 10_000 : false,
   });
+  const deliveryProof = useSubmitTripOrderDeliveryProof(requestUid, request);
   const respondToOffer = useRespondToRequestOffer(requestUid);
   const respondToTripOrder = useRespondToTripOrder();
   const tripOrderMessage = messages.find((message) => message.tripOrderUid);
@@ -120,6 +122,12 @@ export default function ChatScreen() {
             : undefined
         }
         isConfirmingDelivery={confirmDelivery.isPending}
+        deliveryProofAction={{
+          isSubmitting: deliveryProof.isSubmitting,
+          submissionState: deliveryProof.submissionState,
+          preparedPhotoCount: deliveryProof.preparedPhotoCount,
+          onSubmit: deliveryProof.submit,
+        }}
         onOfferAction={async (offerUid, action) => {
           await respondToOffer.mutateAsync({ offerUid, action });
         }}

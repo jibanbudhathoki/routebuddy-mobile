@@ -82,7 +82,7 @@ export function CheckoutPaymentActions({
                 style={styles.payIcon}
               />
               <Text style={styles.payButtonText}>
-                {total === null ? "Pay now" : `Pay $${total.toFixed(2)} CAD`}
+                {total === null ? "Pay now" : `Pay CAD ${total.toFixed(2)}`}
               </Text>
             </>
           )}

@@ -123,27 +123,28 @@ export function CheckoutPaymentMethodSelector({
               style={styles.methodIcon}
             />
 
-            <Text style={styles.methodText}>
-              {savedMethods.length > 0
-                ? "Use a new Credit or Debit Card"
-                : "Credit or Debit Card"}
-            </Text>
-
-            <View style={styles.cardLogos}>
-              <Text
-                style={[
-                  styles.cardLogoText,
-                  { color: theme.colors.primaryAccent },
-                ]}
-              >
-                VISA
+            <View style={styles.newMethodInfo}>
+              <Text numberOfLines={2} style={styles.methodText}>
+                {savedMethods.length > 0
+                  ? "Use a new Credit or Debit Card"
+                  : "Credit or Debit Card"}
               </Text>
-              <View style={styles.mcLogo}>
-                <View style={styles.mcRed} />
-                <View style={styles.mcOrange} />
-              </View>
-              <View style={styles.amexLogo}>
-                <Text style={styles.amexText}>AMEX</Text>
+              <View style={styles.cardLogos}>
+                <Text
+                  style={[
+                    styles.cardLogoText,
+                    { color: theme.colors.primaryAccent },
+                  ]}
+                >
+                  VISA
+                </Text>
+                <View style={styles.mcLogo}>
+                  <View style={styles.mcRed} />
+                  <View style={styles.mcOrange} />
+                </View>
+                <View style={styles.amexLogo}>
+                  <Text style={styles.amexText}>AMEX</Text>
+                </View>
               </View>
             </View>
           </TouchableOpacity>
@@ -203,6 +204,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   methodIcon: {
     marginRight: theme.spacing.sm,
+  },
+  newMethodInfo: {
+    flex: 1,
+    gap: theme.spacing.xs,
+    minWidth: 0,
   },
   methodInfo: {
     flex: 1,

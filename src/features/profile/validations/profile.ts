@@ -30,7 +30,6 @@ export const profileNotificationPreferencesSchema: z.ZodType<ProfileNotification
     pushTripUpdates: z.boolean(),
     pushPaymentsEscrow: z.boolean(),
     pushCommunityAnnouncements: z.boolean(),
-    emailNotifications: z.boolean(),
     notificationSound: z.boolean(),
   });
 

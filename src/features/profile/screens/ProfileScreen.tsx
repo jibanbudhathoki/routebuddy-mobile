@@ -66,8 +66,8 @@ export function ProfileScreen() {
 
     setIsLoggingOut(false);
     setLogoutModalVisible(false);
-    queryClient.clear();
     router.replace("/(auth)/login");
+    queryClient.clear();
 
     if (localCleanupError) {
       showToast(

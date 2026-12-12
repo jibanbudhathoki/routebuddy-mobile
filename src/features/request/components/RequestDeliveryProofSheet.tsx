@@ -57,7 +57,7 @@ export function RequestDeliveryProofSheet({
   }, [visible]);
 
   async function choosePhotos() {
-    if (busy) return;
+    if (busy || hasPreparedProof || photos.length >= MAX_PHOTOS) return;
     setError("");
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -74,19 +74,7 @@ export function RequestDeliveryProofSheet({
         mimeType: asset.mimeType ?? "image/jpeg",
         size: asset.fileSize ?? undefined,
       }));
-      const oversized = selected.find(
-        (photo) => photo.size !== undefined && photo.size > MAX_PHOTO_SIZE,
-      );
-      if (oversized) {
-        setError("Each delivery photo must be smaller than 20 MB.");
-        return;
-      }
-
-      setPhotos((current) =>
-        [...current, ...selected.filter(
-          (photo) => !current.some((existing) => existing.uri === photo.uri),
-        )].slice(0, MAX_PHOTOS),
-      );
+      addPhotos(selected);
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -94,6 +82,66 @@ export function RequestDeliveryProofSheet({
           : "Unable to open the photo library.",
       );
     }
+  }
+
+  async function takePhoto() {
+    if (busy || hasPreparedProof || photos.length >= MAX_PHOTOS) return;
+    setError("");
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setError(
+          permission.canAskAgain
+            ? "Allow camera access to take delivery photos."
+            : "Camera access is off. Enable it in device settings to take delivery photos.",
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        quality: 0.85,
+      });
+      if (result.canceled) return;
+
+      const asset = result.assets[0];
+      if (!asset) {
+        throw new Error("The camera photo could not be read.");
+      }
+      addPhotos([
+        {
+          uri: asset.uri,
+          fileName: asset.fileName ?? `delivery-proof-${Date.now()}.jpg`,
+          mimeType: asset.mimeType ?? "image/jpeg",
+          size: asset.fileSize ?? undefined,
+        },
+      ]);
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Unable to open the camera.",
+      );
+    }
+  }
+
+  function addPhotos(selected: DeliveryProofPhoto[]) {
+    const oversized = selected.find(
+      (photo) => photo.size !== undefined && photo.size > MAX_PHOTO_SIZE,
+    );
+    if (oversized) {
+      setError("Each delivery photo must be smaller than 20 MB.");
+      return;
+    }
+
+    setPhotos((current) =>
+      [
+        ...current,
+        ...selected.filter(
+          (photo) => !current.some((existing) => existing.uri === photo.uri),
+        ),
+      ].slice(0, MAX_PHOTOS),
+    );
   }
 
   async function submit() {
@@ -173,26 +221,55 @@ export function RequestDeliveryProofSheet({
             Add at least one photo. The requester can review it in your chat
             before confirming delivery.
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={
-              busy || hasPreparedProof || photos.length >= MAX_PHOTOS
-            }
-            onPress={() => void choosePhotos()}
-            style={styles.addPhotosButton}
-          >
-            <MaterialCommunityIcons
-              name="image-plus-outline"
-              size={19}
-              color={theme.colors.text}
-            />
-            <Text style={styles.addPhotosText}>
-              {photos.length ? "Add more photos" : "Choose delivery photos"}
-            </Text>
-            <Text style={styles.photoCount}>
-              {photoCount}/{MAX_PHOTOS}
-            </Text>
-          </Pressable>
+          <View style={styles.photoActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Choose delivery photos from library"
+              disabled={
+                busy || hasPreparedProof || photos.length >= MAX_PHOTOS
+              }
+              onPress={() => void choosePhotos()}
+              style={[
+                styles.photoActionButton,
+                (busy || hasPreparedProof || photos.length >= MAX_PHOTOS) &&
+                  styles.disabledButton,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="image-plus-outline"
+                size={19}
+                color={theme.colors.text}
+              />
+              <Text numberOfLines={1} style={styles.photoActionText}>
+                {photos.length ? "Gallery" : "Choose photos"}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Take a delivery photo"
+              disabled={
+                busy || hasPreparedProof || photos.length >= MAX_PHOTOS
+              }
+              onPress={() => void takePhoto()}
+              style={[
+                styles.photoActionButton,
+                (busy || hasPreparedProof || photos.length >= MAX_PHOTOS) &&
+                  styles.disabledButton,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="camera-outline"
+                size={19}
+                color={theme.colors.text}
+              />
+              <Text numberOfLines={1} style={styles.photoActionText}>
+                Take photo
+              </Text>
+            </Pressable>
+          </View>
+          <Text style={styles.photoCount}>
+            {photoCount}/{MAX_PHOTOS} photos
+          </Text>
           {photos.length ? (
             <PhotoGrid
               imageUris={photos.map((photo) => photo.uri)}
@@ -349,24 +426,32 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 12,
     lineHeight: 18,
   },
-  addPhotosButton: {
+  photoActions: {
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+  },
+  photoActionButton: {
     alignItems: "center",
     backgroundColor: theme.colors.background,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
+    flex: 1,
     flexDirection: "row",
     gap: theme.spacing.sm,
+    justifyContent: "center",
     minHeight: 46,
     paddingHorizontal: theme.spacing.sm,
   },
-  addPhotosText: {
+  photoActionText: {
     color: theme.colors.text,
-    flex: 1,
+    flexShrink: 1,
     fontSize: 12,
     fontWeight: "700",
+    textAlign: "center",
   },
   photoCount: {
+    alignSelf: "flex-end",
     color: theme.colors.muted,
     fontSize: theme.typography.compact,
   },

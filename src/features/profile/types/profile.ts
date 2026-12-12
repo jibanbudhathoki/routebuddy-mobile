@@ -34,7 +34,6 @@ export interface ProfileNotificationPreferences {
   pushTripUpdates: boolean;
   pushPaymentsEscrow: boolean;
   pushCommunityAnnouncements: boolean;
-  emailNotifications: boolean;
   notificationSound: boolean;
 }
 

@@ -3,6 +3,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
 import type { RequestDetailsResponse } from "../types/request";
 
 export function MarketplaceRequestItems({
@@ -98,7 +99,9 @@ export function MarketplaceRequestItems({
               This is an estimated total. Actual total may vary.
             </Text>
           </View>
-          <Text style={styles.subtotalAmount}>{request.itemSubtotal ?? "-"}</Text>
+          <Text style={styles.subtotalAmount}>
+            {formatCurrencyAmount(request.itemSubtotal) ?? "-"}
+          </Text>
         </View>
       ) : null}
     </>
@@ -121,8 +124,8 @@ function formatEstimatedPrice(value: string | null | undefined) {
   const numericAmount = Number(amount);
 
   return Number.isFinite(numericAmount)
-    ? `$${numericAmount.toFixed(2)}`
-    : value;
+    ? formatCurrencyAmount(numericAmount.toFixed(2)) ?? "-"
+    : formatCurrencyAmount(value) ?? "-";
 }
 
 const styles = StyleSheet.create((theme) => ({

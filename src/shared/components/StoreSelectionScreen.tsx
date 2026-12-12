@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Image } from "expo-image";
 import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -9,6 +9,7 @@ import { SearchBar } from "./SearchBar";
 import { useStores } from "../store/hooks/useStores";
 import { formatStoreCoverage } from "../store/formatStoreCoverage";
 import { getTopSafeAreaInset } from "../utils/safeArea";
+import { matchesSearchQuery } from "../utils/matchesSearchQuery";
 import { SkeletonLoader } from "./SkeletonLoader";
 
 interface StoreSelectionScreenProps {
@@ -31,18 +32,17 @@ export function StoreSelectionScreen({
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const { stores, isLoading } = useStores({
     limit: 50,
     cityUid,
-    search: debouncedSearch || undefined,
   });
+  const filteredStores = stores.filter((store) =>
+    matchesSearchQuery(searchQuery, [
+      store.name,
+      formatStoreCoverage(store),
+    ]),
+  );
   const [selectedStores, setSelectedStores] = useState<string[]>(initialSelectedStores);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
 
   const toggleStore = (id: string) => {
     setSelectedStores((prev) => 
@@ -89,7 +89,7 @@ export function StoreSelectionScreen({
         {isLoading ? (
           <SkeletonLoader variant="list" rows={4} />
         ) : (
-          stores.length > 0 ? stores.map((store) => {
+          filteredStores.length > 0 ? filteredStores.map((store) => {
             const isSelected = selectedStores.includes(store.uid);
             
             return (

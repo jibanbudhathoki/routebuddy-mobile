@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet,useUnistyles } from "react-native-unistyles";
@@ -11,6 +11,7 @@ import { SearchBar } from "./SearchBar";
 import { SkeletonLoader } from "./SkeletonLoader";
 import { useToast } from "./ToastProvider";
 import { getTopSafeAreaInset } from "../utils/safeArea";
+import { matchesSearchQuery } from "../utils/matchesSearchQuery";
 
 interface CitySelectionScreenProps {
   headerTitle: string;
@@ -39,27 +40,26 @@ export function CitySelectionScreen({
   const { theme } = useUnistyles();
   const { showToast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCityUid, setSelectedCityUid] = useState(initialCityUid || "");
   const [selectedCityName, setSelectedCityName] = useState(
     initialCityName || "",
   );
-  const { cities, isLoading, isFetching, error, refetch } = useCities({
+  const { cities, isLoading, error, refetch } = useCities({
     limit: 100,
-    search: debouncedSearch || undefined,
   });
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 400);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+  const filteredCities = cities.filter((city) =>
+    matchesSearchQuery(searchQuery, [
+      city.name,
+      typeof city.province === "string" ? city.province : city.province?.name,
+    ]),
+  );
 
   const handleContinue = () => {
     if (error) {
       showToast(error);
       return;
     }
-    if (isLoading || isFetching) {
+    if (isLoading) {
       showToast("Please wait for cities to load.");
       return;
     }
@@ -131,11 +131,11 @@ export function CitySelectionScreen({
         />
 
         <Text style={styles.listLabel}>Cities</Text>
-        {isLoading || isFetching ? (
+        {isLoading ? (
           <SkeletonLoader variant="list" rows={4} />
         ) : (
           <View>
-            {cities.map((city) => (
+            {filteredCities.map((city) => (
               <CityRow
                 key={city.uid}
                 city={city}
@@ -158,7 +158,7 @@ export function CitySelectionScreen({
                   <Text style={styles.retryText}>Try again</Text>
                 </TouchableOpacity>
               </View>
-            ) : cities.length === 0 ? (
+            ) : filteredCities.length === 0 ? (
               <Text style={styles.emptyText}>No cities found.</Text>
             ) : null}
           </View>

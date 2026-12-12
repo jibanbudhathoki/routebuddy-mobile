@@ -5,11 +5,12 @@ import { AppRefreshControl } from "../../../shared/components/AppRefreshControl"
 import { RouteDetailsCard } from "../../../shared/components/RouteDetailsCard";
 import { StoreListCard } from "../../../shared/components/StoreListCard";
 import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
 import { MarketplaceRequestItems } from "../../request/components/MarketplaceRequestItems";
 import { useRequestRouteLocations } from "../../request/hooks/useRequestRouteLocations";
+import { RequestStatusTimeline } from "../../request/components/RequestStatusTimeline";
 import { RequesterAvatar } from "./TripOrdersSection";
 import type { RequestDetailsResponse } from "../../request/types/request";
-import { RequestStatusTimeline } from "../../request/components/RequestStatusTimeline";
 
 export function TripOrderDetailsContent({
   order,
@@ -168,8 +169,7 @@ function CostRow({
 }
 
 function formatMoney(value?: string | number | null) {
-  if (value == null || value === "") return "-";
-  return typeof value === "number" ? `CAD ${value.toFixed(2)}` : value;
+  return formatCurrencyAmount(value) ?? "-";
 }
 
 function formatDate(value?: string) {

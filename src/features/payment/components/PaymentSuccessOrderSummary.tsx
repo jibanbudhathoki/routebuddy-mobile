@@ -118,11 +118,7 @@ export function PaymentSuccessOrderSummary({
         {total === null ? (
           <Text style={styles.summaryLabel}>Calculated at checkout</Text>
         ) : (
-          <View style={styles.totalValueContainer}>
-            <Text style={styles.totalSymbol}>$</Text>
-            <Text style={styles.totalValue}>{total.toFixed(2)}</Text>
-            <Text style={styles.totalCurrency}>CAD</Text>
-          </View>
+          <Text style={styles.totalValue}>CAD {total.toFixed(2)}</Text>
         )}
       </View>
     </View>
@@ -202,25 +198,9 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 16,
     fontWeight: "bold",
   },
-  totalValueContainer: {
-    alignItems: "baseline",
-    flexDirection: "row",
-  },
-  totalSymbol: {
-    color: theme.colors.text,
-    fontSize: 20,
-    fontWeight: "bold",
-    marginRight: 4,
-  },
   totalValue: {
     color: theme.colors.text,
     fontSize: 20,
     fontWeight: "bold",
-  },
-  totalCurrency: {
-    color: theme.colors.text,
-    fontSize: 12,
-    fontWeight: "bold",
-    marginLeft: 4,
   },
 }));

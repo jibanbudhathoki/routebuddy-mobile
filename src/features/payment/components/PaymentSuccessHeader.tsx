@@ -68,7 +68,7 @@ export function PaymentSuccessHeader({
           ? "Your request is live. Drivers can now review it and send you offers."
           : total === null
             ? "Your payment has been received and is securely held in escrow."
-            : `Your payment of $${total.toFixed(2)} CAD has been received and is securely held in escrow.`}
+            : `Your payment of CAD ${total.toFixed(2)} has been received and is securely held in escrow.`}
       </Text>
       {!isRequestPublished && conversationError ? (
         <View style={styles.conversationError}>

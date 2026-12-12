@@ -60,29 +60,34 @@ export function AssignedToMeOrders() {
 
   return (
     <View>
-      {orders.map((order) => (
-        <RequestCard
-          key={order.uid}
-          requesterName={order.requester.name}
-          requesterPhotoUrl={order.requester.photoUrl}
-          status={order.status}
-          origin={order.origin}
-          destination={order.destination}
-          neededDate={formatUtcDate(order.neededBy)}
-          latestDate={formatUtcDate(order.latestDeliveryBy)}
-          stores={order.stores}
-          totalCost={order.totalCost ?? "-"}
-          storeImagesByName={storeImageMap.byName}
-          detailsLabel="Order Details"
-          detailsAccessibilityLabel={`View order from ${order.requester.name}`}
-          onDetailsPress={() =>
-            router.push({
-              pathname: "/trip-order/[uid]",
-              params: { uid: order.uid },
-            })
-          }
-        />
-      ))}
+      {orders.map((order) => {
+        return (
+          <RequestCard
+            key={order.uid}
+            requesterName={order.requester.name}
+            requesterPhotoUrl={order.requester.photoUrl}
+            status={order.status}
+            origin={order.origin}
+            destination={order.destination}
+            neededDate={formatUtcDate(order.neededBy)}
+            latestDate={formatUtcDate(order.latestDeliveryBy)}
+            stores={order.stores}
+            totalCost={order.totalCost ?? "-"}
+            storeImagesByName={storeImageMap.byName}
+            detailsLabel="Order Details"
+            detailsAccessibilityLabel={`View order from ${order.requester.name}`}
+            onDetailsPress={() =>
+              router.push({
+                pathname: "/trip-order/[uid]",
+                params: {
+                  uid: order.uid,
+                  workflow: "order",
+                },
+              })
+            }
+          />
+        );
+      })}
     </View>
   );
 }

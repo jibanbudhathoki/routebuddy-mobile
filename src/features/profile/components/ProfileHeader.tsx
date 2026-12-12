@@ -23,6 +23,10 @@ export function ProfileHeader({
     .map((part) => part.charAt(0))
     .join("")
     .toUpperCase();
+  const numericRating = Number(rating);
+  const ratingLabel = Number.isFinite(numericRating)
+    ? numericRating.toFixed(1)
+    : "0.0";
   const { theme } = useUnistyles();
 
   return (
@@ -48,7 +52,7 @@ export function ProfileHeader({
           <Text style={styles.name}>{displayName}</Text>
           <View style={styles.statsRow}>
             <MaterialCommunityIcons name="star" size={14} color={theme.colors.text} />
-            <Text style={styles.statsText}>{` ${rating.toFixed(1)} rating`}</Text>
+            <Text style={styles.statsText}>{` ${ratingLabel} rating`}</Text>
           </View>
         </View>
       </View>

@@ -220,7 +220,10 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   cardFormContainer: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.controlBorder,
     borderRadius: theme.radius.sm,
+    borderWidth: 1,
     overflow: "hidden",
   },
   cardForm: {

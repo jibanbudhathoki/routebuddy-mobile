@@ -6,7 +6,7 @@ export interface RequestOffer {
     fName?: string;
     photoUrl?: string | null;
     photoKey?: string | null;
-    rating?: number | null;
+    rating?: number | string | null;
   };
   message: string;
   proposedLatestBy: string;
