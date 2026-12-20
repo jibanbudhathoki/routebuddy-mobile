@@ -1,7 +1,12 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { getApp } from '@react-native-firebase/app';
-import { getMessaging, getToken } from '@react-native-firebase/messaging';
+import {
+  getMessaging,
+  getToken,
+  isDeviceRegisteredForRemoteMessages,
+  registerDeviceForRemoteMessages,
+} from '@react-native-firebase/messaging';
 
 import { apiRequest } from '../../../shared/api/apiClient';
 import { getAuthSession } from './authStorage';
@@ -61,7 +66,15 @@ export async function getDeviceToken(): Promise<string> {
     throw new Error('Notification permission is required to continue.');
   }
 
-  const token = await getToken(getMessaging(getApp()));
+  const messaging = getMessaging(getApp());
+  // iOS needs an APNs registration before Firebase can issue a token. Firebase
+  // usually does this at launch, but it may not have finished (or may have
+  // failed) yet, and then getToken throws messaging/unregistered.
+  if (Platform.OS === 'ios' && !isDeviceRegisteredForRemoteMessages(messaging)) {
+    await registerDeviceForRemoteMessages(messaging);
+  }
+
+  const token = await getToken(messaging);
   if (!token?.trim()) {
     throw new Error('Unable to get this device’s Firebase Cloud Messaging token.');
   }
