@@ -125,7 +125,7 @@ export function ChatComposer({
             multiline
             value={messageText}
             onChangeText={onMessageTextChange}
-            editable={enabled && !composerBusy && !isRecording}
+            editable={enabled && !isRecording}
           />
         </View>
         <TouchableOpacity
@@ -148,11 +148,11 @@ export function ChatComposer({
           }}
           disabled={
             !enabled ||
-            (composerBusy && !isRecording) ||
+            (composerBusy && !messageText.trim() && !isRecording) ||
             (messageText.trim() ? !canSend : false)
           }
         >
-          {composerBusy && !isRecording ? (
+          {composerBusy && !messageText.trim() && !isRecording ? (
             <ActivityIndicator color={theme.colors.onPrimary} size="small" />
           ) : (
             <MaterialCommunityIcons

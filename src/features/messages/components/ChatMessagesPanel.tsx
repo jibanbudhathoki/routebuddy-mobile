@@ -268,6 +268,7 @@ function buildChatItems(
 
 function canGroupImages(previous: Message, next: Message) {
   if (
+    previous.isSending !== next.isSending ||
     previous.type !== "image" ||
     next.type !== "image" ||
     !previous.mediaUrl ||

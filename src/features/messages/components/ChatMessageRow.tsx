@@ -103,8 +103,9 @@ export function ChatMessageRow({
     message.type === "text" ? parseSharedDetailLink(message.text) : null;
   const reactions = getReactionCounts(message.reactions);
   return (
-    <SwipeToReplyMessage enabled={!selectionMode} onReply={onSwipeReply}>
+    <SwipeToReplyMessage enabled={!selectionMode && !message.isSending} onReply={onSwipeReply}>
       <View
+        pointerEvents={message.isSending ? "none" : "auto"}
         style={[
           styles.messageRow,
           isMine ? styles.messageRowMine : styles.messageRowOther,
@@ -209,7 +210,9 @@ export function ChatMessageRow({
                 <Text style={styles.messageTime}>
                   {formatMessageTime(latestImageMessage.createdAt)}
                 </Text>
-                {isMine ? (
+                {message.isSending ? (
+                  <Text style={styles.messageTime}>Sending…</Text>
+                ) : isMine ? (
                   <MaterialCommunityIcons
                     name={latestImageMessage.isRead ? "check-all" : "check"}
                     size={12}

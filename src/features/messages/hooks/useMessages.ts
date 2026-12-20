@@ -1,3 +1,5 @@
+import { Image } from "expo-image";
+import { useIsFocused } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { messageService } from "../services/messageService";
 import { chatMediaService } from "../services/chatMediaService";
@@ -74,12 +76,30 @@ export const useCreateConversation = () => {
   });
 };
 
-export const useConversationMessages = (conversationId: string) => {
+export const useConversationMessages = (conversationId: string, poll = true) => {
+  const focused = useIsFocused();
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: messageKeys.messages(conversationId),
-    queryFn: () => messageService.getConversationMessages(conversationId),
-    enabled: Boolean(conversationId),
-    refetchInterval: 10_000,
+    queryFn: async () => {
+      const messages = await messageService.getConversationMessages(conversationId);
+      const previous = queryClient.getQueryData<typeof messages>(
+        messageKeys.messages(conversationId),
+      );
+      const previousUrls = new Set(previous?.slice(-8).map((item) => item.mediaUrl));
+      const urls = messages.slice(-8).flatMap(({ type, mediaUrl, deletedAt }) =>
+        type === "image" && !deletedAt && mediaUrl && !previousUrls.has(mediaUrl)
+          ? [mediaUrl]
+          : [],
+      ).slice(-4);
+      if (urls.length) {
+        // Warm the disk cache without retaining full-resolution originals in memory.
+        void Image.prefetch(urls, "disk").catch(() => false);
+      }
+      return messages;
+    },
+    enabled: Boolean(conversationId) && focused,
+    refetchInterval: poll && focused ? 3_000 : false,
     refetchIntervalInBackground: false,
   });
 };
@@ -129,6 +149,11 @@ export const useSendConversationMessage = (conversationId: string) => {
     mutationFn: (data: SendMessageData) =>
       messageService.sendMessage(conversationId, data),
     onSuccess: (message) => {
+      // A poll started before the POST must not overwrite the confirmed message.
+      const key = messageKeys.messages(conversationId);
+      if (queryClient.getQueryData(key)) {
+        void queryClient.cancelQueries({ queryKey: key });
+      }
       queryClient.setQueryData(
         messageKeys.messages(conversationId),
         (currentMessages: typeof message[] | undefined) => {

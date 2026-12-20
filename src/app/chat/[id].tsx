@@ -33,7 +33,7 @@ export default function ChatScreen() {
   const confirmDelivery = useConfirmDelivery();
   const markConversationRead = useMarkConversationRead();
   const { data: conversations = [] } = useListMessages();
-  const { data: messages = [] } = useConversationMessages(conversationId);
+  const { data: messages = [] } = useConversationMessages(conversationId, false);
   useFocusEffect(
     useCallback(() => {
       if (!conversationId) return;

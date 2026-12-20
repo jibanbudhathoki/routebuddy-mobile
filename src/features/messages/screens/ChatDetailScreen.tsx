@@ -14,6 +14,7 @@ import {
   useSendConversationMessage,
 } from "../hooks/useMessages";
 import { useChatMessageInteractions } from "../hooks/useChatMessageInteractions";
+import { useChatPreviews } from "../hooks/useChatPreviews";
 import { useChatMedia } from "../hooks/useChatMedia";
 import { useChatRequestActions } from "../hooks/useChatRequestActions";
 import { MessageDialog } from "../components/MessageDialog";
@@ -69,12 +70,14 @@ export function ChatDetailScreen({
   const { data: inbox = [] } = useListMessages();
   const sendMessage = useSendConversationMessage(conversationId);
   const interactions = useChatMessageInteractions(conversationId);
+  const { visibleMessages, startPreview } = useChatPreviews(conversationId, messages);
   const media = useChatMedia({
+    startPreview,
     conversationId,
     replyToUid: interactions.replyTo?.id,
     onSent: () => {
       interactions.setError("");
-      interactions.setReplyTo(null);
+      interactions.setReplyTo((current) => current === interactions.replyTo ? null : current);
     },
     onError: (failure) => interactions.setError(failure.message),
   });
@@ -209,15 +212,25 @@ export function ChatDetailScreen({
     if (!content || !conversationId || sendMessage.isPending) return;
 
     interactions.setError("");
+    const finish = startPreview({
+      type: "text",
+      text: content,
+      replyToUid: replyTo?.id ?? null,
+      mediaUrl: null,
+    });
+    setMessageText("");
+    setReplyTo(null);
     try {
-      await sendMessage.mutateAsync({
+      const sent = await sendMessage.mutateAsync({
         content,
         type: "text",
         replyToUid: replyTo?.id,
       });
-      setMessageText("");
-      setReplyTo(null);
+      finish(sent);
     } catch (failure) {
+      finish();
+      setMessageText((draft) => draft ? messageText + "\n" + draft : messageText);
+      setReplyTo((current) => current ?? replyTo);
       interactions.setError(
         failure instanceof Error
           ? failure.message
@@ -257,7 +270,7 @@ export function ChatDetailScreen({
       ) : null}
 
       <ChatMessagesPanel
-        messages={messages}
+        messages={visibleMessages}
         conversationId={conversation?.msgId ?? conversationId}
         contextTitle={contextTitle}
         currentUserUid={currentUserUid}
