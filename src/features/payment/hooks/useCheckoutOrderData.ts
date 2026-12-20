@@ -2,7 +2,10 @@ import { useRequestCreation } from "../../request/context/RequestCreationContext
 import { useRequestDetails } from "../../request/hooks/useRequestDetails";
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { useStores } from "../../../shared/store/hooks/useStores";
-import { calculateEstimate } from "../../../shared/utils/pricing";
+import {
+  calculateEstimate,
+  normalizeItemQuantity,
+} from "../../../shared/utils/pricing";
 import { parseCurrencyAmount } from "../utils/paymentAmounts";
 
 interface UseCheckoutOrderDataParams {
@@ -39,6 +42,7 @@ export function useCheckoutOrderData({
         name: item.item,
         description: item.description ?? "",
         estimatedPrice: item.estimatePrice,
+        quantity: normalizeItemQuantity(item.quantity),
       }))
     : isMatchingCreationContext
       ? (requestData.items ?? [])

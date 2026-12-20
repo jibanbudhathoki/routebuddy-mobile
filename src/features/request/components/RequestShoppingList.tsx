@@ -4,6 +4,10 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { StoreLogo } from "../../../shared/components/StoreLogo";
 import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
+import {
+  formatItemNameWithQuantity,
+  getItemLineTotal,
+} from "../../../shared/utils/pricing";
 import type {
   RequestDetailsResponse,
   SharedRequestDetails,
@@ -49,13 +53,17 @@ export function RequestShoppingList({
               ]}
             >
               <Text style={styles.itemName} numberOfLines={2}>
-                {item.item || "Item"}
+                {formatItemNameWithQuantity(item.item || "Item", item.quantity)}
               </Text>
               <Text style={styles.itemDescription} numberOfLines={2}>
                 {item.description || "-"}
               </Text>
               <Text style={styles.itemPrice}>
-                {formatCurrencyAmount(item.estimatePrice, currency) ?? "-"}
+                {formatCurrencyAmount(
+                  getItemLineTotal(item.estimatePrice, item.quantity)?.toFixed(2) ??
+                    item.estimatePrice,
+                  currency,
+                ) ?? "-"}
               </Text>
             </View>
           ))

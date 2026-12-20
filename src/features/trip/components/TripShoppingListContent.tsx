@@ -6,6 +6,10 @@ import { StoreLogo } from "../../../shared/components/StoreLogo";
 import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import type { RequestDetailsResponse } from "../../request/types/request";
 import { RequesterAvatar } from "./TripOrdersSection";
+import {
+  formatItemNameWithQuantity,
+  getItemLineTotal,
+} from "../../../shared/utils/pricing";
 
 export interface ShoppingOrder {
   uid: string;
@@ -92,7 +96,7 @@ export function TripShoppingListContent({
                       isChecked && styles.itemChecked,
                     ]}
                   >
-                    {item.item}
+                    {formatItemNameWithQuantity(item.item, item.quantity)}
                   </Text>
                   {item.description ? (
                     <Text style={styles.itemDescription}>
@@ -100,7 +104,10 @@ export function TripShoppingListContent({
                     </Text>
                   ) : null}
                 </View>
-                <Text style={styles.itemPrice}>{item.estimatePrice}</Text>
+                <Text style={styles.itemPrice}>
+                  {getItemLineTotal(item.estimatePrice, item.quantity)?.toFixed(2) ??
+                    item.estimatePrice}
+                </Text>
               </Pressable>
             );
           })}

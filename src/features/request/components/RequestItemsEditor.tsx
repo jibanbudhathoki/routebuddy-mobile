@@ -2,14 +2,20 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
+import {
+  DEFAULT_PRICING_CURRENCY,
+  normalizeItemQuantity,
+} from "../../../shared/utils/pricing";
 import type { RequestItem } from "../types/request";
+import { QuantityStepper } from "./QuantityStepper";
 
 interface RequestItemsEditorProps {
   items: RequestItem[];
   currency?: string;
   onRemoveItem: (id: string) => void;
   onEditItem: (item: RequestItem) => void;
+  /** Saves an item changed in place, e.g. its quantity from the stepper. */
+  onChangeItem: (item: RequestItem) => void;
   onAddItem: () => void;
 }
 
@@ -18,6 +24,7 @@ export function RequestItemsEditor({
   currency = DEFAULT_PRICING_CURRENCY,
   onRemoveItem,
   onEditItem,
+  onChangeItem,
   onAddItem,
 }: RequestItemsEditorProps) {
   const { theme } = useUnistyles();
@@ -26,7 +33,8 @@ export function RequestItemsEditor({
     <View>
       <Text style={styles.sectionTitle}>1. Add Items</Text>
       <Text style={styles.sectionSubtitle}>
-        Add items with an estimated price. You can edit or remove them anytime.
+        Add items with an estimated price and quantity. You can edit or remove
+        them anytime.
       </Text>
 
       {items.length > 0 ? (
@@ -34,17 +42,18 @@ export function RequestItemsEditor({
           <View style={styles.tableHeader}>
             <Text style={[styles.headerCell, styles.indexColumn]}>#</Text>
             <Text style={[styles.headerCell, styles.itemColumn]}>Item</Text>
-            <Text style={[styles.headerCell, styles.descriptionColumn]}>
-              Description
-            </Text>
+            <Text style={[styles.headerCell, styles.quantityColumn]}>Qty</Text>
             <Text style={[styles.headerCell, styles.priceColumn]}>
-              Est. Price{"\n"}({currency})
+              Est. Total{"\n"}({currency})
             </Text>
             <Text style={[styles.headerCell, styles.actionsColumn]}>
               Action
             </Text>
           </View>
-          {items.map((item, index) => (
+          {items.map((item, index) => {
+            const quantity = normalizeItemQuantity(item.quantity);
+            const unitPrice = Number(item.estimatedPrice);
+            return (
             <View
               key={item.id}
               style={[
@@ -59,16 +68,31 @@ export function RequestItemsEditor({
                 <Text style={styles.itemName} numberOfLines={2}>
                   {item.name}
                 </Text>
+                {item.description ? (
+                  <Text style={styles.descriptionText} numberOfLines={2}>
+                    {item.description}
+                  </Text>
+                ) : null}
               </View>
-              <View style={[styles.bodyCell, styles.descriptionColumn]}>
-                <Text style={styles.descriptionText} numberOfLines={3}>
-                  {item.description || "—"}
-                </Text>
+              <View style={[styles.bodyCell, styles.quantityColumn]}>
+                <QuantityStepper
+                  size="compact"
+                  value={quantity}
+                  itemName={item.name}
+                  onChange={(nextQuantity) =>
+                    onChangeItem({ ...item, quantity: nextQuantity })
+                  }
+                />
               </View>
               <View style={[styles.bodyCell, styles.priceColumn]}>
                 <Text style={styles.itemPrice}>
-                  {currency} {Number(item.estimatedPrice).toFixed(2)}
+                  {(unitPrice * quantity).toFixed(2)}
                 </Text>
+                {quantity > 1 ? (
+                  <Text style={styles.unitPrice}>
+                    {unitPrice.toFixed(2)} each
+                  </Text>
+                ) : null}
               </View>
               <View style={[styles.bodyCell, styles.actionsColumn]}>
                 <TouchableOpacity
@@ -97,7 +121,8 @@ export function RequestItemsEditor({
                 </TouchableOpacity>
               </View>
             </View>
-          ))}
+            );
+          })}
         </View>
       ) : (
         <View style={styles.emptyState}>
@@ -187,16 +212,20 @@ const styles = StyleSheet.create((theme) => ({
     width: 28,
   },
   itemColumn: {
-    flex: 0.9,
+    alignItems: "flex-start",
+    flex: 1,
+    flexDirection: "column",
+    justifyContent: "flex-start",
     minWidth: 0,
   },
-  descriptionColumn: {
-    flex: 1.2,
-    minWidth: 0,
+  quantityColumn: {
+    alignItems: "center",
+    width: 72,
   },
   priceColumn: {
     alignItems: "center",
-    width: 78,
+    flexDirection: "column",
+    width: 66,
   },
   actionsColumn: {
     alignItems: "center",
@@ -226,6 +255,12 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: theme.typography.compact,
     fontWeight: "700",
     flexShrink: 0,
+  },
+  unitPrice: {
+    color: theme.colors.muted,
+    fontSize: 10,
+    marginTop: 2,
+    textAlign: "center",
   },
   iconButton: {
     alignItems: "center",

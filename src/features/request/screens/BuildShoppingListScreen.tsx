@@ -154,6 +154,13 @@ export function BuildShoppingListScreen() {
           items={items}
           currency={currency}
           onRemoveItem={handleRemoveItem}
+          onChangeItem={(changedItem) =>
+            updateRequestData({
+              items: items.map((item) =>
+                item.id === changedItem.id ? changedItem : item,
+              ),
+            })
+          }
           onEditItem={(item) => {
             setEditingItem(item);
             setIsAddingItem(true);

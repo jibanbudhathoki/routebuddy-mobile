@@ -22,6 +22,10 @@ import {
   formatProvince,
 } from "../utils/paymentSuccessFormatters";
 import { StyleSheet } from "react-native-unistyles";
+import {
+  formatItemNameWithQuantity,
+  getItemLineTotal,
+} from "../../../shared/utils/pricing";
 
 export function PaymentSuccessScreen() {
   const insets = useSafeAreaInsets();
@@ -101,11 +105,9 @@ export function PaymentSuccessScreen() {
 
     const itemLines = tripOrderConversation.items.map((item) => {
       const description = item.description ? ` (${item.description})` : "";
-      const price = Number(item.estimatedPrice);
-      const priceText = Number.isFinite(price)
-        ? ` — CAD ${formatCurrency(price)}`
-        : "";
-      return `• ${item.name}${description}${priceText}`;
+      const price = getItemLineTotal(item.estimatedPrice, item.quantity);
+      const priceText = price !== null ? ` — CAD ${formatCurrency(price)}` : "";
+      return `• ${formatItemNameWithQuantity(item.name, item.quantity)}${description}${priceText}`;
     });
     const paymentMessage = [
       "NEW PAID SHOPPING ORDER",

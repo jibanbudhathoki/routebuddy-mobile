@@ -10,6 +10,7 @@ import type { TripDetailsResponse } from "../../trip/types/trip";
 import { createTripOrderSchema } from "../validations/createTripOrder";
 import { requestService } from "../services/request.service";
 import { trackPendingTripOrder } from "../services/pendingTripOrderStorage";
+import { normalizeItemQuantity } from "../../../shared/utils/pricing";
 
 interface SubmitTripOrderOptions {
   trip?: TripDetailsResponse;
@@ -44,6 +45,7 @@ export function useBuildTripOrderSubmission() {
         item: item.name,
         description: item.description,
         estimatePrice: Number(item.estimatedPrice),
+        quantity: normalizeItemQuantity(item.quantity),
       })),
       deliveryAddress: selectedAddress.uid,
       notes: notes.trim(),

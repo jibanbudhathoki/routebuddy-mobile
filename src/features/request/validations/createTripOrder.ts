@@ -9,6 +9,7 @@ export const createTripOrderSchema = z.object({
         item: z.string().trim().min(1, "Each item needs a name."),
         description: z.string(),
         estimatePrice: z.number().finite().nonnegative(),
+        quantity: z.number().int().min(1).max(99),
       }),
     )
     .min(1, "Add at least one item to your shopping list."),

@@ -2,7 +2,11 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
+import {
+  DEFAULT_PRICING_CURRENCY,
+  formatItemNameWithQuantity,
+  getItemLineTotal,
+} from "../../../shared/utils/pricing";
 import type { RequestItem } from "../types/request";
 
 interface OrderSummaryItemsListProps {
@@ -32,7 +36,7 @@ export function OrderSummaryItemsList({
             </View>
             <View style={styles.itemDetails}>
               <Text style={styles.itemName} numberOfLines={1}>
-                {item.name}
+                {formatItemNameWithQuantity(item.name, item.quantity)}
               </Text>
               {!!item.description && (
                 <Text style={styles.itemDescription} numberOfLines={2}>
@@ -42,7 +46,8 @@ export function OrderSummaryItemsList({
             </View>
             <View style={styles.priceContainer}>
               <Text style={styles.priceText} numberOfLines={1}>
-                {currency} {Number(item.estimatedPrice).toFixed(2)}
+                {currency}{" "}
+                {(getItemLineTotal(item.estimatedPrice, item.quantity) ?? 0).toFixed(2)}
               </Text>
             </View>
             <View style={styles.actions}>

@@ -16,7 +16,10 @@ import {
 } from "../components/HomeBrowseControls";
 import { HomeHeader } from "../components/HomeHeader";
 import { HomeResultsList } from "../components/HomeResultsList";
-import { toFilterDateBound } from "../utils/homeFilterOptions";
+import {
+  getTodayFilterDate,
+  toFilterDateBound,
+} from "../utils/homeFilterOptions";
 
 export function HomeScreen() {
   const router = useRouter();
@@ -52,9 +55,14 @@ export function HomeScreen() {
     return () => clearTimeout(timeout);
   }, [search]);
 
-  const tripDateStart = toFilterDateBound(dateFromFilter);
+  // Hide trips and requests whose scheduled day has passed: the listing never
+  // starts earlier than today, even when no "from" date is picked.
+  const today = getTodayFilterDate();
+  const effectiveDateFrom =
+    dateFromFilter && dateFromFilter > today ? dateFromFilter : today;
+  const tripDateStart = toFilterDateBound(effectiveDateFrom);
   const tripDateEnd = toFilterDateBound(dateToFilter, true);
-  const requestDateStart = toFilterDateBound(dateFromFilter, false, true);
+  const requestDateStart = toFilterDateBound(effectiveDateFrom, false, true);
   const requestDateEnd = toFilterDateBound(dateToFilter, true, true);
   const {
     data: tripPages,

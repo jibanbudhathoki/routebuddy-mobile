@@ -19,6 +19,7 @@ import { useProvince } from "../../../shared/location/hooks/useProvince";
 import {
   calculateEstimate,
   DEFAULT_PRICING_CURRENCY,
+  normalizeItemQuantity,
 } from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useToast } from "../../../shared/components/ToastProvider";
@@ -71,6 +72,7 @@ export function OrderSummaryScreen() {
           typeof item.estimatedPrice === "string" && item.estimatedPrice.trim()
             ? Number(item.estimatedPrice)
             : Number.NaN,
+        quantity: normalizeItemQuantity(item.quantity),
       })),
       deliveryAddress: requestData.deliveryAddress ?? "",
       deliveryCityUid: requestData.deliveryCityUid ?? "",

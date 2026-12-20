@@ -4,6 +4,10 @@ import { Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
+import {
+  formatItemNameWithQuantity,
+  getItemLineTotal,
+} from "../../../shared/utils/pricing";
 import type { RequestDetailsResponse } from "../types/request";
 
 export function MarketplaceRequestItems({
@@ -39,7 +43,7 @@ export function MarketplaceRequestItems({
               </TableCell>
               <TableCell style={[styles.priceColumn, styles.lastColumn]}>
                 <Text style={styles.headerText}>
-                  Est. Price{"\n"}(CAD)
+                  Est. Total{"\n"}(CAD)
                 </Text>
               </TableCell>
             </View>
@@ -56,7 +60,10 @@ export function MarketplaceRequestItems({
                 </TableCell>
                 <TableCell style={styles.itemColumn}>
                   <Text style={styles.itemName} numberOfLines={2}>
-                    {item.item?.trim() || `Item ${index + 1}`}
+                    {formatItemNameWithQuantity(
+                      item.item?.trim() || `Item ${index + 1}`,
+                      item.quantity,
+                    )}
                   </Text>
                 </TableCell>
                 <TableCell style={styles.descriptionColumn}>
@@ -66,7 +73,7 @@ export function MarketplaceRequestItems({
                 </TableCell>
                 <TableCell style={[styles.priceColumn, styles.lastColumn]}>
                   <Text style={styles.price}>
-                    {formatEstimatedPrice(item.estimatePrice)}
+                    {formatEstimatedPrice(item.estimatePrice, item.quantity)}
                   </Text>
                 </TableCell>
               </View>
@@ -118,13 +125,16 @@ function TableCell({
   return <View style={[styles.cell, style]}>{children}</View>;
 }
 
-function formatEstimatedPrice(value: string | null | undefined) {
+/** The line total (unit price × quantity) for an item. */
+function formatEstimatedPrice(
+  value: string | null | undefined,
+  quantity: number | undefined,
+) {
   if (!value) return "-";
-  const amount = value.trim().replace(/^(?:CAD|CA\$|\$)\s*/i, "").replace(/,/g, "");
-  const numericAmount = Number(amount);
+  const lineTotal = getItemLineTotal(value, quantity);
 
-  return Number.isFinite(numericAmount)
-    ? formatCurrencyAmount(numericAmount.toFixed(2)) ?? "-"
+  return lineTotal !== null
+    ? formatCurrencyAmount(lineTotal.toFixed(2)) ?? "-"
     : formatCurrencyAmount(value) ?? "-";
 }
 

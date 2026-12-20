@@ -14,8 +14,12 @@ import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
-import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
+import {
+  DEFAULT_PRICING_CURRENCY,
+  normalizeItemQuantity,
+} from "../../../shared/utils/pricing";
 import type { RequestItem } from "../types/request";
+import { QuantityStepper } from "./QuantityStepper";
 
 interface AddRequestItemModalProps {
   visible: boolean;
@@ -25,6 +29,7 @@ interface AddRequestItemModalProps {
     name: string;
     description: string;
     estimatedPrice: string;
+    quantity: number;
   }) => void;
   initialItem?: RequestItem;
   onEditItem?: (item: RequestItem) => void;
@@ -43,6 +48,7 @@ export function AddRequestItemModal({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     if (!visible) {
@@ -52,6 +58,7 @@ export function AddRequestItemModal({
     setName(initialItem?.name ?? "");
     setDescription(initialItem?.description ?? "");
     setPrice(initialItem?.estimatedPrice ?? "");
+    setQuantity(normalizeItemQuantity(initialItem?.quantity));
   }, [visible, initialItem]);
 
   const numericPrice = Number(price);
@@ -71,6 +78,7 @@ export function AddRequestItemModal({
       name: name.trim(),
       description: description.trim(),
       estimatedPrice: numericPrice.toFixed(2),
+      quantity: normalizeItemQuantity(quantity),
     };
 
     if (initialItem) {
@@ -174,22 +182,41 @@ export function AddRequestItemModal({
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>
-                Estimated Price ({currency}){" "}
-                <Text style={styles.required}>*</Text>
-              </Text>
-              <View style={styles.priceInputContainer}>
-                <Text style={styles.currencyCode}>{currency}</Text>
-                <TextInput
-                  accessibilityLabel="Estimated item price"
-                  style={styles.input}
-                  placeholder="0.00"
-                  placeholderTextColor={theme.colors.muted}
-                  keyboardType="decimal-pad"
-                  value={price}
-                  onChangeText={handlePriceChange}
-                />
+              <View style={styles.priceQuantityRow}>
+                <View style={styles.priceColumn}>
+                  <Text style={styles.label} numberOfLines={1}>
+                    Price per Item ({currency}){" "}
+                    <Text style={styles.required}>*</Text>
+                  </Text>
+                  <View style={styles.priceInputContainer}>
+                    <Text style={styles.currencyCode}>{currency}</Text>
+                    <TextInput
+                      accessibilityLabel="Estimated price per item"
+                      style={styles.input}
+                      placeholder="0.00"
+                      placeholderTextColor={theme.colors.muted}
+                      keyboardType="decimal-pad"
+                      value={price}
+                      onChangeText={handlePriceChange}
+                    />
+                  </View>
+                </View>
+                <View>
+                  <Text style={styles.label}>Quantity</Text>
+                  <QuantityStepper
+                    value={quantity}
+                    onChange={setQuantity}
+                    itemName={name.trim() || undefined}
+                  />
+                </View>
               </View>
+              {isPriceValid && quantity > 1 ? (
+                <Text style={styles.lineTotal}>
+                  Estimated total: {quantity} × {currency}{" "}
+                  {numericPrice.toFixed(2)} = {currency}{" "}
+                  {(numericPrice * quantity).toFixed(2)}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.footer}>
@@ -276,8 +303,15 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
     height: 50,
-    width: "50%",
-    minWidth: 160,
+  },
+  priceQuantityRow: {
+    alignItems: "flex-end",
+    flexDirection: "row",
+    gap: theme.spacing.md,
+  },
+  priceColumn: {
+    flex: 1,
+    minWidth: 0,
   },
   inputIcon: {
     marginRight: theme.spacing.sm,
@@ -292,6 +326,11 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     fontSize: 16,
     color: theme.colors.text,
+  },
+  lineTotal: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    marginTop: theme.spacing.xs,
   },
   footer: {
     marginTop: theme.spacing.lg,
