@@ -182,35 +182,39 @@ export function AddRequestItemModal({
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>
-                Estimated Price per Item ({currency}){" "}
-                <Text style={styles.required}>*</Text>
-              </Text>
-              <View style={styles.priceInputContainer}>
-                <Text style={styles.currencyCode}>{currency}</Text>
-                <TextInput
-                  accessibilityLabel="Estimated item price"
-                  style={styles.input}
-                  placeholder="0.00"
-                  placeholderTextColor={theme.colors.muted}
-                  keyboardType="decimal-pad"
-                  value={price}
-                  onChangeText={handlePriceChange}
-                />
+              <View style={styles.priceQuantityRow}>
+                <View style={styles.priceColumn}>
+                  <Text style={styles.label} numberOfLines={1}>
+                    Price per Item ({currency}){" "}
+                    <Text style={styles.required}>*</Text>
+                  </Text>
+                  <View style={styles.priceInputContainer}>
+                    <Text style={styles.currencyCode}>{currency}</Text>
+                    <TextInput
+                      accessibilityLabel="Estimated price per item"
+                      style={styles.input}
+                      placeholder="0.00"
+                      placeholderTextColor={theme.colors.muted}
+                      keyboardType="decimal-pad"
+                      value={price}
+                      onChangeText={handlePriceChange}
+                    />
+                  </View>
+                </View>
+                <View>
+                  <Text style={styles.label}>Quantity</Text>
+                  <QuantityStepper
+                    value={quantity}
+                    onChange={setQuantity}
+                    itemName={name.trim() || undefined}
+                  />
+                </View>
               </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Quantity</Text>
-              <QuantityStepper
-                value={quantity}
-                onChange={setQuantity}
-                itemName={name.trim() || undefined}
-              />
               {isPriceValid && quantity > 1 ? (
                 <Text style={styles.lineTotal}>
-                  {quantity} × {currency} {numericPrice.toFixed(2)} ={" "}
-                  {currency} {(numericPrice * quantity).toFixed(2)}
+                  Estimated total: {quantity} × {currency}{" "}
+                  {numericPrice.toFixed(2)} = {currency}{" "}
+                  {(numericPrice * quantity).toFixed(2)}
                 </Text>
               ) : null}
             </View>
@@ -299,8 +303,15 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
     height: 50,
-    width: "50%",
-    minWidth: 160,
+  },
+  priceQuantityRow: {
+    alignItems: "flex-end",
+    flexDirection: "row",
+    gap: theme.spacing.md,
+  },
+  priceColumn: {
+    flex: 1,
+    minWidth: 0,
   },
   inputIcon: {
     marginRight: theme.spacing.sm,
