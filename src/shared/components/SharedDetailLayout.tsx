@@ -11,6 +11,7 @@ interface SharedDetailLayoutProps extends PropsWithChildren {
   title: string;
   accentColor?: string;
   isLoading: boolean;
+  errorTitle?: string;
   errorMessage?: string;
   onBack: () => void;
   onRetry?: () => void;
@@ -22,6 +23,7 @@ export function SharedDetailLayout({
   title,
   accentColor,
   isLoading,
+  errorTitle = "Could not load shared details",
   errorMessage,
   onBack,
   onRetry,
@@ -47,7 +49,7 @@ export function SharedDetailLayout({
               color={accentColor ?? theme.colors.text}
             />
           </Pressable>
-          <Text style={styles.headerTitle}>{title}</Text>
+          <Text accessibilityRole="header" style={styles.headerTitle}>{title}</Text>
           <View style={styles.headerAction} />
         </View>
         <ScrollView
@@ -66,7 +68,7 @@ export function SharedDetailLayout({
             <SkeletonLoader variant="detail" rows={3} />
           ) : errorMessage ? (
             <View style={styles.stateCard}>
-              <Text style={styles.stateTitle}>Could not load shared details</Text>
+              <Text style={styles.stateTitle}>{errorTitle}</Text>
               <Text style={styles.stateText}>{errorMessage}</Text>
               {onRetry ? (
                 <Pressable
@@ -97,7 +99,7 @@ const styles = StyleSheet.create((theme) => ({
   header: {
     alignItems: "center",
     flexDirection: "row",
-    height: 48,
+    minHeight: 48,
     justifyContent: "space-between",
   },
   headerAction: {
@@ -107,6 +109,8 @@ const styles = StyleSheet.create((theme) => ({
     width: 40,
   },
   headerTitle: {
+    flexShrink: 1,
+    textAlign: "center",
     color: theme.colors.text,
     fontSize: theme.typography.sectionTitle,
     fontWeight: "700",

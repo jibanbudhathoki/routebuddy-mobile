@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
-import { Image, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { getInitials } from "../../../shared/utils/getInitials";
@@ -25,7 +26,7 @@ export function MarketplaceTripInformation({
     <>
       <View style={styles.driverCard}>
         {trip.driver.photoUrl ? (
-          <Image
+          <CachedImage
             source={{ uri: trip.driver.photoUrl }}
             style={styles.driverAvatar}
             accessibilityLabel={`${trip.driver.name}'s profile photo`}

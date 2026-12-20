@@ -1,3 +1,4 @@
+import { usePaymentSuccessNavigation } from "../../payment/hooks/usePaymentSuccessNavigation";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
@@ -31,6 +32,7 @@ import { useQueryClient } from "@tanstack/react-query";
 export function OrderSummaryScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const showPaymentSuccess = usePaymentSuccessNavigation();
   const { theme } = useUnistyles();
   const unreadCount = useUnreadNotificationCount();
   const { showToast } = useToast();
@@ -115,14 +117,11 @@ export function OrderSummaryScreen() {
         setHasCreatedRequest(true);
         setCheckoutPayment(null);
         await queryClient.invalidateQueries({ queryKey: ["requests"] });
-        router.push({
-          pathname: "/(modals)/request/payment-success",
-          params: {
-            resultType: "request-published",
-            requestUid: response.data.postId,
-            totalCost: response.data.totalCost,
-            clearRequestDraft: "true",
-          },
+        showPaymentSuccess({
+          resultType: "request-published",
+          requestUid: response.data.postId,
+          totalCost: response.data.totalCost,
+          clearRequestDraft: "true",
         });
       } else {
         showToast(response.message || "Failed to create request.");

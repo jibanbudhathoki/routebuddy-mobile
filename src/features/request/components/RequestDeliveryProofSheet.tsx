@@ -16,7 +16,8 @@ import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PhotoGrid } from "../../../shared/components/PhotoGrid";
-import type { DeliveryProofPhoto } from "../types/requestDeliveryProof";
+import { MAX_ITEM_PHOTOS } from "../validations/deliveryProof";
+import type { AddRequestDeliveryProofPayload, DeliveryProofPhoto } from "../types/requestDeliveryProof";
 
 interface RequestDeliveryProofSheetProps {
   visible: boolean;
@@ -24,11 +25,10 @@ interface RequestDeliveryProofSheetProps {
   submissionState: "idle" | "prepared" | "saved";
   preparedPhotoCount?: number;
   onClose: () => void;
-  onSubmit: (photos: DeliveryProofPhoto[], note: string) => Promise<void>;
+  onSubmit: (payload: AddRequestDeliveryProofPayload) => Promise<void>;
 }
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
-const MAX_PHOTOS = 8;
 
 export function RequestDeliveryProofSheet({
   visible,
@@ -41,6 +41,7 @@ export function RequestDeliveryProofSheet({
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
   const [photos, setPhotos] = useState<DeliveryProofPhoto[]>([]);
+  const [receipt, setReceipt] = useState<DeliveryProofPhoto>();
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -51,19 +52,20 @@ export function RequestDeliveryProofSheet({
   useEffect(() => {
     if (!visible) return;
     setPhotos([]);
+    setReceipt(undefined);
     setNote("");
     setError("");
     setSubmitting(false);
   }, [visible]);
 
-  async function choosePhotos() {
-    if (busy || hasPreparedProof || photos.length >= MAX_PHOTOS) return;
+  async function choosePhotos(isReceipt = false) {
+    if (busy || hasPreparedProof || (!isReceipt && photos.length >= MAX_ITEM_PHOTOS)) return;
     setError("");
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
-        allowsMultipleSelection: true,
-        selectionLimit: MAX_PHOTOS,
+        allowsMultipleSelection: !isReceipt,
+        selectionLimit: isReceipt ? 1 : MAX_ITEM_PHOTOS - photos.length,
         quality: 0.85,
       });
       if (result.canceled) return;
@@ -74,7 +76,7 @@ export function RequestDeliveryProofSheet({
         mimeType: asset.mimeType ?? "image/jpeg",
         size: asset.fileSize ?? undefined,
       }));
-      addPhotos(selected);
+      addPhotos(selected, isReceipt);
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -84,8 +86,8 @@ export function RequestDeliveryProofSheet({
     }
   }
 
-  async function takePhoto() {
-    if (busy || hasPreparedProof || photos.length >= MAX_PHOTOS) return;
+  async function takePhoto(isReceipt = false) {
+    if (busy || hasPreparedProof || (!isReceipt && photos.length >= MAX_ITEM_PHOTOS)) return;
     setError("");
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -115,7 +117,7 @@ export function RequestDeliveryProofSheet({
           mimeType: asset.mimeType ?? "image/jpeg",
           size: asset.fileSize ?? undefined,
         },
-      ]);
+      ], isReceipt);
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -125,12 +127,17 @@ export function RequestDeliveryProofSheet({
     }
   }
 
-  function addPhotos(selected: DeliveryProofPhoto[]) {
+  function addPhotos(selected: DeliveryProofPhoto[], isReceipt: boolean) {
     const oversized = selected.find(
       (photo) => photo.size !== undefined && photo.size > MAX_PHOTO_SIZE,
     );
     if (oversized) {
       setError("Each delivery photo must be smaller than 20 MB.");
+      return;
+    }
+
+    if (isReceipt) {
+      setReceipt(selected[0]);
       return;
     }
 
@@ -140,7 +147,7 @@ export function RequestDeliveryProofSheet({
         ...selected.filter(
           (photo) => !current.some((existing) => existing.uri === photo.uri),
         ),
-      ].slice(0, MAX_PHOTOS),
+      ].slice(0, MAX_ITEM_PHOTOS),
     );
   }
 
@@ -153,7 +160,7 @@ export function RequestDeliveryProofSheet({
     setError("");
     setSubmitting(true);
     try {
-      await onSubmit(photos, note.trim());
+      await onSubmit({ itemPhotos: photos, receipt, note: note.trim() || undefined });
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -226,12 +233,12 @@ export function RequestDeliveryProofSheet({
               accessibilityRole="button"
               accessibilityLabel="Choose delivery photos from library"
               disabled={
-                busy || hasPreparedProof || photos.length >= MAX_PHOTOS
+                busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS
               }
               onPress={() => void choosePhotos()}
               style={[
                 styles.photoActionButton,
-                (busy || hasPreparedProof || photos.length >= MAX_PHOTOS) &&
+                (busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS) &&
                   styles.disabledButton,
               ]}
             >
@@ -248,12 +255,12 @@ export function RequestDeliveryProofSheet({
               accessibilityRole="button"
               accessibilityLabel="Take a delivery photo"
               disabled={
-                busy || hasPreparedProof || photos.length >= MAX_PHOTOS
+                busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS
               }
               onPress={() => void takePhoto()}
               style={[
                 styles.photoActionButton,
-                (busy || hasPreparedProof || photos.length >= MAX_PHOTOS) &&
+                (busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS) &&
                   styles.disabledButton,
               ]}
             >
@@ -268,7 +275,7 @@ export function RequestDeliveryProofSheet({
             </Pressable>
           </View>
           <Text style={styles.photoCount}>
-            {photoCount}/{MAX_PHOTOS} photos
+            {photoCount}/{MAX_ITEM_PHOTOS} photos
           </Text>
           {photos.length ? (
             <PhotoGrid
@@ -296,6 +303,43 @@ export function RequestDeliveryProofSheet({
               )}
             />
           ) : null}
+          {!hasPreparedProof && (
+            <>
+              <Text style={styles.fieldLabel}>Receipt (optional)</Text>
+              {receipt ? (
+                <View style={styles.photoActions}>
+                  <PhotoGrid imageUris={[receipt.uri]} maxVisible={1} maxWidth={100} />
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => setReceipt(undefined)}
+                    style={styles.photoActionButton}
+                  >
+                    <Text style={styles.photoActionText}>Remove receipt</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <View style={styles.photoActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => void choosePhotos(true)}
+                    style={styles.photoActionButton}
+                  >
+                    <Text style={styles.photoActionText}>Choose receipt</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => void takePhoto(true)}
+                    style={styles.photoActionButton}
+                  >
+                    <Text style={styles.photoActionText}>Take receipt photo</Text>
+                  </Pressable>
+                </View>
+              )}
+            </>
+          )}
           <Text style={styles.fieldLabel}>Note (optional)</Text>
           <TextInput
             editable={!busy && !hasPreparedProof}
@@ -310,8 +354,7 @@ export function RequestDeliveryProofSheet({
           />
           {submissionState === "prepared" ? (
             <Text style={styles.savedProofNotice}>
-              Your delivery photos are uploaded. Retry to save them and finish
-              the delivery update.
+              Your photos are ready. Retry to upload them and finish delivery.
             </Text>
           ) : null}
           {submissionState === "saved" ? (

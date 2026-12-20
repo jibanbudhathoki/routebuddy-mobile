@@ -181,7 +181,7 @@ export function PaymentSuccessScreen() {
 
   const handleGoHome = useCallback(() => {
     if (shouldClearRequestDraft) resetRequestData();
-    router.replace("/(tabs)");
+    router.dismissTo("/(tabs)");
   }, [resetRequestData, router, shouldClearRequestDraft]);
 
   const handleViewDetails = useCallback(() => {
@@ -221,7 +221,6 @@ export function PaymentSuccessScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!shouldClearRequestDraft) return;
       const subscription = BackHandler.addEventListener(
         "hardwareBackPress",
         () => {
@@ -230,7 +229,7 @@ export function PaymentSuccessScreen() {
         },
       );
       return () => subscription.remove();
-    }, [handleGoHome, shouldClearRequestDraft]),
+    }, [handleGoHome]),
   );
 
   return (

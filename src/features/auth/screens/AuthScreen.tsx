@@ -11,6 +11,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { Button } from "../../../shared/components/Button";
 import { TextField } from "../../../shared/components/TextField";
+import { AuthFooter } from "../components/AuthFooter";
 import { WelcomeHero } from "../components/WelcomeHero";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { authService } from "../services/auth.service";
@@ -200,10 +201,11 @@ export function AuthScreen({
             />
           </View>
 
-          <Text onPress={onSignUp} style={styles.footer}>
-            <Text style={styles.footerText}>New to Route Buddy? </Text>
-            <Text style={styles.footerLink}>Create an account</Text>
-          </Text>
+          <AuthFooter
+            prompt="New to Route Buddy?"
+            link="Create an account"
+            onPress={onSignUp}
+          />
         </View>
       </KeyboardAwareScrollView>
     </View>
@@ -278,19 +280,6 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 12,
     fontWeight: "600",
     paddingHorizontal: theme.spacing.md,
-  },
-  footer: {
-    marginTop: theme.spacing.xl,
-    textAlign: "center",
-  },
-  footerText: {
-    color: theme.colors.text,
-    fontSize: 14,
-  },
-  footerLink: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "600",
   },
   requestError: {
     color: theme.colors.error,

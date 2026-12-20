@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -40,7 +40,7 @@ export function RequestOfferCard({
     <View style={styles.offerCard}>
       <View style={styles.driverHeader}>
         {offer.driver.photoUrl ? (
-          <Image
+          <CachedImage
             source={{ uri: offer.driver.photoUrl }}
             contentFit="cover"
             style={styles.avatar}

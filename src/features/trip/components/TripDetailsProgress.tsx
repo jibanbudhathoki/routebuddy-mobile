@@ -24,7 +24,7 @@ export function TripDetailsProgress({
     <View style={styles.card}>
       <View style={styles.timeline}>
         <TimelineStep
-          label="Accepted"
+          label="Open"
           time={createdAt ? formatTime(createdAt) : "--"}
           complete
         />

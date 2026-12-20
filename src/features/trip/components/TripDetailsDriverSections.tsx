@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { getInitials } from "../../../shared/utils/getInitials";
@@ -23,7 +24,7 @@ export function TripDetailsDriverSections({
           <SectionTitle title="Driver" />
           <View style={styles.customerRow}>
             {trip.driver.photoUrl ? (
-              <Image
+              <CachedImage
                 source={{ uri: trip.driver.photoUrl }}
                 style={styles.avatarImage}
                 accessibilityLabel={`${trip.driver.name ?? "Driver"}'s profile photo`}

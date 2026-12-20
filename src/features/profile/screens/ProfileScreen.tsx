@@ -11,6 +11,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ProfileHeader } from "../components/ProfileHeader";
 import { ProfileSection } from "../components/ProfileSection";
 import { ProfileMenuItem } from "../components/ProfileMenuItem";
+import { ProfilePagesSection } from "../components/ProfilePagesSection";
+import { usePages } from "../../pages/hooks/usePages";
 import { authService } from "../../auth/services/auth.service";
 import { clearAuthSession } from "../../auth/services/authStorage";
 import { withDeviceTokenSessionLock } from "../../auth/services/deviceToken";
@@ -31,6 +33,7 @@ export function ProfileScreen() {
   const { showToast } = useToast();
   const { summary, isLoading, isRefreshing, error, refetch } =
     useProfileSummary();
+  const pages = usePages();
   const [isAppearanceModalVisible, setAppearanceModalVisible] = useState(false);
   const [isLogoutModalVisible, setLogoutModalVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -136,8 +139,11 @@ export function ProfileScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <AppRefreshControl
-            refreshing={isRefreshing}
-            onRefresh={() => void refetch()}
+            refreshing={isRefreshing || pages.isRefetching}
+            onRefresh={() => {
+              void refetch();
+              void pages.refetch();
+            }}
           />
         }
       >
@@ -212,6 +218,13 @@ export function ProfileScreen() {
             onPress={() => setLogoutModalVisible(true)}
           />
         </ProfileSection>
+        <ProfilePagesSection
+          pages={pages.data}
+          isLoading={pages.isLoading}
+          isError={pages.isError}
+          onRetry={() => void pages.refetch()}
+        />
+
         <ProfileSection title="Security">
           <ProfileMenuItem
             isFirst

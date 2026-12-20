@@ -10,6 +10,9 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { Button } from "../../../shared/components/Button";
 import { TextField } from "../../../shared/components/TextField";
+import { PageLink } from "../../pages/components/PageLink";
+import { pageSlugs } from "../../pages/utils/pageRoutes";
+import { AuthFooter } from "../components/AuthFooter";
 import { WelcomeHero } from "../components/WelcomeHero";
 import { EmailVerificationModal } from "../components/EmailVerificationModal";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
@@ -180,33 +183,33 @@ export function SignupScreen({
                 onToggle={() => setShowConfirmPassword((current) => !current)}
               />
 
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: acceptedTerms }}
-                onPress={() => {
-                  setAcceptedTerms((current) => !current);
-                  setRequestError(undefined);
-                }}
-                style={styles.termsRow}
-              >
-                <MaterialCommunityIcons
-                  name={
-                    acceptedTerms
-                      ? "checkbox-marked-outline"
-                      : "checkbox-blank-outline"
-                  }
-                  size={27}
-                  color={styles.termsIcon.color}
-                />
-                <Text style={styles.termsText}>
-                  I agree to the{" "}
-                  <Text style={styles.termsLink}>Terms of Service</Text> and{" "}
-                  <Text style={styles.termsLink}>Privacy Policy</Text>
-                </Text>
-              </Pressable>
+              <View style={styles.termsRow}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel="I agree to the Terms and Conditions and Privacy Policy"
+                  accessibilityState={{ checked: acceptedTerms }}
+                  onPress={() => {
+                    setAcceptedTerms((current) => !current);
+                    setRequestError(undefined);
+                  }}
+                  style={styles.checkbox}
+                >
+                  <MaterialCommunityIcons
+                    name={acceptedTerms ? "checkbox-marked-outline" : "checkbox-blank-outline"}
+                    size={27}
+                    color={styles.termsIcon.color}
+                  />
+                </Pressable>
+                <View style={styles.agreement}>
+                  <Text style={styles.termsText}>I agree to the</Text>
+                  <PageLink slug={pageSlugs.terms}>Terms and Conditions</PageLink>
+                  <Text style={styles.termsText}>and</Text>
+                  <PageLink slug={pageSlugs.privacy}>Privacy Policy</PageLink>
+                </View>
+              </View>
               {submitted && !acceptedTerms ? (
                 <Text accessibilityRole="alert" style={styles.requestError}>
-                  Please accept the Terms of Service and Privacy Policy.
+                  Please accept the Terms and Conditions and Privacy Policy.
                 </Text>
               ) : null}
 
@@ -243,12 +246,11 @@ export function SignupScreen({
               />
             </View>
 
-            <Text onPress={onLogIn} style={styles.footer}>
-              <Text style={styles.footerText}>
-                Already have an account?{" "}
-                <Text style={styles.footerLink}>Log in</Text>
-              </Text>
-            </Text>
+            <AuthFooter
+              prompt="Already have an account?"
+              link="Log in"
+              onPress={onLogIn}
+            />
           </View>
         </KeyboardAwareScrollView>
       </View>
@@ -289,16 +291,26 @@ const styles = StyleSheet.create((theme) => ({
   termsRow: {
     alignItems: "center",
     flexDirection: "row",
-    gap: theme.spacing.sm,
+  },
+  checkbox: {
+    alignItems: "center",
+    justifyContent: "center",
+    height: 44,
+    width: 44,
+    marginLeft: -8,
   },
   termsIcon: { color: theme.colors.text },
+  agreement: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: theme.spacing.xs,
+  },
   termsText: {
     color: theme.colors.text,
-    flex: 1,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 22,
   },
-  termsLink: { color: theme.colors.text, fontWeight: "600" },
   dividerContainer: {
     alignItems: "center",
     flexDirection: "row",
@@ -315,9 +327,6 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "600",
     paddingHorizontal: theme.spacing.md,
   },
-  footer: { marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
-  footerText: { color: theme.colors.muted, fontSize: 15, textAlign: "center" },
-  footerLink: { color: theme.colors.text, fontWeight: "600" },
   requestError: {
     color: theme.colors.error,
     fontSize: 14,

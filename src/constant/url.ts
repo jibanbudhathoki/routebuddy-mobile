@@ -51,6 +51,10 @@ export const apiEndpoints = {
   countries: "/v1/countries",
   provinces: "/v1/provinces",
   cities: "/v1/cities",
+  pages: {
+    listPages: "/v1/pages",
+    pageDetails: "/v1/pages/:slug",
+  },
   payments: {
     payment: "/v1/payments",
     intent: "/v1/payments/intent",

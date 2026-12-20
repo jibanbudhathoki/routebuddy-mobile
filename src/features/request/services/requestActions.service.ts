@@ -1,6 +1,6 @@
 import { apiRequest } from "../../../shared/api/apiClient";
 import { apiEndpoints } from "../../../constant/url";
-import type { AddRequestDeliveryProofPayload } from "../types/requestDeliveryProof";
+import type { AddRequestDeliveryProofPayload, DeliveryProofPhoto } from "../types/requestDeliveryProof";
 import type { RequestAction } from "../types/requestOffer";
 import type {
   CancelRequestResponse,
@@ -121,6 +121,19 @@ export const addDeliveryProof = async (
     );
   }
 
+  const formData = new FormData();
+  function appendPhoto(field: "itemPhotos" | "receipt", image: DeliveryProofPhoto) {
+    formData.append(field, {
+      uri: image.uri,
+      name: image.fileName,
+      type: image.mimeType,
+    } as unknown as Blob);
+  }
+  const { itemPhotos, receipt, note } = validation.data;
+  for (const photo of itemPhotos) appendPhoto("itemPhotos", photo);
+  if (receipt) appendPhoto("receipt", receipt);
+  if (note) formData.append("note", note);
+
   const response = await apiRequest<{
     success: boolean;
     message: string;
@@ -132,7 +145,8 @@ export const addDeliveryProof = async (
     ),
     {
       method: "POST",
-      body: validation.data,
+      body: formData,
+      timeoutMs: 120_000,
     },
   );
 

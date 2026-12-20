@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Image } from "expo-image";
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import { CachedImage } from "./CachedImage";
+import { View, Text, FlatList, TouchableOpacity } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -70,85 +70,92 @@ export function StoreSelectionScreen({
         </TouchableOpacity>
       </View>
 
-      <ScrollView
+      <FlatList
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.titleSection}>
-          <Text style={styles.title}>Select Store(s)</Text>
-          <Text style={styles.subtitle}>Choose one or more stores you plan to visit.</Text>
-        </View>
-        <SearchBar
-          accessibilityLabel="Search stores"
-          onChangeText={setSearchQuery}
-          placeholder="Search stores"
-          value={searchQuery}
-        />
+        data={isLoading ? [] : filteredStores}
+        keyExtractor={(store) => store.uid}
+        initialNumToRender={8}
+        maxToRenderPerBatch={4}
+        windowSize={3}
+        ListHeaderComponent={
+          <>
+            <View style={styles.titleSection}>
+              <Text style={styles.title}>Select Store(s)</Text>
+              <Text style={styles.subtitle}>Choose one or more stores you plan to visit.</Text>
+            </View>
+            <SearchBar
+              accessibilityLabel="Search stores"
+              onChangeText={setSearchQuery}
+              placeholder="Search stores"
+              value={searchQuery}
+            />
+          </>
+        }
+        ListEmptyComponent={
+          isLoading ? (
+            <SkeletonLoader variant="list" rows={4} />
+          ) : (
+            <Text style={styles.emptyText}>No stores found.</Text>
+          )
+        }
+        renderItem={({ item: store }) => {
+          const isSelected = selectedStores.includes(store.uid);
 
-        {isLoading ? (
-          <SkeletonLoader variant="list" rows={4} />
-        ) : (
-          filteredStores.length > 0 ? filteredStores.map((store) => {
-            const isSelected = selectedStores.includes(store.uid);
-            
-            return (
-              <TouchableOpacity 
-                key={store.uid} 
+          return (
+            <TouchableOpacity
+              style={[
+                styles.storeCard,
+                isSelected ? styles.storeCardSelected : styles.storeCardUnselected,
+                isSelected && accentColor
+                  ? {
+                      borderColor: accentColor,
+                      backgroundColor: accentSoftColor ?? accentColor,
+                    }
+                  : null,
+              ]}
+              activeOpacity={0.7}
+              onPress={() => toggleStore(store.uid)}
+            >
+              {store.image ? (
+                <CachedImage
+                  contentFit="cover"
+                  source={{ uri: store.image }}
+                  style={styles.storeImage}
+                />
+              ) : (
+                <View style={styles.storeLogoPlaceholder}>
+                  <MaterialCommunityIcons name="storefront-outline" size={32} color={theme.colors.muted} />
+                </View>
+              )}
+
+              <View style={styles.storeInfo}>
+                <Text style={styles.storeNameText}>{store.name}</Text>
+                {formatStoreCoverage(store) ? (
+                  <Text style={styles.addressText}>
+                    {formatStoreCoverage(store)}
+                  </Text>
+                ) : null}
+              </View>
+
+              <View
                 style={[
-                  styles.storeCard, 
-                  isSelected ? styles.storeCardSelected : styles.storeCardUnselected,
+                  styles.checkbox,
+                  isSelected && styles.checkboxSelected,
                   isSelected && accentColor
-                    ? {
-                        borderColor: accentColor,
-                        backgroundColor: accentSoftColor ?? accentColor,
-                      }
+                    ? { backgroundColor: accentColor, borderColor: accentColor }
                     : null,
                 ]}
-                activeOpacity={0.7}
-                onPress={() => toggleStore(store.uid)}
               >
-                {store.image ? (
-                  <Image
-                    cachePolicy="memory-disk"
-                    contentFit="cover"
-                    priority="high"
-                    source={{ uri: store.image }}
-                    style={styles.storeImage}
-                  />
-                ) : (
-                  <View style={styles.storeLogoPlaceholder}>
-                    <MaterialCommunityIcons name="storefront-outline" size={32} color={theme.colors.muted} />
-                  </View>
+                {isSelected && (
+                  <MaterialCommunityIcons name="check" size={16} color={theme.colors.onPrimary} />
                 )}
-                
-                <View style={styles.storeInfo}>
-                  <Text style={styles.storeNameText}>{store.name}</Text>
-                  {formatStoreCoverage(store) ? (
-                    <Text style={styles.addressText}>
-                      {formatStoreCoverage(store)}
-                    </Text>
-                  ) : null}
-                </View>
-
-                <View
-                  style={[
-                    styles.checkbox,
-                    isSelected && styles.checkboxSelected,
-                    isSelected && accentColor
-                      ? { backgroundColor: accentColor, borderColor: accentColor }
-                      : null,
-                  ]}
-                >
-                  {isSelected && (
-                    <MaterialCommunityIcons name="check" size={16} color={theme.colors.onPrimary} />
-                  )}
-                </View>
-              </TouchableOpacity>
-            );
-          }) : <Text style={styles.emptyText}>No stores found.</Text>
-        )}
-      </ScrollView>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
+      />
 
       <View style={styles.footer}>
         <PrimaryButton 

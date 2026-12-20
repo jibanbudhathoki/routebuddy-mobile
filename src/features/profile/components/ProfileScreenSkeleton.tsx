@@ -9,6 +9,7 @@ export function ProfileScreenSkeleton() {
     { title: "ACCOUNT", rows: 4 },
     { title: "WALLET", rows: 1 },
     { title: "PREFERENCES", rows: 4 },
+    { title: "Legal & Info", rows: 3 },
     { title: "Security", rows: 3 },
   ];
 

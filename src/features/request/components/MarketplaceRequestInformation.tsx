@@ -1,4 +1,5 @@
-import { Image, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -23,7 +24,7 @@ export function MarketplaceRequestInformation({
     <>
       <View style={styles.requesterCard}>
         {request.requester.photoUrl ? (
-          <Image
+          <CachedImage
             source={{ uri: request.requester.photoUrl }}
             style={styles.avatar}
             accessibilityLabel={`${requesterName}'s profile photo`}

@@ -3,13 +3,13 @@ import type {
   ChatRequestOffer,
   ChatTripOrder,
 } from "./message.types";
-import type { DeliveryProofPhoto } from "../../request/types/requestDeliveryProof";
+import type { AddRequestDeliveryProofPayload } from "../../request/types/requestDeliveryProof";
 
 export interface ChatDeliveryProofAction {
   isSubmitting: boolean;
   submissionState: "idle" | "prepared" | "saved";
   preparedPhotoCount: number;
-  onSubmit: (photos: DeliveryProofPhoto[], note: string) => Promise<void>;
+  onSubmit: (payload: AddRequestDeliveryProofPayload) => Promise<void>;
 }
 
 interface RespondingItem {

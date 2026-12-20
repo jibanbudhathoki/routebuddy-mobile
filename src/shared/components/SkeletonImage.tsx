@@ -1,4 +1,4 @@
-import { Image, type ImageProps } from "expo-image";
+import type { ImageProps } from "expo-image";
 import { useEffect, useState } from "react";
 import {
   StyleSheet as NativeStyleSheet,
@@ -8,6 +8,7 @@ import {
   type ImageStyle,
 } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { CachedImage } from "./CachedImage";
 import { SkeletonBlock } from "./SkeletonLoader";
 
 interface SkeletonImageProps
@@ -18,47 +19,53 @@ interface SkeletonImageProps
   onError?: ImageProps["onError"];
 }
 
-export function SkeletonImage({
+export function SkeletonImage(props: SkeletonImageProps) {
+  return <ImageWithPlaceholder key={getSourceKey(props.source)} {...props} />;
+}
+
+function ImageWithPlaceholder({
   containerStyle,
   imageStyle,
   onLoad,
   onError,
   source,
-  cachePolicy = "disk",
   ...imageProps
 }: SkeletonImageProps) {
-  const [hasLoaded, setHasLoaded] = useState(false);
-  const [hasError, setHasError] = useState(false);
-  const sourceKey = getSourceKey(source);
-
-  useEffect(() => {
-    setHasLoaded(false);
-    setHasError(false);
-  }, [sourceKey]);
+  const [pending, setPending] = useState(true);
 
   return (
     <View style={[styles.container, containerStyle]}>
-      <Image
+      <CachedImage
         {...imageProps}
-        cachePolicy={cachePolicy}
         source={source}
         style={[NativeStyleSheet.absoluteFill, imageStyle]}
         onLoad={(event) => {
-          setHasLoaded(true);
+          setPending(false);
           onLoad?.(event);
         }}
         onError={(event) => {
-          setHasError(true);
+          setPending(false);
           onError?.(event);
         }}
       />
-      {!hasLoaded && !hasError ? (
-        <View pointerEvents="none" style={styles.placeholder}>
-          <SkeletonBlock width="100%" height="100%" borderRadius={8} />
-        </View>
-      ) : null}
+      {pending ? <DelayedPlaceholder /> : null}
     </View>
   );
+}
+
+// Cache hits should not start an animation or flash a loading overlay.
+function DelayedPlaceholder() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 120);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return visible ? (
+    <View pointerEvents="none" style={styles.placeholder}>
+      <SkeletonBlock width="100%" height="100%" borderRadius={8} />
+    </View>
+  ) : null;
 }
 
 function getSourceKey(source: ImageProps["source"]) {

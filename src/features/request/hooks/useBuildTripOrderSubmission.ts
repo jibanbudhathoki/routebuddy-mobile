@@ -1,3 +1,4 @@
+import { usePaymentSuccessNavigation } from "../../payment/hooks/usePaymentSuccessNavigation";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ interface SubmitTripOrderOptions {
 
 export function useBuildTripOrderSubmission() {
   const router = useRouter();
+  const showPaymentSuccess = usePaymentSuccessNavigation();
   const queryClient = useQueryClient();
   const { updateRequestData, setTripOrderConversation, setCheckoutPayment } =
     useRequestCreation();
@@ -90,10 +92,7 @@ export function useBuildTripOrderSubmission() {
       if (response.data.status === "open") {
         setCheckoutPayment(null);
         await queryClient.invalidateQueries({ queryKey: ["requests"] });
-        router.push({
-          pathname: "/(modals)/request/payment-success",
-          params: { orderUid: checkoutId, clearRequestDraft: "true" },
-        });
+        showPaymentSuccess({ orderUid: checkoutId, clearRequestDraft: "true" });
         return;
       }
 

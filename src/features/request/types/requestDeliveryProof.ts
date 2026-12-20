@@ -5,7 +5,8 @@ export interface RequestDeliveryProof {
 }
 
 export interface AddRequestDeliveryProofPayload {
-  itemPhotoUrls: string[];
+  itemPhotos: DeliveryProofPhoto[];
+  receipt?: DeliveryProofPhoto;
   note?: string;
 }
 

@@ -332,11 +332,11 @@ export function ChatDetailScreen({
         preparedPhotoCount={deliveryProofAction?.preparedPhotoCount ?? 0}
         isSubmitting={deliveryProofAction?.isSubmitting ?? false}
         onClose={() => setDeliveryProofSheetVisible(false)}
-        onSubmit={async (photos, note) => {
+        onSubmit={async (payload) => {
           if (!deliveryProofAction) {
             throw new Error("Delivery proof is unavailable in this conversation.");
           }
-          await deliveryProofAction.onSubmit(photos, note);
+          await deliveryProofAction.onSubmit(payload);
           setDeliveryProofSheetVisible(false);
           showToast("Delivery proof was sent in the conversation.", {
             variant: "success",

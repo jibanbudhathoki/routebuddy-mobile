@@ -26,7 +26,7 @@ export function PhotoGrid({
   centered = false,
   onPressImage,
   renderImageOverlay,
-  cachePolicy = "disk",
+  cachePolicy = "memory-disk",
   priority = "normal",
 }: PhotoGridProps) {
   const { theme } = useUnistyles();

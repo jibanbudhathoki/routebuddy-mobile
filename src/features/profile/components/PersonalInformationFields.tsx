@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -82,7 +82,7 @@ export function PersonalInformationFields({
               accessibilityLabel="Open profile photo"
               onPress={() => setIsPhotoOpen(true)}
             >
-              <Image
+              <CachedImage
                 source={{ uri: photoUrl }}
                 style={styles.profilePhoto}
                 accessibilityLabel="Profile photo"
@@ -140,9 +140,10 @@ export function PersonalInformationFields({
             />
           </TouchableOpacity>
           {photoUrl ? (
-            <Image
+            <CachedImage
               source={{ uri: photoUrl }}
               style={styles.expandedPhoto}
+              enforceEarlyResizing={false}
               contentFit="contain"
               accessibilityLabel="Expanded profile photo"
             />

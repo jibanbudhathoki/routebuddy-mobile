@@ -1,3 +1,4 @@
+import { usePaymentSuccessNavigation } from "./usePaymentSuccessNavigation";
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler } from "react-native";
 import { useStripe, type PaymentIntent } from "@stripe/stripe-react-native";
@@ -35,6 +36,7 @@ export function useCheckoutPaymentFlow({
   setHasSubmitted,
 }: UseCheckoutPaymentFlowParams) {
   const router = useRouter();
+  const showPaymentSuccess = usePaymentSuccessNavigation();
   const queryClient = useQueryClient();
   const { resetRequestData, setCheckoutPayment, setTripOrderConversation } =
     useRequestCreation();
@@ -95,9 +97,8 @@ export function useCheckoutPaymentFlow({
       }
     }
 
-    router.push({
-      pathname: "/(modals)/request/payment-success",
-      params: isTripOrder
+    showPaymentSuccess(
+      isTripOrder
         ? {
             orderUid: postId,
             clearRequestDraft:
@@ -110,7 +111,7 @@ export function useCheckoutPaymentFlow({
             clearRequestDraft:
               clearRequestDraft === "true" ? "true" : undefined,
           },
-    });
+    );
   };
 
   const synchronizeRequestPayment = async () => {

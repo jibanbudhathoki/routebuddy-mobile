@@ -338,8 +338,8 @@ export function TripOrderDetailsScreen() {
         preparedPhotoCount={deliveryProof.preparedPhotoCount}
         isSubmitting={deliveryProof.isSubmitting}
         onClose={() => setShowProofSheet(false)}
-        onSubmit={async (photos, note) => {
-          await deliveryProof.submit(photos, note);
+        onSubmit={async (payload) => {
+          await deliveryProof.submit(payload);
           setShowProofSheet(false);
           showToast("Delivery proof was sent to the requester.", {
             variant: "success",

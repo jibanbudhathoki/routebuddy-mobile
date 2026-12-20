@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -100,7 +100,7 @@ export function RequesterAvatar({
   size?: number;
 }) {
   return photoUrl ? (
-    <Image
+    <CachedImage
       accessibilityLabel={`${name}'s profile photo`}
       contentFit="cover"
       source={{ uri: photoUrl }}

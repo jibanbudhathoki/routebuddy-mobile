@@ -16,7 +16,7 @@
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#042455",
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -56,6 +56,7 @@
         }
       ],
       "./plugins/withStripeMaterialComponentsTheme",
+      "./plugins/withSingleUseGradleDaemon",
       "@react-native-community/datetimepicker",
       [
         "expo-audio",

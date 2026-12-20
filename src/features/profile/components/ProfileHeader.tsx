@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Modal, Text, TouchableOpacity, View } from "react-native";
-import { Image } from "expo-image";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -39,7 +39,7 @@ export function ProfileHeader({
               accessibilityLabel="Open profile photo"
               onPress={() => setIsPhotoOpen(true)}
             >
-              <Image source={{ uri: photoUrl }} style={styles.avatar} />
+              <CachedImage source={{ uri: photoUrl }} style={styles.avatar} />
             </TouchableOpacity>
           ) : (
             <View style={styles.avatar}>
@@ -77,9 +77,10 @@ export function ProfileHeader({
             />
           </TouchableOpacity>
           {photoUrl ? (
-            <Image
+            <CachedImage
               source={{ uri: photoUrl }}
               style={styles.expandedPhoto}
+              enforceEarlyResizing={false}
               contentFit="contain"
             />
           ) : null}

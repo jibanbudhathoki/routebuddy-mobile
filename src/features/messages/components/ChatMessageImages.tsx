@@ -6,7 +6,6 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
-  ScrollView,
   Text,
   View,
   useWindowDimensions,
@@ -22,7 +21,7 @@ export function ChatMessageImages({ uris }: { uris: readonly string[] }) {
     return <ImageGallery uris={uris} />;
   }
   if (uris[0]) {
-    return <ImageAttachment uri={uris[0]} />;
+    return <ImageAttachment key={uris[0]} uri={uris[0]} />;
   }
   return null;
 }
@@ -32,6 +31,8 @@ function ImageGallery({ uris }: { uris: readonly string[] }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const mediaWidth = getChatMediaWidth(width, theme.spacing.md);
+  const galleryWidth = Math.min(width * 0.82, width - theme.spacing.lg * 2);
+  const thumbnailSize = (galleryWidth - theme.spacing.md) / 2;
   const photoViewerHeight = Math.max(
     1,
     height - insets.top - insets.bottom - 64,
@@ -48,12 +49,7 @@ function ImageGallery({ uris }: { uris: readonly string[] }) {
         accessibilityLabel={`View ${uris.length} photos`}
         onPress={() => setViewerOpen(true)}
       >
-        <PhotoGrid
-          imageUris={uris}
-          maxWidth={mediaWidth}
-          cachePolicy="memory-disk"
-          priority="high"
-        />
+        <PhotoGrid imageUris={uris} maxWidth={mediaWidth} />
       </Pressable>
       <Modal
         animationType="fade"
@@ -83,24 +79,45 @@ function ImageGallery({ uris }: { uris: readonly string[] }) {
             <View style={styles.galleryHeaderSpacer} />
           </View>
           {selectedPhotoIndex === null ? (
-            <ScrollView
+            <FlatList
+              key="thumbnails"
+              data={uris}
+              numColumns={2}
+              initialNumToRender={5}
+              maxToRenderPerBatch={3}
+              windowSize={3}
+              keyExtractor={(uri, index) => `${uri}-${index}`}
               style={styles.galleryScroll}
               contentContainerStyle={styles.galleryContent}
+              columnWrapperStyle={{ width: galleryWidth, gap: theme.spacing.md }}
               showsVerticalScrollIndicator={false}
-            >
-              <PhotoGrid
-                imageUris={uris}
-                maxVisible={uris.length}
-                width={width * 0.82}
-                gap={theme.spacing.md}
-                centered
-                onPressImage={(_, index) => setSelectedPhotoIndex(index)}
-              />
-            </ScrollView>
+              renderItem={({ item, index }) => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open image ${index + 1} of ${uris.length}`}
+                  onPress={() => setSelectedPhotoIndex(index)}
+                >
+                  <SkeletonImage
+                    contentFit="cover"
+                    source={{ uri: item }}
+                    containerStyle={{
+                      width: thumbnailSize,
+                      height: thumbnailSize,
+                      borderRadius: theme.radius.sm,
+                    }}
+                    imageStyle={styles.fullImage}
+                  />
+                </Pressable>
+              )}
+            />
           ) : (
             <FlatList
               data={uris}
+              key="viewer"
               horizontal
+              initialNumToRender={1}
+              maxToRenderPerBatch={1}
+              windowSize={3}
               initialScrollIndex={selectedPhotoIndex}
               keyExtractor={(imageUri, index) => `${imageUri}-${index}`}
               getItemLayout={(_, index) => ({
@@ -113,6 +130,8 @@ function ImageGallery({ uris }: { uris: readonly string[] }) {
               renderItem={({ item, index }) => (
                 <SkeletonImage
                   contentFit="contain"
+                  cachePolicy="disk"
+                  enforceEarlyResizing={false}
                   source={{ uri: item }}
                   priority={index === selectedPhotoIndex ? "high" : "normal"}
                   containerStyle={[
@@ -179,8 +198,6 @@ function ImageAttachment({ uri }: { uri: string }) {
           <SkeletonImage
             accessibilityLabel="Attached image"
             contentFit="cover"
-            cachePolicy="memory-disk"
-            priority="high"
             onError={() => setHasLoadError(true)}
             source={{ uri }}
             containerStyle={[
@@ -217,6 +234,9 @@ function ImageAttachment({ uri }: { uri: string }) {
           <SkeletonImage
             accessibilityLabel="Full-screen attached image"
             contentFit="contain"
+            cachePolicy="disk"
+            enforceEarlyResizing={false}
+            priority="high"
             onError={() => setHasLoadError(true)}
             source={{ uri }}
             containerStyle={styles.fullImageContainer}
@@ -310,6 +330,7 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
   },
   galleryContent: {
+    gap: theme.spacing.md,
     alignItems: "center",
     flexGrow: 1,
     paddingBottom: theme.spacing.lg,

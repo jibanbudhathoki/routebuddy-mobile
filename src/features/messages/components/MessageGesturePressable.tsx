@@ -48,7 +48,7 @@ export function MessageGesturePressable({
       }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint="Swipe to reply, double tap to react, or press and hold to select."
+      accessibilityHint="Swipe right to reply, double tap to react, or press and hold to select."
       style={style}
     >
       {children}

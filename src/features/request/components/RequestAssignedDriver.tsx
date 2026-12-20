@@ -1,4 +1,4 @@
-import { Image } from "expo-image";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
@@ -19,7 +19,7 @@ export function RequestAssignedDriver({
   return (
     <View style={styles.card}>
       {driver.photoUrl ? (
-        <Image
+        <CachedImage
           accessibilityLabel={`${name}'s profile photo`}
           contentFit="cover"
           source={{ uri: driver.photoUrl }}
