@@ -26,7 +26,7 @@ export function WelcomeHero({ variant = 'curved' }: WelcomeHeroProps) {
         ]}
       >
         <View style={styles.heroShade} />
-        <Image source={require('../../../../assets/rb-logo.png')} style={styles.logo(variant)} />
+        <Image source={require('../../../../assets/rb-logo-circle.png')} style={styles.logo(variant)} />
         <Text style={styles.brandName(variant)}>Route Buddy</Text>
         <View style={styles.taglineRow(variant)}>
           <View style={styles.taglineLine} />

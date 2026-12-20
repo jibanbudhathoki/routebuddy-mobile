@@ -134,7 +134,6 @@ export function AddressFormScreen({
     provinces,
     selectionType,
     setSelectionType,
-    isLoadingCountries,
     isLoadingProvinces,
     isLoadingCities,
     isLoadingOptions,
@@ -157,9 +156,6 @@ export function AddressFormScreen({
         <AddressFormFields
           formData={formData}
           updateField={updateField}
-          onSelectCountry={() =>
-            !isLoadingCountries && setSelectionType("country")
-          }
           onSelectProvince={() =>
             formData.countryUid &&
             !isLoadingProvinces &&

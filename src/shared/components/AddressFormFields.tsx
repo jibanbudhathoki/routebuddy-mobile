@@ -7,7 +7,6 @@ import { FormInput } from "./FormInput";
 interface AddressFormFieldsProps {
   formData: AddressFormData;
   updateField: (field: keyof AddressFormData, value: string | boolean) => void;
-  onSelectCountry: () => void;
   onSelectProvince: () => void;
   onSelectCity: () => void;
 }
@@ -15,7 +14,6 @@ interface AddressFormFieldsProps {
 export function AddressFormFields({
   formData,
   updateField,
-  onSelectCountry,
   onSelectProvince,
   onSelectCity,
 }: AddressFormFieldsProps) {
@@ -40,16 +38,10 @@ export function AddressFormFields({
         maxLength={100}
       />
       <LocationSelector
-        label="Country"
-        value={formData.countryName}
-        placeholder="Select country"
-        onPress={onSelectCountry}
-      />
-      <LocationSelector
         label="Province / State"
         value={formData.provinceName}
         placeholder={
-          formData.countryUid ? "Select province or state" : "Select a country first"
+          formData.countryUid ? "Select province or state" : "Loading provinces..."
         }
         disabled={!formData.countryUid}
         onPress={onSelectProvince}

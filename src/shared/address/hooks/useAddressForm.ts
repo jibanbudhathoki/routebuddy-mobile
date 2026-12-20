@@ -57,6 +57,33 @@ export function useAddressForm(initialData?: AddressFormData) {
     if (countriesQuery.error) showToast(countriesQuery.error);
   }, [countriesQuery.error, showToast]);
 
+  // Addresses are Canada-only: the country picker is hidden, so preselect
+  // Canada once the country list loads.
+  useEffect(() => {
+    if (formData.countryUid || countriesQuery.isLoading) return;
+    const canada = countriesQuery.countries.find(
+      ({ code, name }) =>
+        ["CA", "CAN"].includes(code?.trim().toUpperCase()) ||
+        name.trim().toLowerCase() === "canada",
+    );
+    if (!canada) {
+      if (countriesQuery.countries.length > 0) {
+        showToast("Canada is not available as a delivery country.");
+      }
+      return;
+    }
+    setFormData((previous) => ({
+      ...previous,
+      countryUid: canada.uid,
+      countryName: canada.name,
+    }));
+  }, [
+    countriesQuery.countries,
+    countriesQuery.isLoading,
+    formData.countryUid,
+    showToast,
+  ]);
+
   useEffect(() => {
     if (!initialData) return;
     const selectedCountry = countries.find(

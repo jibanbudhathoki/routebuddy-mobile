@@ -60,7 +60,7 @@ export function RequestOfferCard({
                 color={theme.colors.text}
               />
               <Text style={styles.ratingText}>
-                {offer.driver.rating.toFixed(1)}
+                {Number(offer.driver.rating).toFixed(1)}
               </Text>
             </View>
           ) : null}
