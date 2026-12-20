@@ -10,7 +10,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "routebuddyapp",
+      "bundleIdentifier": "routebuddy.net.anapphubs",
       "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
@@ -20,7 +20,7 @@
         "foregroundImage": "./assets/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "routebuddy.app",
+      "package": "routebuddy.net.apphubs",
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.RECORD_AUDIO",
