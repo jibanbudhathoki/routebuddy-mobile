@@ -12,7 +12,20 @@
           "package_name": "routebuddy.net.apphubs"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "728016802055-bhusa8hv0k098c786heu4ruu8h91c2i9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "routebuddy.net.apphubs",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "728016802055-norqn76gja495hmvs3v7v7j146u98c5h.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDw0dRNRXaOg41d4p1kTVJ8rh-PWBBCWhk"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "728016802055-norqn76gja495hmvs3v7v7j146u98c5h.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "728016802055-dmd6igt369u5a743bv9h84qonv8l180b.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "routebuddy.net.anapphubs"
+              }
+            }
+          ]
         }
       }
     }
