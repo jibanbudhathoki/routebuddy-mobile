@@ -14,8 +14,12 @@ import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
-import { DEFAULT_PRICING_CURRENCY } from "../../../shared/utils/pricing";
+import {
+  DEFAULT_PRICING_CURRENCY,
+  normalizeItemQuantity,
+} from "../../../shared/utils/pricing";
 import type { RequestItem } from "../types/request";
+import { QuantityStepper } from "./QuantityStepper";
 
 interface AddRequestItemModalProps {
   visible: boolean;
@@ -25,6 +29,7 @@ interface AddRequestItemModalProps {
     name: string;
     description: string;
     estimatedPrice: string;
+    quantity: number;
   }) => void;
   initialItem?: RequestItem;
   onEditItem?: (item: RequestItem) => void;
@@ -43,6 +48,7 @@ export function AddRequestItemModal({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     if (!visible) {
@@ -52,6 +58,7 @@ export function AddRequestItemModal({
     setName(initialItem?.name ?? "");
     setDescription(initialItem?.description ?? "");
     setPrice(initialItem?.estimatedPrice ?? "");
+    setQuantity(normalizeItemQuantity(initialItem?.quantity));
   }, [visible, initialItem]);
 
   const numericPrice = Number(price);
@@ -71,6 +78,7 @@ export function AddRequestItemModal({
       name: name.trim(),
       description: description.trim(),
       estimatedPrice: numericPrice.toFixed(2),
+      quantity: normalizeItemQuantity(quantity),
     };
 
     if (initialItem) {
@@ -175,7 +183,7 @@ export function AddRequestItemModal({
 
             <View style={styles.inputGroup}>
               <Text style={styles.label}>
-                Estimated Price ({currency}){" "}
+                Estimated Price per Item ({currency}){" "}
                 <Text style={styles.required}>*</Text>
               </Text>
               <View style={styles.priceInputContainer}>
@@ -190,6 +198,21 @@ export function AddRequestItemModal({
                   onChangeText={handlePriceChange}
                 />
               </View>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Quantity</Text>
+              <QuantityStepper
+                value={quantity}
+                onChange={setQuantity}
+                itemName={name.trim() || undefined}
+              />
+              {isPriceValid && quantity > 1 ? (
+                <Text style={styles.lineTotal}>
+                  {quantity} × {currency} {numericPrice.toFixed(2)} ={" "}
+                  {currency} {(numericPrice * quantity).toFixed(2)}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.footer}>
@@ -292,6 +315,11 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     fontSize: 16,
     color: theme.colors.text,
+  },
+  lineTotal: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    marginTop: theme.spacing.xs,
   },
   footer: {
     marginTop: theme.spacing.lg,

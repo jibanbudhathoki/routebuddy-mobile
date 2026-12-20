@@ -175,6 +175,13 @@ export function BuildTripOrderScreen() {
                   currentItems.filter((item) => item.id !== id),
                 )
               }
+              onChangeItem={(changedItem) =>
+                setItems((currentItems) =>
+                  currentItems.map((item) =>
+                    item.id === changedItem.id ? changedItem : item,
+                  ),
+                )
+              }
               onEditItem={(item) => {
                 setEditingItem(item);
                 setIsAddingItem(true);

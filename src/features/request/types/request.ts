@@ -12,7 +12,9 @@ export interface RequestItem {
   id: string;
   name: string;
   description: string;
+  /** Unit price; the line total is estimatedPrice × quantity. */
   estimatedPrice: string;
+  quantity: number;
 }
 
 export interface CreateRequestPayload {
@@ -31,6 +33,7 @@ export interface CreateOpenRequestApiPayload {
     item: string;
     description: string;
     estimatePrice: number;
+    quantity: number;
   }>;
   deliveryAddress: string;
   deliveryCityUid: string;
@@ -80,6 +83,7 @@ export interface CreateTripOrderPayload {
     item: string;
     description: string;
     estimatePrice: number;
+    quantity: number;
   }>;
   deliveryAddress: string;
   notes: string;
@@ -126,6 +130,7 @@ export interface TripOrder {
     item: string;
     description: string;
     estimatePrice: string;
+    quantity?: number;
   }>;
   stores: Array<{
     uid: string;
@@ -235,6 +240,7 @@ export interface RequestDetailsResponse {
     item: string;
     description: string;
     estimatePrice: string;
+    quantity?: number;
   }>;
   stores: Array<{
     uid: string;
@@ -277,6 +283,7 @@ export interface SharedRequestDetails {
     item: string;
     description: string | null;
     estimatePrice: string | null;
+    quantity?: number;
   }>;
   stores: Array<{
     uid: string;

@@ -12,6 +12,7 @@ import { useRequestCreation } from "../context/RequestCreationContext";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { validateOpenRequest } from "../validations/openRequest";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
+import { normalizeItemQuantity } from "../../../shared/utils/pricing";
 
 export function PostRequestScreen() {
   const insets = useSafeAreaInsets();
@@ -31,6 +32,7 @@ export function PostRequestScreen() {
           item.estimatedPrice.trim()
           ? Number(item.estimatedPrice)
           : Number.NaN,
+        quantity: normalizeItemQuantity(item.quantity),
       })),
       deliveryAddress: requestData.deliveryAddress ?? "",
       deliveryCityUid: requestData.deliveryCityUid ?? "",
