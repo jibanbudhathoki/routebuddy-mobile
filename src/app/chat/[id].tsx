@@ -34,6 +34,19 @@ export default function ChatScreen() {
   const markConversationRead = useMarkConversationRead();
   const { data: conversations = [] } = useListMessages();
   const { data: messages = [] } = useConversationMessages(conversationId, false);
+  const conversation = conversations.find(
+    (item) => item.msgId === conversationId,
+  );
+  let incomingId: string | undefined;
+  if (conversation?.recipientUid) {
+    for (let index = messages.length - 1; index >= 0; index--) {
+      const message = messages[index];
+      if ((message.sender?.uid ?? message.senderId) === conversation.recipientUid) {
+        incomingId = message.id;
+        break;
+      }
+    }
+  }
   useFocusEffect(
     useCallback(() => {
       if (!conversationId) return;
@@ -46,10 +59,7 @@ export default function ChatScreen() {
           );
         },
       });
-    }, [conversationId, markConversationRead.mutate, showToast]),
-  );
-  const conversation = conversations.find(
-    (item) => item.msgId === conversationId,
+    }, [conversationId, incomingId, markConversationRead.mutate, showToast]),
   );
   const { data: trip } = useTripDetails(conversation?.tripId ?? "");
   const requestOfferReference = messages.find(

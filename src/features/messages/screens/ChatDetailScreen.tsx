@@ -209,7 +209,7 @@ export function ChatDetailScreen({
 
   const handleSendMessage = async () => {
     const content = messageText.trim();
-    if (!content || !conversationId || sendMessage.isPending) return;
+    if (!content || !conversationId) return;
 
     interactions.setError("");
     const finish = startPreview({

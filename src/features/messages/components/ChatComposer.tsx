@@ -53,7 +53,7 @@ export function ChatComposer({
 }: ChatComposerProps) {
   const { theme } = useUnistyles();
   const [isAttachmentMenuVisible, setAttachmentMenuVisible] = useState(false);
-  const canSend = Boolean(messageText.trim()) && !isSending && enabled;
+  const canSend = Boolean(messageText.trim()) && enabled;
   const composerBusy = isSending || isMediaBusy;
 
   return (

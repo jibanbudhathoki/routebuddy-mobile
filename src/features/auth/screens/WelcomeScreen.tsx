@@ -28,15 +28,15 @@ export function WelcomeScreen({ onGetStarted, onLogIn }: WelcomeScreenProps) {
   const { bottom } = useSafeAreaInsets();
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      bounces={false}
-      showsVerticalScrollIndicator={false}
-    >
-      <WelcomeHero />
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+      >
+        <WelcomeHero />
 
-      <View style={styles.bottomSection}>
         <View style={styles.benefits}>
           {benefits.map((benefit, index) => (
             <View key={benefit.title} style={[styles.benefit, index > 0 && styles.divider]}>
@@ -47,21 +47,21 @@ export function WelcomeScreen({ onGetStarted, onLogIn }: WelcomeScreenProps) {
             </View>
           ))}
         </View>
+      </ScrollView>
 
-        <View style={[styles.actions, { paddingBottom: Math.max(16, bottom) }]}>
-          <Button title="Get Started" onPress={onGetStarted} style={styles.primaryButton} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Log in to your account"
-            onPress={onLogIn}
-            style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}
-          >
-            <MaterialCommunityIcons name="account-outline" size={28} color={styles.loginIcon.color} />
-            <Text style={styles.loginLabel}>Log In to Your Account</Text>
-          </Pressable>
-        </View>
+      <View style={[styles.actions, { paddingBottom: bottom + 16 }]}>
+        <Button title="Get Started" onPress={onGetStarted} style={styles.primaryButton} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Log in to your account"
+          onPress={onLogIn}
+          style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}
+        >
+          <MaterialCommunityIcons name="account-outline" size={28} color={styles.loginIcon.color} />
+          <Text style={styles.loginLabel}>Log In to Your Account</Text>
+        </Pressable>
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -73,8 +73,8 @@ const styles = StyleSheet.create((theme, runtime) => ({
   content: {
     flexGrow: 1,
   },
-  bottomSection: {
-    flexShrink: 0,
+  scroll: {
+    flex: 1,
   },
   benefits: {
     flexDirection: 'row',
@@ -129,13 +129,14 @@ const styles = StyleSheet.create((theme, runtime) => ({
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'center',
-    height: theme.sizes.actionButtonHeight,
+    minHeight: theme.sizes.actionButtonHeight,
   },
   primaryButton: {
     backgroundColor: welcomeNavy,
     borderColor: theme.colors.primaryAccent,
     borderWidth: runtime.themeName === 'dark' ? 1 : 0,
-    height: theme.sizes.actionButtonHeight,
+    height: 'auto',
+    minHeight: theme.sizes.actionButtonHeight,
   },
   pressed: {
     backgroundColor: theme.colors.primarySoft,
@@ -146,6 +147,8 @@ const styles = StyleSheet.create((theme, runtime) => ({
     marginRight: theme.spacing.sm,
   },
   loginLabel: {
+    flexShrink: 1,
+    textAlign: 'center',
     color: theme.colors.text,
     fontSize: 17,
     fontWeight: '600',

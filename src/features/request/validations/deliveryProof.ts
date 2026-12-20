@@ -10,6 +10,5 @@ const photoSchema = z.object({
 
 export const addDeliveryProofSchema = z.object({
   itemPhotos: z.array(photoSchema).min(1).max(MAX_ITEM_PHOTOS),
-  receipt: photoSchema.optional(),
   note: z.string().max(500).optional(),
 });

@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -7,20 +8,46 @@ export function ChatVoiceMessagePlayer({ uri }: { uri: string }) {
   const { theme } = useUnistyles();
   const player = useAudioPlayer(uri, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
+  const replay = useRef<symbol | null>(null);
+  const [playbackFailed, setPlaybackFailed] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      replay.current = null;
+    };
+  }, [player, uri]);
+
   const progress =
     status.duration > 0
       ? Math.min(status.currentTime / status.duration, 1)
       : 0;
 
-  function togglePlayback() {
-    if (status.playing) {
-      player.pause();
-      return;
+  async function togglePlayback() {
+    if (replay.current) return;
+    const token = Symbol();
+    setPlaybackFailed(false);
+    try {
+      // The rendered status can be one update behind a quick second tap.
+      const current = player.currentStatus;
+      if (current.playing) {
+        player.pause();
+        return;
+      }
+      if (
+        status.didJustFinish ||
+        current.playbackState === "ended" ||
+        (current.duration > 0 && current.currentTime >= current.duration)
+      ) {
+        replay.current = token;
+        await player.seekTo(0);
+        if (replay.current !== token) return;
+      }
+      player.play();
+    } catch {
+      setPlaybackFailed(true);
+    } finally {
+      if (replay.current === token) replay.current = null;
     }
-    if (status.duration > 0 && status.currentTime >= status.duration) {
-      player.seekTo(0);
-    }
-    player.play();
   }
 
   return (
@@ -31,20 +58,22 @@ export function ChatVoiceMessagePlayer({ uri }: { uri: string }) {
           status.playing ? "Pause voice message" : "Play voice message"
         }
         onPress={togglePlayback}
-        style={styles.playButton}
+        style={({ pressed }) => [styles.touchTarget, pressed && styles.pressed]}
       >
-        <MaterialCommunityIcons
-          name={status.playing ? "pause" : "play"}
-          size={22}
-          color={theme.colors.onPrimary}
-        />
+        <View style={styles.playButton}>
+          <MaterialCommunityIcons
+            name={status.playing ? "pause" : "play"}
+            size={22}
+            color={theme.colors.onPrimary}
+          />
+        </View>
       </Pressable>
       <View style={styles.voiceDetails}>
         <View style={styles.track}>
           <View style={[styles.progress, { width: `${progress * 100}%` }]} />
         </View>
         <Text style={styles.duration}>
-          {formatDuration(
+          {playbackFailed ? "Tap to retry" : formatDuration(
             status.playing || status.currentTime > 0
               ? status.currentTime
               : status.duration,
@@ -68,6 +97,15 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.sm,
     minWidth: 190,
     paddingVertical: theme.spacing.xs,
+  },
+  touchTarget: {
+    alignItems: "center",
+    justifyContent: "center",
+    height: 48,
+    width: 48,
+  },
+  pressed: {
+    opacity: 0.65,
   },
   playButton: {
     alignItems: "center",

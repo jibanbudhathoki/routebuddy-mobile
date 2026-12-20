@@ -1,3 +1,4 @@
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { apiRequest } from "../../../shared/api/apiClient";
 import { apiEndpoints } from "../../../constant/url";
 import type {
@@ -6,8 +7,46 @@ import type {
 } from "../types/chatMedia.types";
 import { chatMediaUploadResponseSchema } from "../validations/chatMedia";
 
+const maxPhotoEdge = 1600;
+
+async function prepareChatPhoto(file: ChatMediaFile): Promise<ChatMediaFile> {
+  const { width, height } = file;
+  if (!width || !height || !/^image\/(jpeg|jpg|png|heic|heif)$/i.test(file.mimeType)) {
+    return file;
+  }
+  if (Math.max(width, height) <= maxPhotoEdge && (file.size ?? 0) < 1024 * 1024) {
+    return file;
+  }
+
+  try {
+    const context = ImageManipulator.manipulate(file.uri);
+    try {
+      if (Math.max(width, height) > maxPhotoEdge) {
+        context.resize(width >= height ? { width: maxPhotoEdge } : { height: maxPhotoEdge });
+      }
+      const image = await context.renderAsync();
+      try {
+        const { uri } = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.78 });
+        return {
+          uri,
+          fileName: file.fileName.replace(/\.[^.]+$/, "") + ".jpg",
+          mimeType: "image/jpeg",
+        };
+      } finally {
+        image.release();
+      }
+    } finally {
+      context.release();
+    }
+  } catch {
+    // A device may be able to pick a photo it cannot re-encode.
+    return file;
+  }
+}
+
 export const chatMediaService = {
-  upload: async (file: ChatMediaFile): Promise<ChatMediaUploadResponse> => {
+  upload: async (original: ChatMediaFile): Promise<ChatMediaUploadResponse> => {
+    const file = await prepareChatPhoto(original);
     const formData = new FormData();
     formData.append(
       "file",

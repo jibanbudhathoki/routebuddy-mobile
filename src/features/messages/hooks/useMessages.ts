@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import { useIsFocused } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { messageService } from "../services/messageService";
@@ -18,10 +17,13 @@ export const messageKeys = {
     [...messageKeys.all, "conversation", conversationId] as const,
 };
 
-export const useListMessages = () => {
+export const useListMessages = (interval: number | false = false) => {
+  const focused = useIsFocused();
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: messageKeys.conversations(),
+    refetchInterval: focused ? interval : false,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       const fetchedConversations = await messageService.listMessages();
       const cachedConversations = queryClient.getQueryData<InboxMessage[]>(
@@ -37,7 +39,7 @@ export const useListMessages = () => {
       );
       return fetchedConversations.map((conversation) => {
         const cached = cachedById.get(conversation.msgId);
-        if (!cached?.latestMsgIsOwn || conversation.latestMsgIsOwn) {
+        if (!cached?.latestMsgIsOwn) {
           return conversation;
         }
 
@@ -55,6 +57,8 @@ export const useListMessages = () => {
           ...conversation,
           latestMsg: cached.latestMsg,
           latestMsgIsOwn: true,
+          latestMessageUid: cached.latestMessageUid,
+          isRead: cached.isRead,
           timestamp: cached.timestamp ?? conversation.timestamp,
         };
       });
@@ -78,28 +82,11 @@ export const useCreateConversation = () => {
 
 export const useConversationMessages = (conversationId: string, poll = true) => {
   const focused = useIsFocused();
-  const queryClient = useQueryClient();
   return useQuery({
     queryKey: messageKeys.messages(conversationId),
-    queryFn: async () => {
-      const messages = await messageService.getConversationMessages(conversationId);
-      const previous = queryClient.getQueryData<typeof messages>(
-        messageKeys.messages(conversationId),
-      );
-      const previousUrls = new Set(previous?.slice(-8).map((item) => item.mediaUrl));
-      const urls = messages.slice(-8).flatMap(({ type, mediaUrl, deletedAt }) =>
-        type === "image" && !deletedAt && mediaUrl && !previousUrls.has(mediaUrl)
-          ? [mediaUrl]
-          : [],
-      ).slice(-4);
-      if (urls.length) {
-        // Warm the disk cache without retaining full-resolution originals in memory.
-        void Image.prefetch(urls, "disk").catch(() => false);
-      }
-      return messages;
-    },
+    queryFn: () => messageService.getConversationMessages(conversationId),
     enabled: Boolean(conversationId) && focused,
-    refetchInterval: poll && focused ? 3_000 : false,
+    refetchInterval: poll && focused ? 1_000 : false,
     refetchIntervalInBackground: false,
   });
 };
@@ -146,6 +133,8 @@ export const useSendConversationMessage = (conversationId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    scope: { id: `send-message-${conversationId}` },
+    mutationKey: ["send-message", conversationId],
     mutationFn: (data: SendMessageData) =>
       messageService.sendMessage(conversationId, data),
     onSuccess: (message) => {
@@ -181,6 +170,8 @@ export const useSendConversationMessage = (conversationId: string) => {
                     true,
                   ),
                   latestMsgIsOwn: true,
+                  latestMessageUid: message.id,
+                  isRead: message.isRead ?? false,
                   timestamp: message.createdAt,
                 }
               : conversation,

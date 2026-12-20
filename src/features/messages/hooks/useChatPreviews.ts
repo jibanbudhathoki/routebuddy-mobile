@@ -6,7 +6,7 @@ type Preview = Pick<Message, "type" | "text" | "mediaUrl" | "replyToUid">;
 export function useChatPreviews(conversationId: string, messages: Message[]) {
   const sequence = useRef(0);
   const [pending, setPending] = useState<Message[]>([]);
-  const [localPhotos, setLocalPhotos] = useState(new Map<string, string>());
+  const [localMedia, setLocalMedia] = useState(new Map<string, { uri: string; previewId: string }>());
 
   function startPreview(preview: Preview) {
     const id = `pending-${++sequence.current}`;
@@ -24,11 +24,11 @@ export function useChatPreviews(conversationId: string, messages: Message[]) {
 
     return (sent?: Message) => {
       const uri = preview.mediaUrl;
-      if (sent && preview.type === "image" && uri) {
-        // Keep recent local photos on screen without downloading them again.
-        setLocalPhotos((current) => {
+      if (sent && (preview.type === "image" || preview.type === "voice") && uri) {
+        // Keep recent local attachments on screen without downloading them again.
+        setLocalMedia((current) => {
           const next = new Map(current);
-          next.set(sent.id, uri);
+          next.set(sent.id, { uri, previewId: id });
           const oldest = next.keys().next().value;
           if (next.size > 30 && oldest !== undefined) next.delete(oldest);
           return next;
@@ -39,15 +39,17 @@ export function useChatPreviews(conversationId: string, messages: Message[]) {
   }
 
   const visibleMessages = useMemo(() => {
-    const confirmed = localPhotos.size
+    const confirmed = localMedia.size
       ? messages.map((message) => {
-          const uri = localPhotos.get(message.id);
-          return uri && !message.deletedAt ? { ...message, mediaUrl: uri } : message;
+          const local = localMedia.get(message.id);
+          return local && !message.deletedAt
+            ? { ...message, mediaUrl: local.uri, previewId: local.previewId }
+            : message;
         })
       : messages;
     if (!pending.length) return confirmed;
     return [...confirmed, ...pending.filter((item) => item.conversationUid === conversationId)];
-  }, [conversationId, messages, pending, localPhotos]);
+  }, [conversationId, messages, pending, localMedia]);
 
   return { visibleMessages, startPreview };
 }

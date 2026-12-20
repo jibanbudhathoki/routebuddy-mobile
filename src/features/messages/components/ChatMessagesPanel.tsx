@@ -175,6 +175,7 @@ export function ChatMessagesPanel({
       ref={listRef}
       style={styles.messageList}
       data={items}
+      keyboardShouldPersistTaps="handled"
       keyExtractor={(item) => item.id}
       renderItem={renderItem}
       initialNumToRender={6}
@@ -256,7 +257,7 @@ function buildChatItems(
     }
     items.push({
       kind: "message",
-      id: message.id,
+      id: message.previewId ?? message.id,
       message,
       imageMessages:
         imageMessages.length > 1 ? imageMessages : undefined,

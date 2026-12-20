@@ -197,6 +197,7 @@ function ImageAttachment({ uri }: { uri: string }) {
         ) : (
           <SkeletonImage
             accessibilityLabel="Attached image"
+            priority="high"
             contentFit="cover"
             onError={() => setHasLoadError(true)}
             source={{ uri }}

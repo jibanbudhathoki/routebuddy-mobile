@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
+import { focusManager, useQueryClient } from "@tanstack/react-query";
 import { AppState, Platform } from "react-native";
 import { getApp } from "@react-native-firebase/app";
 import {
   getMessaging,
+  onMessage,
   onTokenRefresh,
 } from "@react-native-firebase/messaging";
 
@@ -16,6 +18,7 @@ import { getAuthSession } from "../services/authStorage";
 import { deviceTokenStorage } from "../../../shared/storage/deviceTokenStorage";
 
 export function DeviceTokenRefreshListener() {
+  const queryClient = useQueryClient();
   const registeredTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -80,9 +83,21 @@ export function DeviceTokenRefreshListener() {
         })
       : null;
 
+    const unsubscribeMessages = messaging
+      ? onMessage(messaging, async () => {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["messages"] }),
+            queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+            queryClient.invalidateQueries({ queryKey: ["requests", "details"] }),
+          ]);
+        })
+      : null;
+
+    focusManager.setFocused(AppState.currentState === "active");
     const appStateSubscription = AppState.addEventListener(
       "change",
       (state) => {
+        focusManager.setFocused(state === "active");
         if (state === "active") {
           void attemptRegistration();
         }
@@ -95,11 +110,12 @@ export function DeviceTokenRefreshListener() {
     void attemptRegistration();
 
     return () => {
+      unsubscribeMessages?.();
       tokenRefreshUnsubscribe?.();
       appStateSubscription.remove();
       clearInterval(retryInterval);
     };
-  }, []);
+  }, [queryClient]);
 
   return null;
 }

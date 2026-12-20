@@ -13,6 +13,7 @@ export interface ChatDeliveryProof {
 
 export interface Message {
   isSending?: boolean;
+  previewId?: string;
   id: string;
   conversationUid?: string;
   senderId: string | null;

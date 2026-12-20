@@ -105,7 +105,7 @@ export function ChatMessageRow({
   return (
     <SwipeToReplyMessage enabled={!selectionMode && !message.isSending} onReply={onSwipeReply}>
       <View
-        pointerEvents={message.isSending ? "none" : "auto"}
+        pointerEvents={message.isSending && message.type !== "voice" ? "none" : "auto"}
         style={[
           styles.messageRow,
           isMine ? styles.messageRowMine : styles.messageRowOther,
@@ -168,6 +168,7 @@ export function ChatMessageRow({
             />
           ) : (
             <MessageGesturePressable
+              disabled={message.isSending}
               selectionMode={selectionMode}
               accessibilityLabel={
                 selected ? "Deselect message" : "Select message"
@@ -239,6 +240,7 @@ export function ChatMessageRow({
           )}
           {sharedTarget ? (
             <MessageGesturePressable
+              disabled={message.isSending}
               selectionMode={selectionMode}
               accessibilityLabel={`Open shared ${sharedTarget.type}`}
               onPress={() => {

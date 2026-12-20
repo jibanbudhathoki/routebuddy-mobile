@@ -104,12 +104,7 @@ export function useChatMedia({
         quality: 0.7,
       });
       if (result.canceled) return;
-      await sendFiles(
-        result.assets.map((image) =>
-          makeFile(image.uri, image.fileName, image.mimeType, image.fileSize),
-        ),
-        "image",
-      );
+      await sendFiles(result.assets.map(makeImageFile), "image");
     } catch (failure) {
       onError(toError(failure, "Unable to open the photo library."));
     } finally {
@@ -132,10 +127,7 @@ export function useChatMedia({
       if (result.canceled) return;
       const image = result.assets[0];
       if (!image) return;
-      await sendFiles(
-        [makeFile(image.uri, image.fileName, image.mimeType, image.fileSize)],
-        "image",
-      );
+      await sendFiles([makeImageFile(image)], "image");
     } catch (failure) {
       onError(toError(failure, "Unable to open the camera."));
     }
@@ -234,6 +226,14 @@ export function useChatMedia({
     isUploading:
       isSendingImageBatch || upload.isPending || sendMessage.isPending,
     recordingDuration: Math.floor(recorderState.durationMillis / 1000),
+  };
+}
+
+function makeImageFile(image: ImagePicker.ImagePickerAsset): ChatMediaFile {
+  return {
+    ...makeFile(image.uri, image.fileName, image.mimeType, image.fileSize),
+    width: image.width,
+    height: image.height,
   };
 }
 

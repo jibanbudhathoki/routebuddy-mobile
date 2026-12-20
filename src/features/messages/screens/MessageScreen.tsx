@@ -4,6 +4,7 @@ import {
   Text,
   TouchableOpacity,
 } from "react-native";
+import { useMutationState } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { FlatList } from "react-native-gesture-handler";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -21,6 +22,8 @@ import { NotificationBellButton } from "../../../shared/components/NotificationB
 import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
+import type { SendMessageData } from "../types/message.types";
+import { formatMessagePreview } from "../utils/messagePreview";
 import { formatInboxTime } from "../utils/formatInboxTime";
 
 export function MessageScreen() {
@@ -34,9 +37,20 @@ export function MessageScreen() {
     isLoading,
     isError,
     error,
-    isRefetching,
     refetch,
   } = useListMessages();
+  const [refreshing, setRefreshing] = useState(false);
+  const pending = useMutationState({
+    filters: { mutationKey: ["send-message"], status: "pending" },
+    select: ({ options, state }) => {
+      const data = state.variables as SendMessageData;
+      return {
+        id: options.mutationKey?.[1],
+        latestMsg: formatMessagePreview(data.content, data.type, true),
+        timestamp: new Date(state.submittedAt).toISOString(),
+      };
+    },
+  });
   const deleteConversation = useDeleteConversation();
   const [searchQuery, setSearchQuery] = useState("");
   const [conversationFilter, setConversationFilter] = useState<"all" | "unread">("all");
@@ -75,7 +89,19 @@ export function MessageScreen() {
   };
 
   const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
-  const visibleConversations = (conversations ?? []).filter((conversation) => {
+  const pendingById = new Map(pending.map((preview) => [preview.id, preview]));
+  const visibleConversations = (conversations ?? []).map((conversation) => {
+    const preview = pendingById.get(conversation.msgId);
+    return preview ? {
+      ...conversation,
+      latestMsg: preview.latestMsg,
+      latestMsgIsOwn: true,
+      isRead: false,
+      timestamp: preview.timestamp,
+    } : conversation;
+  }).sort((a, b) =>
+    (Date.parse(b.timestamp ?? "") || 0) - (Date.parse(a.timestamp ?? "") || 0)
+  ).filter((conversation) => {
     const matchesFilter =
       conversationFilter === "all" || (conversation.unreadCount ?? 0) > 0;
     const matchesSearch =
@@ -115,7 +141,7 @@ export function MessageScreen() {
   const renderContent = () => (
     <FlatList
       style={styles.list}
-      data={isLoading || isError ? [] : visibleConversations}
+      data={visibleConversations}
       keyExtractor={(item) => item.msgId}
       renderItem={({ item }) => (
         <MessageListItem
@@ -141,13 +167,16 @@ export function MessageScreen() {
       )}
       contentContainerStyle={[
         styles.listContent,
-        (isLoading || isError || visibleConversations.length === 0) &&
+        visibleConversations.length === 0 &&
           styles.emptyList,
       ]}
       refreshControl={
         <AppRefreshControl
-          refreshing={isRefetching && !isLoading}
-          onRefresh={() => void refetch()}
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true);
+            void refetch().finally(() => setRefreshing(false));
+          }}
         />
       }
       ListEmptyComponent={emptyContent}
