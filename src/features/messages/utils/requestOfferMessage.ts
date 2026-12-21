@@ -7,6 +7,8 @@ const DELIVERY_PROOF_MESSAGE_PREFIX = "[[routebuddy-delivery-proof:";
 export interface RequestOfferMessageReference {
   requestUid: string;
   offerUid: string;
+  proposedLatestBy?: string;
+  driverMessage?: string;
 }
 
 export function createRequestOfferMessage(
@@ -155,6 +157,14 @@ export function parseRequestOfferMessage(content: string): {
       requestOffer: {
         requestUid: reference.requestUid,
         offerUid: reference.offerUid,
+        proposedLatestBy:
+          typeof reference.proposedLatestBy === "string"
+            ? reference.proposedLatestBy
+            : undefined,
+        driverMessage:
+          typeof reference.driverMessage === "string"
+            ? reference.driverMessage
+            : undefined,
       },
     };
   } catch {

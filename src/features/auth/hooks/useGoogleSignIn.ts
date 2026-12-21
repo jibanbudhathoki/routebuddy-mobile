@@ -4,8 +4,7 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 import { authService } from '../services/auth.service';
 import {
-  getDeviceToken,
-  registerDeviceToken,
+  registerDeviceTokenIfAvailable,
   withDeviceTokenSessionLock,
 } from '../services/deviceToken';
 
@@ -57,20 +56,43 @@ export function useGoogleSignIn() {
         throw new Error('Google did not return an ID token. Please try again.');
       }
 
-      await withDeviceTokenSessionLock(async () => {
-        const session = await authService.createGoogleSession(
-          {
-            idToken,
-            platform: Platform.OS,
-          },
-          {
-            id: response.data.user.id,
-            fullName: response.data.user.name ?? '',
-            email: response.data.user.email,
-          },
-        );
-        const deviceToken = await getDeviceToken();
-        await registerDeviceToken(deviceToken, session.user.id);
+      const {
+        getAuth,
+        GoogleAuthProvider,
+        signInWithCredential,
+        signOut,
+      } = await import('@react-native-firebase/auth');
+      const auth = getAuth();
+      const firebaseCredential = GoogleAuthProvider.credential(idToken);
+      const firebaseSession = await signInWithCredential(auth, firebaseCredential);
+      const firebaseIdToken = await firebaseSession.user.getIdToken();
+
+      const userId = await withDeviceTokenSessionLock(async () => {
+        let session;
+        try {
+          session = await authService.createGoogleSession(
+            {
+              idToken: firebaseIdToken,
+              platform: Platform.OS,
+            },
+            {
+              id: response.data.user.id,
+              fullName: response.data.user.name ?? '',
+              email: response.data.user.email,
+            },
+          );
+        } catch (sessionError) {
+          await signOut(auth);
+          throw sessionError;
+        }
+        return session.user.id;
+      });
+      void withDeviceTokenSessionLock(() =>
+        registerDeviceTokenIfAvailable(userId),
+      ).catch((error: unknown) => {
+        if (__DEV__) {
+          console.warn("Could not start notification registration.", error);
+        }
       });
       return true;
     } catch (signInError) {

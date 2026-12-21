@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { RequestAction, RequestOffer } from "../types/request";
+import type { RequestAction, RequestOffer } from "../types/requestOffer";
 import { RequestOfferCard } from "./RequestOfferCard";
 
 interface RequestOffersListProps {
@@ -79,7 +79,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   countBadge: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: theme.radius.md,
     minWidth: 22,
     paddingHorizontal: theme.spacing.xs,
@@ -87,7 +87,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   countText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   emptyCard: {

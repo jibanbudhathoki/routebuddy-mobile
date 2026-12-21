@@ -19,6 +19,40 @@ function normalizeStoreParams(params?: GetStoresParams): GetStoresParams {
   };
 }
 
+async function getStoresForPicker(params: GetStoresParams) {
+  const firstPage = await storeService.getStores({
+    ...params,
+    page: params.page ?? 1,
+  });
+  if (params.page !== undefined || firstPage.data.length >= firstPage.total) {
+    return firstPage.data;
+  }
+
+  const pageSize = firstPage.limit || firstPage.data.length || params.limit;
+  if (!pageSize || pageSize < 1) {
+    throw new Error("The stores response did not include a valid page size.");
+  }
+
+  const currentPage = firstPage.page || 1;
+  const totalPages = Math.ceil(firstPage.total / pageSize);
+  const remainingPages = await Promise.all(
+    Array.from(
+      { length: Math.max(0, totalPages - currentPage) },
+      (_, index) =>
+        storeService.getStores({
+          ...params,
+          page: currentPage + index + 1,
+          limit: pageSize,
+        }),
+    ),
+  );
+  const stores = [firstPage, ...remainingPages].flatMap(
+    (response) => response.data,
+  );
+
+  return [...new Map(stores.map((store) => [store.uid, store])).values()];
+}
+
 export const storeKeys = {
   all: ['stores'] as const,
   list: (params?: GetStoresParams) =>
@@ -29,10 +63,7 @@ export function useStores(params?: GetStoresParams) {
   const normalizedParams = normalizeStoreParams(params);
   const query = useQuery({
     queryKey: storeKeys.list(normalizedParams),
-    queryFn: async () => {
-      const response = await storeService.getStores(normalizedParams);
-      return response.data || [];
-    },
+    queryFn: () => getStoresForPicker(normalizedParams),
     staleTime: referenceDataStaleTime,
     gcTime: referenceDataGcTime,
   });

@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +15,7 @@ import { useTripCreation } from "../context/TripCreationContext";
 import { validateTripData } from "../validations/trip";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
+import { formatTripDepartureDate } from "../utils/tripDate";
 
 export function PostTripScreen() {
   const insets = useSafeAreaInsets();
@@ -36,11 +37,28 @@ export function PostTripScreen() {
     }
   };
 
-  // Helper to format Date string or return placeholder
-  const formatDate = (dateStr?: string) => {
+  const formatDepartureDate = (dateStr?: string) => {
     if (!dateStr) return undefined;
-    return new Date(dateStr).toLocaleDateString();
+    return formatTripDepartureDate(dateStr);
   };
+
+  const formatDateTime = (dateStr?: string) => {
+    if (!dateStr) {
+      return { date: "Select date", time: "Select time" };
+    }
+
+    const date = new Date(dateStr);
+    return {
+      date: date.toLocaleDateString([], { dateStyle: "medium" }),
+      time: date.toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      }),
+    };
+  };
+  const orderCutoff = formatDateTime(tripData.orderCutoffAt);
+  const latestDeliveryBy = formatDateTime(tripData.deliveryLatestBy);
 
   const handleContinue = () => {
     if (
@@ -119,45 +137,6 @@ export function PostTripScreen() {
         </View>
 
         <ListItem
-          icon="shopping-outline"
-          title="Store(s)"
-          subtitle="Select the store(s) you plan to visit"
-          rightText={
-            tripData.stores && tripData.stores.length > 0
-              ? `${tripData.stores.length} Selected`
-              : undefined
-          }
-          onPress={() => router.push("/(modals)/trip/select-store")}
-        />
-
-        <ListItem
-          icon="clipboard-text-outline"
-          title="Ordering Cut-off"
-          subtitle="The last time requests can be placed"
-          rightText={formatDate(tripData.orderCutoffAt) || "Select date"}
-          rightIcon="calendar-blank-outline"
-          onPress={() => router.push("/(modals)/trip/order-cutoff")}
-        />
-
-        <ListItem
-          icon="calendar-month-outline"
-          title="Day of Departure"
-          subtitle="When you'll be leaving"
-          rightText={formatDate(tripData.departureAt) || "Select date"}
-          rightIcon="calendar-blank-outline"
-          onPress={() => router.push("/(modals)/trip/day-of-departure")}
-        />
-
-        <ListItem
-          icon="calendar-check-outline"
-          title="Delivery Latest By"
-          subtitle="The latest you can deliver"
-          rightText={formatDate(tripData.deliveryLatestBy) || "Select date"}
-          rightIcon="calendar-blank-outline"
-          onPress={() => router.push("/(modals)/trip/latest-delivery-time")}
-        />
-
-        <ListItem
           icon="map-marker-outline"
           title="From"
           subtitle="Starting city"
@@ -181,6 +160,68 @@ export function PostTripScreen() {
               params: { type: "To" },
             })
           }
+        />
+
+        <ListItem
+          icon="shopping-outline"
+          title="Store(s)"
+          subtitle="Select the store(s) you plan to visit"
+          rightText={
+            tripData.stores && tripData.stores.length > 0
+              ? `${tripData.stores.length} Selected`
+              : undefined
+          }
+          onPress={() => {
+            if (!tripData.originCityUid) {
+              showToast("Select a starting city before choosing stores.");
+              return;
+            }
+            router.push("/(modals)/trip/select-store");
+          }}
+        />
+
+        <ListItem
+          icon="clipboard-text-outline"
+          title="Ordering Cut-off"
+          subtitle="The last time requests can be placed"
+          rightContent={
+            <View style={styles.orderCutoffValue}>
+              <View style={styles.orderCutoffText}>
+                <Text style={styles.orderCutoffDate} numberOfLines={1}>
+                  {orderCutoff.date}
+                </Text>
+                <Text style={styles.orderCutoffTime}>{orderCutoff.time}</Text>
+              </View>
+              <MaterialCommunityIcons
+                name="calendar-blank-outline"
+                size={24}
+                color={theme.colors.text}
+              />
+            </View>
+          }
+          onPress={() => router.push("/(modals)/trip/order-cutoff")}
+        />
+
+        <ListItem
+          icon="calendar-month-outline"
+          title="Day of Departure"
+          subtitle="When you'll be leaving"
+          rightText={formatDepartureDate(tripData.departureAt) || "Select date"}
+          rightIcon="calendar-blank-outline"
+          onPress={() => router.push("/(modals)/trip/day-of-departure")}
+        />
+
+        <ListItem
+          icon="calendar-check-outline"
+          title="Latest Delivery By"
+          subtitle="The latest date and time you can deliver"
+          rightText={
+            tripData.deliveryLatestBy
+              ? `${latestDeliveryBy.date} at ${latestDeliveryBy.time}`
+              : "Select date & time"
+          }
+          rightIcon="calendar-blank-outline"
+          onPress={() => router.push("/(modals)/trip/latest-delivery-time")}
         />
 
         <ListItem
@@ -255,7 +296,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -267,7 +308,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.xl,
   },
   heroSection: {
@@ -297,7 +338,6 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.muted,
     textAlign: "center",
   },
-
   infoBanner: {
     flexDirection: "row",
     backgroundColor: theme.colors.primarySoft,
@@ -317,8 +357,28 @@ const styles = StyleSheet.create((theme) => ({
     lineHeight: 20,
     fontWeight: "500",
   },
+  orderCutoffValue: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexShrink: 1,
+    gap: theme.spacing.xs,
+  },
+  orderCutoffText: {
+    alignItems: "flex-end",
+    flexShrink: 1,
+  },
+  orderCutoffDate: {
+    color: theme.colors.text,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  orderCutoffTime: {
+    color: theme.colors.muted,
+    fontSize: 12,
+    fontWeight: "500",
+  },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing.md,
     backgroundColor: theme.colors.surface,

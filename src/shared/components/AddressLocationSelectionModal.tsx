@@ -1,6 +1,5 @@
-import React from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Modal,
   Text,
@@ -9,8 +8,11 @@ import {
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
-import { LocationOption } from "../location/types/location";
+import { SkeletonBlock } from "./SkeletonLoader";
+import { SearchBar } from "./SearchBar";
+import type { LocationOption } from "../location/types/location";
 import { getTopSafeAreaInset } from "../utils/safeArea";
+import { matchesSearchQuery } from "../utils/matchesSearchQuery";
 
 interface AddressLocationSelectionModalProps {
   visible: boolean;
@@ -32,6 +34,17 @@ export function AddressLocationSelectionModal({
   onSelect,
 }: AddressLocationSelectionModalProps) {
   const { theme } = useUnistyles();
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchableLabel = title.toLowerCase().replace(/^select\s+/, "");
+  const filteredOptions = useMemo(() => {
+    return options.filter((option) =>
+      matchesSearchQuery(searchQuery, [option.name, option.subtitle]),
+    );
+  }, [options, searchQuery]);
+
+  useEffect(() => {
+    if (visible) setSearchQuery("");
+  }, [title, visible]);
 
   return (
     <Modal
@@ -55,23 +68,36 @@ export function AddressLocationSelectionModal({
             />
           </TouchableOpacity>
         </View>
+        <SearchBar
+          accessibilityLabel={`Search ${searchableLabel}`}
+          containerStyle={styles.searchBar}
+          onChangeText={setSearchQuery}
+          placeholder={`Search ${searchableLabel}`}
+          value={searchQuery}
+        />
         {isLoading ? (
-          <ActivityIndicator
-            size="large"
-            color={theme.colors.text}
-            style={{ marginTop: theme.spacing.xl }}
-          />
+          <View style={styles.optionsContent}>
+            {Array.from({ length: 6 }, (_, index) => (
+              <View key={index} style={styles.optionSkeleton}>
+                <SkeletonBlock width="56%" height={16} />
+                <SkeletonBlock width="34%" height={12} />
+              </View>
+            ))}
+          </View>
         ) : (
           <FlatList
-            data={options}
+            data={filteredOptions}
             keyExtractor={(option) => option.uid}
             contentContainerStyle={[
               styles.optionsContent,
-              options.length === 0 && styles.emptyContent,
+              filteredOptions.length === 0 && styles.emptyContent,
             ]}
+            keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
               <Text style={styles.emptyText}>
-                No {title.toLowerCase().replace("select ", "").toLowerCase()} options are available.
+                {searchQuery.trim()
+                  ? `No matching ${searchableLabel} found.`
+                  : `No ${searchableLabel} options are available.`}
               </Text>
             }
             renderItem={({ item }) => (
@@ -112,6 +138,10 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "bold",
     color: theme.colors.text,
   },
+  searchBar: {
+    marginBottom: theme.spacing.sm,
+    marginHorizontal: theme.spacing.md,
+  },
   optionsContent: {
     padding: theme.spacing.md,
   },
@@ -128,6 +158,12 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.border,
+  },
+  optionSkeleton: {
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.md,
   },
   optionNameText: {
     fontSize: 16,

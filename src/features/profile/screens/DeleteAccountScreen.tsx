@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useDeleteAccount } from "../hooks/useDeleteAccount";
@@ -300,7 +300,7 @@ const styles = StyleSheet.create((theme) => ({
     borderBottomWidth: 1,
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   backButton: {
@@ -319,7 +319,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   scrollContent: {
     gap: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing.xl + 20,
   },
@@ -403,11 +403,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   reasonRowSelected: {
     backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   radioSelected: {
     alignItems: "center",
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: 10,
     borderWidth: 2,
     height: 18,

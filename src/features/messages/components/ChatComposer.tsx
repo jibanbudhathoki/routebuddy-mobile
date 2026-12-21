@@ -25,6 +25,7 @@ interface ChatComposerProps {
   onPickImage: () => void;
   onTakePhoto: () => void;
   onPickAudioFile: () => void;
+  onSubmitDeliveryProof?: () => void;
   onVoiceMessage: () => void;
   isRecording: boolean;
   isMediaBusy: boolean;
@@ -44,6 +45,7 @@ export function ChatComposer({
   onPickImage,
   onTakePhoto,
   onPickAudioFile,
+  onSubmitDeliveryProof,
   onVoiceMessage,
   isRecording,
   isMediaBusy,
@@ -51,7 +53,7 @@ export function ChatComposer({
 }: ChatComposerProps) {
   const { theme } = useUnistyles();
   const [isAttachmentMenuVisible, setAttachmentMenuVisible] = useState(false);
-  const canSend = Boolean(messageText.trim()) && !isSending && enabled;
+  const canSend = Boolean(messageText.trim()) && enabled;
   const composerBusy = isSending || isMediaBusy;
 
   return (
@@ -62,6 +64,7 @@ export function ChatComposer({
         onPickImage={onPickImage}
         onTakePhoto={onTakePhoto}
         onPickAudio={onPickAudioFile}
+        onSubmitDeliveryProof={onSubmitDeliveryProof}
       />
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
@@ -122,7 +125,7 @@ export function ChatComposer({
             multiline
             value={messageText}
             onChangeText={onMessageTextChange}
-            editable={enabled && !composerBusy && !isRecording}
+            editable={enabled && !isRecording}
           />
         </View>
         <TouchableOpacity
@@ -145,11 +148,11 @@ export function ChatComposer({
           }}
           disabled={
             !enabled ||
-            (composerBusy && !isRecording) ||
+            (composerBusy && !messageText.trim() && !isRecording) ||
             (messageText.trim() ? !canSend : false)
           }
         >
-          {composerBusy && !isRecording ? (
+          {composerBusy && !messageText.trim() && !isRecording ? (
             <ActivityIndicator color={theme.colors.onPrimary} size="small" />
           ) : (
             <MaterialCommunityIcons
@@ -190,7 +193,7 @@ const styles = StyleSheet.create((theme) => ({
   replyPreview: {
     alignItems: "center",
     backgroundColor: theme.colors.primarySoft,
-    borderLeftColor: theme.colors.primary,
+    borderLeftColor: theme.colors.primaryAccent,
     borderLeftWidth: 3,
     borderRadius: theme.radius.sm,
     flexDirection: "row",
@@ -204,7 +207,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   replyTitle: {
     color: theme.colors.text,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   replyText: {

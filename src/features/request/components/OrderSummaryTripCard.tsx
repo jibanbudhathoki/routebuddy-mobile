@@ -2,10 +2,15 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import {
+  formatShortDate,
+  formatShortTime,
+} from "../../../shared/utils/dateFormat";
+
 interface OrderSummaryTripCardProps {
   storeName: string;
-  storeLogoText: string;
-  storeLogoSubText: string;
+  storeImage?: string | null;
   routeText: string;
   neededBy?: string;
   latestDeliveryTime?: string;
@@ -13,8 +18,7 @@ interface OrderSummaryTripCardProps {
 
 export function OrderSummaryTripCard({
   storeName,
-  storeLogoText,
-  storeLogoSubText,
+  storeImage,
   routeText,
   neededBy,
   latestDeliveryTime,
@@ -23,16 +27,12 @@ export function OrderSummaryTripCard({
 
   return (
     <View style={styles.tripCard}>
-      <View style={styles.storeLogoContainer}>
-        <Text style={styles.storeLogoText} numberOfLines={1}>
-          {storeLogoText}
-        </Text>
-        {!!storeLogoSubText && (
-          <Text style={styles.storeLogoSubText} numberOfLines={1}>
-            {storeLogoSubText}
-          </Text>
-        )}
-      </View>
+      <StoreLogo
+        imageUrl={storeImage}
+        name={storeName}
+        size={70}
+        fallbackBackgroundColor={theme.colors.request}
+      />
       <View style={styles.tripCardInfo}>
         <Text style={styles.tripCardTitle}>{storeName} Run</Text>
         <Text style={styles.tripCardRoute}>{routeText}</Text>
@@ -45,7 +45,7 @@ export function OrderSummaryTripCard({
               style={styles.detailIcon}
             />
             <Text style={styles.tripCardDetailText}>
-              {formatDate(neededBy)}
+              {formatShortDate(neededBy)}
             </Text>
           </View>
           <Text style={styles.tripCardDetailDivider}>|</Text>
@@ -57,30 +57,13 @@ export function OrderSummaryTripCard({
               style={styles.detailIcon}
             />
             <Text style={styles.tripCardDetailText}>
-              Delivery by {formatTime(latestDeliveryTime)}
+              Delivery by {formatShortTime(latestDeliveryTime)}
             </Text>
           </View>
         </View>
       </View>
     </View>
   );
-}
-
-function formatDate(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function formatTime(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -93,30 +76,11 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: theme.spacing.xl,
     padding: theme.spacing.md,
   },
-  storeLogoContainer: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.sm,
-    height: 70,
-    justifyContent: "center",
-    marginRight: theme.spacing.md,
-    width: 70,
-  },
-  storeLogoText: {
-    color: theme.colors.surface,
-    fontSize: 14,
-    fontStyle: "italic",
-    fontWeight: "900",
-  },
-  storeLogoSubText: {
-    color: theme.colors.surface,
-    fontSize: 8,
-    fontWeight: "bold",
-    marginTop: 2,
-  },
   tripCardInfo: {
     flex: 1,
     justifyContent: "center",
+    marginLeft: theme.spacing.md,
+    minWidth: 0,
   },
   tripCardTitle: {
     color: theme.colors.text,

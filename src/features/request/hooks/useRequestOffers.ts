@@ -1,10 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { requestService } from "../services/request.service";
-import type {
-  RequestAction,
-  SubmitRequestOfferPayload,
-} from "../types/request";
+import type { RequestAction, SubmitRequestOfferPayload } from "../types/requestOffer";
 import { tripOrderKeys } from "../../trip/hooks/useTripOrders";
 
 export function useSubmitRequestOffer(requestUid: string) {

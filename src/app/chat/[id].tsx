@@ -16,8 +16,9 @@ import {
   useRespondToTripOrder,
 } from "../../features/request/hooks/useRequestOffers";
 import { useRequestDetails } from "../../features/request/hooks/useRequestDetails";
-import { useConfirmDelivery } from "../../features/request/hooks/useDeliveryProof";
+import { useConfirmDelivery } from "../../features/payment/hooks/useConfirmDelivery";
 import { useTripDetails } from "../../features/trip/hooks/useTripDetails";
+import { useSubmitTripOrderDeliveryProof } from "../../features/trip/hooks/useSubmitTripOrderDeliveryProof";
 
 export default function ChatScreen() {
   const { id, requestUid: routeRequestUid } = useLocalSearchParams<{
@@ -32,7 +33,20 @@ export default function ChatScreen() {
   const confirmDelivery = useConfirmDelivery();
   const markConversationRead = useMarkConversationRead();
   const { data: conversations = [] } = useListMessages();
-  const { data: messages = [] } = useConversationMessages(conversationId);
+  const { data: messages = [] } = useConversationMessages(conversationId, false);
+  const conversation = conversations.find(
+    (item) => item.msgId === conversationId,
+  );
+  let incomingId: string | undefined;
+  if (conversation?.recipientUid) {
+    for (let index = messages.length - 1; index >= 0; index--) {
+      const message = messages[index];
+      if ((message.sender?.uid ?? message.senderId) === conversation.recipientUid) {
+        incomingId = message.id;
+        break;
+      }
+    }
+  }
   useFocusEffect(
     useCallback(() => {
       if (!conversationId) return;
@@ -45,21 +59,22 @@ export default function ChatScreen() {
           );
         },
       });
-    }, [conversationId, markConversationRead.mutate, showToast]),
-  );
-  const conversation = conversations.find(
-    (item) => item.msgId === conversationId,
+    }, [conversationId, incomingId, markConversationRead.mutate, showToast]),
   );
   const { data: trip } = useTripDetails(conversation?.tripId ?? "");
+  const requestOfferReference = messages.find(
+    (message) => message.requestOffer,
+  )?.requestOffer;
   const requestUid =
+    requestOfferReference?.requestUid ||
     (typeof routeRequestUid === "string" ? routeRequestUid : "") ||
     conversation?.requestId ||
-    messages.find((message) => message.requestOffer)?.requestOffer?.requestUid ||
     messages.find((message) => message.tripOrderUid)?.tripOrderUid ||
     "";
   const { data: request } = useRequestDetails(requestUid, {
     refetchInterval: requestUid ? 10_000 : false,
   });
+  const deliveryProof = useSubmitTripOrderDeliveryProof(requestUid, request);
   const respondToOffer = useRespondToRequestOffer(requestUid);
   const respondToTripOrder = useRespondToTripOrder();
   const tripOrderMessage = messages.find((message) => message.tripOrderUid);
@@ -82,6 +97,14 @@ export default function ChatScreen() {
           driverUid: tripOrderDriverUid,
         }
       : undefined;
+  const requestOffers = request?.offers.map((offer) => ({
+    uid: offer.uid,
+    driverUid: offer.driver.uid,
+    message: offer.message,
+    proposedLatestBy: offer.proposedLatestBy,
+    status: offer.status,
+    createdAt: offer.createdAt,
+  })) ?? [];
 
   return (
     <>
@@ -89,15 +112,7 @@ export default function ChatScreen() {
         requestUid={requestUid}
         request={request}
         requesterUid={request?.requester.uid ?? ""}
-        requestOffers={
-          request?.offers.map((offer) => ({
-            uid: offer.uid,
-            driverUid: offer.driver.uid,
-            message: offer.message,
-            proposedLatestBy: offer.proposedLatestBy,
-            status: offer.status,
-          })) ?? []
-        }
+        requestOffers={requestOffers}
         tripOrder={tripOrder}
         orderDriverUid={tripOrderDriverUid}
         respondingOffer={
@@ -117,6 +132,12 @@ export default function ChatScreen() {
             : undefined
         }
         isConfirmingDelivery={confirmDelivery.isPending}
+        deliveryProofAction={{
+          isSubmitting: deliveryProof.isSubmitting,
+          submissionState: deliveryProof.submissionState,
+          preparedPhotoCount: deliveryProof.preparedPhotoCount,
+          onSubmit: deliveryProof.submit,
+        }}
         onOfferAction={async (offerUid, action) => {
           await respondToOffer.mutateAsync({ offerUid, action });
         }}
@@ -125,9 +146,10 @@ export default function ChatScreen() {
         }}
         onConfirmDelivery={async (requestId) => {
           await confirmDelivery.mutateAsync(requestId);
-          await queryClient.invalidateQueries({
-            queryKey: ["trips", "orders"],
-          });
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["requests"] }),
+            queryClient.invalidateQueries({ queryKey: ["trips", "orders"] }),
+          ]);
         }}
         onDeliveryConfirmed={() => {
           if (ratingRequestUid && request?.rating == null) {

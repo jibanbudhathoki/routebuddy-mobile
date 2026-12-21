@@ -3,21 +3,24 @@ import { useState } from "react";
 import {
   Platform,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from "react-native";
-import { StyleSheet } from "react-native-unistyles";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { Button } from "../../../shared/components/Button";
 import { TextField } from "../../../shared/components/TextField";
+import { PageLink } from "../../pages/components/PageLink";
+import { pageSlugs } from "../../pages/utils/pageRoutes";
+import { AuthFooter } from "../components/AuthFooter";
 import { WelcomeHero } from "../components/WelcomeHero";
 import { EmailVerificationModal } from "../components/EmailVerificationModal";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
+import { SignupPasswordField } from "../components/SignupPasswordField";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import { authService } from "../services/auth.service";
-import { getDeviceToken } from "../services/deviceToken";
 import { signUpSchema } from "../validations/auth";
+import { StyleSheet } from "react-native-unistyles";
 
 type SignupScreenProps = {
   onEmailVerified: () => void;
@@ -42,6 +45,7 @@ export function SignupScreen({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [requestError, setRequestError] = useState<string>();
   const [verificationEmail, setVerificationEmail] = useState<string>();
+  const [verificationEmailSent, setVerificationEmailSent] = useState(true);
   const [isVerificationVisible, setIsVerificationVisible] = useState(false);
   const googleSignIn = useGoogleSignIn();
 
@@ -78,16 +82,15 @@ export function SignupScreen({
 
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      const deviceToken = await getDeviceToken();
-      await authService.signUp({
+      const response = await authService.signUp({
         email: normalizedEmail,
         fullName: fullName.trim(),
         password,
         confirmPassword,
         termsAccepted: acceptedTerms,
-        deviceToken,
         platform: Platform.OS,
       });
+      setVerificationEmailSent(response.data.otpSent ?? true);
       setVerificationEmail(normalizedEmail);
       setIsVerificationVisible(true);
     } catch (error) {
@@ -105,14 +108,17 @@ export function SignupScreen({
     <View style={styles.screen}>
       <EmailVerificationModal
         email={verificationEmail ?? ""}
+        emailSent={verificationEmailSent}
         visible={isVerificationVisible}
+        onResent={() => setVerificationEmailSent(true)}
         onVerified={() => {
           setIsVerificationVisible(false);
           onEmailVerified();
         }}
       />
       <View style={styles.keyboardView}>
-        <ScrollView
+        <KeyboardAwareScrollView
+          bottomOffset={16}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -160,7 +166,7 @@ export function SignupScreen({
                 onChangeText={setEmail}
                 value={email}
               />
-              <PasswordField
+              <SignupPasswordField
                 placeholder="Password"
                 value={password}
                 visible={showPassword}
@@ -168,7 +174,7 @@ export function SignupScreen({
                 onChangeText={setPassword}
                 onToggle={() => setShowPassword((current) => !current)}
               />
-              <PasswordField
+              <SignupPasswordField
                 placeholder="Confirm password"
                 value={confirmPassword}
                 visible={showConfirmPassword}
@@ -177,33 +183,33 @@ export function SignupScreen({
                 onToggle={() => setShowConfirmPassword((current) => !current)}
               />
 
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: acceptedTerms }}
-                onPress={() => {
-                  setAcceptedTerms((current) => !current);
-                  setRequestError(undefined);
-                }}
-                style={styles.termsRow}
-              >
-                <MaterialCommunityIcons
-                  name={
-                    acceptedTerms
-                      ? "checkbox-marked-outline"
-                      : "checkbox-blank-outline"
-                  }
-                  size={27}
-                  color={styles.termsIcon.color}
-                />
-                <Text style={styles.termsText}>
-                  I agree to the{" "}
-                  <Text style={styles.termsLink}>Terms of Service</Text> and{" "}
-                  <Text style={styles.termsLink}>Privacy Policy</Text>
-                </Text>
-              </Pressable>
+              <View style={styles.termsRow}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel="I agree to the Terms and Conditions and Privacy Policy"
+                  accessibilityState={{ checked: acceptedTerms }}
+                  onPress={() => {
+                    setAcceptedTerms((current) => !current);
+                    setRequestError(undefined);
+                  }}
+                  style={styles.checkbox}
+                >
+                  <MaterialCommunityIcons
+                    name={acceptedTerms ? "checkbox-marked-outline" : "checkbox-blank-outline"}
+                    size={27}
+                    color={styles.termsIcon.color}
+                  />
+                </Pressable>
+                <View style={styles.agreement}>
+                  <Text style={styles.termsText}>I agree to the</Text>
+                  <PageLink slug={pageSlugs.terms}>Terms and Conditions</PageLink>
+                  <Text style={styles.termsText}>and</Text>
+                  <PageLink slug={pageSlugs.privacy}>Privacy Policy</PageLink>
+                </View>
+              </View>
               {submitted && !acceptedTerms ? (
                 <Text accessibilityRole="alert" style={styles.requestError}>
-                  Please accept the Terms of Service and Privacy Policy.
+                  Please accept the Terms and Conditions and Privacy Policy.
                 </Text>
               ) : null}
 
@@ -240,69 +246,23 @@ export function SignupScreen({
               />
             </View>
 
-            <Text onPress={onLogIn} style={styles.footer}>
-              <Text style={styles.footerText}>
-                Already have an account?{" "}
-                <Text style={styles.footerLink}>Log in</Text>
-              </Text>
-            </Text>
+            <AuthFooter
+              prompt="Already have an account?"
+              link="Log in"
+              onPress={onLogIn}
+            />
           </View>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
     </View>
   );
 }
 
-type PasswordFieldProps = {
-  placeholder: string;
-  value: string;
-  visible: boolean;
-  error?: string;
-  onChangeText: (value: string) => void;
-  onToggle: () => void;
-};
-
-function PasswordField({
-  placeholder,
-  value,
-  visible,
-  error,
-  onChangeText,
-  onToggle,
-}: PasswordFieldProps) {
-  return (
-    <TextField
-      leftElement={
-        <MaterialCommunityIcons
-          name="lock-outline"
-          size={24}
-          color={styles.icon.color}
-          style={styles.inputIcon}
-        />
-      }
-      rightElement={
-        <Pressable
-          accessibilityLabel={`Toggle ${placeholder.toLowerCase()}`}
-          onPress={onToggle}
-        >
-          <MaterialCommunityIcons
-            name={visible ? "eye-outline" : "eye-off-outline"}
-            size={24}
-            color={styles.icon.color}
-          />
-        </Pressable>
-      }
-      placeholder={placeholder}
-      secureTextEntry={!visible}
-      error={error}
-      onChangeText={onChangeText}
-      value={value}
-    />
-  );
-}
-
 const styles = StyleSheet.create((theme) => ({
-  screen: { backgroundColor: theme.colors.surface, flex: 1 },
+  screen: {
+    backgroundColor: theme.colors.surface,
+    flex: 1,
+  },
   keyboardView: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   bottomSheet: {
@@ -315,7 +275,11 @@ const styles = StyleSheet.create((theme) => ({
     paddingBottom: theme.spacing.xl * 2,
   },
   header: { marginBottom: theme.spacing.lg },
-  title: { color: theme.colors.text, fontSize: 27, fontWeight: "700" },
+  title: { 
+    color: theme.colors.text, 
+    fontSize: 27, 
+    fontWeight: "700" 
+  },
   description: {
     color: theme.colors.muted,
     fontSize: 15,
@@ -327,31 +291,42 @@ const styles = StyleSheet.create((theme) => ({
   termsRow: {
     alignItems: "center",
     flexDirection: "row",
-    gap: theme.spacing.sm,
+  },
+  checkbox: {
+    alignItems: "center",
+    justifyContent: "center",
+    height: 44,
+    width: 44,
+    marginLeft: -8,
   },
   termsIcon: { color: theme.colors.text },
+  agreement: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: theme.spacing.xs,
+  },
   termsText: {
     color: theme.colors.text,
-    flex: 1,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 22,
   },
-  termsLink: { color: theme.colors.text, fontWeight: "600" },
   dividerContainer: {
     alignItems: "center",
     flexDirection: "row",
     marginVertical: theme.spacing.xs,
   },
-  dividerLine: { backgroundColor: theme.colors.border, flex: 1, height: 1 },
+  dividerLine: { 
+    backgroundColor: theme.colors.border, 
+    flex: 1, 
+    height: 1 
+  },
   dividerText: {
     color: theme.colors.muted,
     fontSize: 12,
     fontWeight: "600",
     paddingHorizontal: theme.spacing.md,
   },
-  footer: { marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
-  footerText: { color: theme.colors.muted, fontSize: 15, textAlign: "center" },
-  footerLink: { color: theme.colors.text, fontWeight: "600" },
   requestError: {
     color: theme.colors.error,
     fontSize: 14,

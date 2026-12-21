@@ -1,29 +1,60 @@
 import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
-import type { PricingEstimate } from "../../../shared/utils/pricing";
+import {
+  DEFAULT_PRICING_CURRENCY,
+  type PricingEstimate,
+} from "../../../shared/utils/pricing";
 
 interface BuildTripOrderEstimateCardProps {
   estimate: PricingEstimate;
+  currency?: string;
+  taxRateError?: string | null;
 }
 
 export function BuildTripOrderEstimateCard({
   estimate,
+  currency = DEFAULT_PRICING_CURRENCY,
+  taxRateError,
 }: BuildTripOrderEstimateCardProps) {
   return (
     <View style={styles.summaryCard}>
       <Text style={styles.summaryTitle}>Estimated Total</Text>
-      <SummaryRow label="Items subtotal" value={estimate.subtotal} />
-      <SummaryRow label="Service fee" value={estimate.serviceFee} />
-      <SummaryRow label="Estimated taxes" value={estimate.taxes} />
+      <SummaryRow
+        label="Items subtotal"
+        value={estimate.subtotal}
+        currency={currency}
+      />
+      <SummaryRow
+        label="Service fee"
+        value={estimate.serviceFee}
+        currency={currency}
+      />
+      <SummaryRow
+        label={
+          estimate.taxRate === null
+            ? "Tax calculated at checkout"
+            : `Estimated taxes (${estimate.taxRate}%)`
+        }
+        value={estimate.taxes}
+        currency={currency}
+      />
       <SummaryRow
         label="Payment processing"
         value={estimate.paymentProcessing}
+        currency={currency}
       />
       <View style={styles.totalDivider} />
-      <SummaryRow label="Total" value={estimate.total} bold />
+      <SummaryRow
+        label={estimate.taxRate === null ? "Total before tax" : "Total"}
+        value={estimate.total}
+        currency={currency}
+        bold
+      />
       <Text style={styles.estimateNote}>
-        Final charges may vary based on actual item prices.
+        {taxRateError
+          ? `Province tax rate could not be loaded: ${taxRateError}. Tax will be calculated at checkout.`
+          : "Final charges may vary based on actual item prices."}
       </Text>
     </View>
   );
@@ -32,18 +63,24 @@ export function BuildTripOrderEstimateCard({
 function SummaryRow({
   label,
   value,
+  currency,
   bold = false,
 }: {
   label: string;
-  value: number;
+  value: number | null;
+  currency: string;
   bold?: boolean;
 }) {
   return (
     <View style={styles.summaryRow}>
-      <Text style={[styles.summaryLabel, bold && styles.totalText]}>{label}</Text>
-      <Text style={[styles.summaryValue, bold && styles.totalText]}>
-        ${value.toFixed(2)}
+      <Text style={[styles.summaryLabel, bold && styles.totalText]}>
+        {label}
       </Text>
+      {value === null ? null : (
+        <Text style={[styles.summaryValue, bold && styles.totalText]}>
+          {currency} {value.toFixed(2)}
+        </Text>
+      )}
     </View>
   );
 }
@@ -72,12 +109,17 @@ const styles = StyleSheet.create((theme) => ({
   summaryLabel: {
     color: theme.colors.muted,
     flex: 1,
+    flexShrink: 1,
     fontSize: 14,
+    marginRight: theme.spacing.sm,
+    minWidth: 0,
   },
   summaryValue: {
     color: theme.colors.text,
+    flexShrink: 0,
     fontSize: 14,
     fontWeight: "600",
+    textAlign: "right",
   },
   totalDivider: {
     backgroundColor: theme.colors.border,

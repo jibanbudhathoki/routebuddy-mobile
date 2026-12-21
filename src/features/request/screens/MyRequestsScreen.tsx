@@ -4,8 +4,13 @@ import { Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { MyRequestCard } from "../components/MyRequestCard";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import type { MyRequestListItem } from "../types/request";
 import { useListMyRequests } from "../hooks/useListMyRequests";
+import {
+  normalizeStoreName,
+  useStoreImageMap,
+} from "../../../shared/store/hooks/useStoreImageMap";
 
 export function MyRequestsScreen() {
   const router = useRouter();
@@ -16,6 +21,7 @@ export function MyRequestsScreen() {
     isLoading,
     refetch,
   } = useListMyRequests();
+  const storeImageMap = useStoreImageMap();
 
   const showRequestDetails = (request: MyRequestListItem) => {
     router.push({
@@ -27,16 +33,28 @@ export function MyRequestsScreen() {
   const continuePayment = (request: MyRequestListItem) => {
     router.push({
       pathname: "/(modals)/request/checkout",
-      params: { postId: request.uid },
+      params: {
+        postId: request.uid,
+        storeName: request.stores.join(", "),
+        storeImageUrl: request.stores[0]
+          ? storeImageMap.byName.get(
+              normalizeStoreName(request.stores[0]),
+            )
+          : undefined,
+        origin: request.origin,
+        destination: request.destination,
+        neededBy: request.neededBy,
+        latestDeliveryBy: request.latestDeliveryBy,
+        totalCost: request.totalCost ?? undefined,
+        currency: request.currency ?? undefined,
+      },
     });
   };
 
   return (
     <View>
       {isLoading ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyStateText}>Loading your requests...</Text>
-        </View>
+        <SkeletonLoader variant="list" rows={3} />
       ) : error ? (
         <View style={styles.emptyState}>
           <Text style={styles.emptyStateTitle}>Could not load requests</Text>
@@ -57,6 +75,7 @@ export function MyRequestsScreen() {
             <MyRequestCard
               key={request.uid}
               request={request}
+              storeImagesByName={storeImageMap.byName}
               onViewDetails={showRequestDetails}
               onPayPending={continuePayment}
             />
@@ -67,7 +86,7 @@ export function MyRequestsScreen() {
           <MaterialCommunityIcons
             name="clipboard-text-outline"
             size={30}
-            color={theme.colors.muted}
+            color={theme.colors.requestAccent}
           />
           <Text style={styles.emptyStateTitle}>No upcoming requests</Text>
           <Text style={styles.emptyStateText}>
@@ -81,7 +100,7 @@ export function MyRequestsScreen() {
 
 const styles = StyleSheet.create((theme) => ({
   requestList: {
-    gap: theme.spacing.sm,
+    gap: 0,
   },
   emptyState: {
     alignItems: "center",
@@ -103,7 +122,7 @@ const styles = StyleSheet.create((theme) => ({
     textAlign: "center",
   },
   retryButton: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: theme.radius.sm,
     marginTop: theme.spacing.xs,
     paddingHorizontal: theme.spacing.md,

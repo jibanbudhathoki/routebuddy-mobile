@@ -153,7 +153,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   optionDescription: {
     color: theme.colors.muted,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: theme.typography.compact,
+    lineHeight: 16,
   },
 }));

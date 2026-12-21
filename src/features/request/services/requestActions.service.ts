@@ -1,11 +1,11 @@
 import { apiRequest } from "../../../shared/api/apiClient";
 import { apiEndpoints } from "../../../constant/url";
+import type { AddRequestDeliveryProofPayload } from "../types/requestDeliveryProof";
+import type { RequestAction } from "../types/requestOffer";
 import type {
-  AddRequestDeliveryProofPayload,
   CancelRequestResponse,
   DeleteRequestResponse,
   RequestDetailsResponse,
-  RequestAction,
   RequestDeliveryStatus,
   ReportRequestIssuePayload,
   ReportRequestIssueResponse,
@@ -121,6 +121,17 @@ export const addDeliveryProof = async (
     );
   }
 
+  const formData = new FormData();
+  const { itemPhotos, note } = validation.data;
+  for (const photo of itemPhotos) {
+    formData.append("itemPhotos", {
+      uri: photo.uri,
+      name: photo.fileName,
+      type: photo.mimeType,
+    } as unknown as Blob);
+  }
+  if (note) formData.append("note", note);
+
   const response = await apiRequest<{
     success: boolean;
     message: string;
@@ -132,7 +143,8 @@ export const addDeliveryProof = async (
     ),
     {
       method: "POST",
-      body: validation.data,
+      body: formData,
+      timeoutMs: 120_000,
     },
   );
 

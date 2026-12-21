@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -7,10 +7,9 @@ import { useRouter } from "expo-router";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useRequestCreation } from "../context/RequestCreationContext";
 import { useAddresses } from "../../../shared/address/hooks/useAddresses";
-import { Address } from "../../../shared/address/types/address";
-import { ActivityIndicator } from "react-native";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useToast } from "../../../shared/components/ToastProvider";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 const getAddressIcon = (label: string) => {
   const lowercaseLabel = label.toLowerCase();
@@ -72,11 +71,7 @@ export function DeliveryAddressScreen() {
         </View>
 
         {isLoading ? (
-          <ActivityIndicator
-            size="large"
-            color={theme.colors.text}
-            style={{ marginVertical: theme.spacing.xl }}
-          />
+          <SkeletonLoader variant="list" rows={3} />
         ) : (
           addresses.map((addr) => {
             const isSelected = selectedAddress === addr.uid;
@@ -154,6 +149,7 @@ export function DeliveryAddressScreen() {
       <View style={styles.footer}>
         <PrimaryButton
           title="Continue"
+          style={styles.primaryButton}
           disabled={isLoading}
           onPress={() => {
             if (!selectedAddress) {
@@ -186,7 +182,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
   },
   headerButton: {
     padding: theme.spacing.xs,
@@ -197,7 +193,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.xl,
   },
   titleSection: {
@@ -228,8 +224,8 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
   },
   addressCardSelected: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primarySoft, // Using soft background for selected items
+    borderColor: theme.colors.requestAccent,
+    backgroundColor: theme.colors.requestSoft,
   },
   iconContainer: {
     marginRight: theme.spacing.md,
@@ -262,8 +258,8 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: 8,
   },
   checkboxSelected: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
+    borderColor: theme.colors.requestAccent,
   },
   addNewAddressBtn: {
     flexDirection: "row",
@@ -282,8 +278,11 @@ const styles = StyleSheet.create((theme) => ({
     marginLeft: theme.spacing.sm,
   },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
   },
 }));

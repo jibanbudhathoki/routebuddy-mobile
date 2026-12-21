@@ -129,7 +129,9 @@ export function MessageRequestCard({
             <MaterialCommunityIcons
               name={isRead ? "check-all" : "check"}
               size={13}
-              color={isRead ? theme.colors.primary : theme.colors.muted}
+              color={
+                isRead ? theme.colors.primaryAccent : theme.colors.muted
+              }
               accessibilityLabel={isRead ? "Read" : "Sent"}
             />
           ) : null}
@@ -178,7 +180,7 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing.sm,
   },
   selectedCard: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderWidth: 2,
   },
   content: {
@@ -212,7 +214,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: 5,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   statusSummary: {
@@ -242,6 +244,6 @@ const styles = StyleSheet.create((theme) => ({
   },
   time: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
   },
 }));

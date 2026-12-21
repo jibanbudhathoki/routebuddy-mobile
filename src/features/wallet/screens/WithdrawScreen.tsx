@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -9,13 +9,14 @@ import {
   Platform,
   ActivityIndicator,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useWallet } from "../hooks/useWallet";
 import { withdrawSchema } from "../validations/withdraw.schema";
 import { getAuthSession } from "../../auth/services/authStorage";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
 
 export function WithdrawScreen() {
   const router = useRouter();
@@ -24,7 +25,9 @@ export function WithdrawScreen() {
 
   const [email, setEmail] = useState("");
   const [amountStr, setAmountStr] = useState(
-    balance.withdrawableBalance > 0 ? balance.withdrawableBalance.toFixed(2) : ""
+    balance.withdrawableBalance > 0
+      ? balance.withdrawableBalance.toFixed(2)
+      : "",
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -40,32 +43,38 @@ export function WithdrawScreen() {
     };
   }, []);
 
-  const formattedWithdrawable = balance.withdrawableBalance.toFixed(2);
+  const formattedWithdrawable =
+    formatCurrencyAmount(
+      balance.withdrawableBalance.toFixed(2),
+      balance.currency,
+    ) ?? balance.withdrawableBalance.toFixed(2);
 
   const handleSendTransfer = async () => {
     setErrorMessage(null);
     const cleanEmail = email.trim();
-    const parsedAmount = parseFloat(amountStr) || balance.withdrawableBalance;
+    const parsedAmount = Number(amountStr.trim());
 
     if (parsedAmount <= 0) {
-      setErrorMessage("Withdrawal amount must be greater than $0.00");
+      const minimumAmount =
+        formatCurrencyAmount("0.00", balance.currency) ?? "0.00";
+      setErrorMessage(`Withdrawal amount must be greater than ${minimumAmount}`);
       return;
     }
 
     if (parsedAmount > balance.withdrawableBalance) {
       setErrorMessage(
-        `Amount cannot exceed your available balance of $${formattedWithdrawable}`
+        `Amount cannot exceed your available balance of ${formattedWithdrawable}`,
       );
       return;
     }
 
     const result = withdrawSchema.safeParse({
-      email: cleanEmail,
+      email: cleanEmail || undefined,
       amount: parsedAmount,
     });
     if (!result.success) {
       setErrorMessage(
-        result.error.issues[0]?.message || "Please check your inputs"
+        result.error.issues[0]?.message || "Please check your inputs",
       );
       return;
     }
@@ -75,9 +84,12 @@ export function WithdrawScreen() {
       router.replace({
         pathname: "/wallet/withdraw-success",
         params: {
-          email: res.email,
-          securityAnswer: res.securityAnswer,
+          email: res.destinationEmail,
           amount: res.amount.toString(),
+          currency: balance.currency,
+          withdrawalId: res.withdrawalId,
+          status: res.status,
+          message: res.message,
         },
       });
     } catch {
@@ -121,7 +133,8 @@ export function WithdrawScreen() {
           <View style={styles.headlineSection}>
             <Text style={styles.title}>Withdraw your earnings</Text>
             <Text style={styles.subtitle}>
-              Enter your payout destination email and the amount you'd like to withdraw.
+              Enter your payout destination email and the amount you'd like to
+              withdraw.
             </Text>
           </View>
 
@@ -130,13 +143,13 @@ export function WithdrawScreen() {
             <View style={styles.availableTextCol}>
               <Text style={styles.availableLabel}>Available to withdraw</Text>
               <Text style={styles.availableAmount}>
-                ${formattedWithdrawable}
+                {formattedWithdrawable}
               </Text>
             </View>
 
             <View style={styles.dollarCircle}>
               <MaterialCommunityIcons
-                name="currency-usd"
+                name="cash"
                 size={34}
                 color={theme.colors.success}
               />
@@ -149,7 +162,9 @@ export function WithdrawScreen() {
             <View style={styles.amountHeaderRow}>
               <Text style={styles.inputLabel}>Withdrawal amount</Text>
               <TouchableOpacity
-                onPress={() => setAmountStr(formattedWithdrawable)}
+                onPress={() =>
+                  setAmountStr(balance.withdrawableBalance.toFixed(2))
+                }
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
                 <Text style={styles.maxButtonText}>Use Max</Text>
@@ -157,7 +172,7 @@ export function WithdrawScreen() {
             </View>
 
             <View style={styles.inputWrapper}>
-              <Text style={styles.currencyPrefix}>$</Text>
+              <Text style={styles.currencyPrefix}>{balance.currency}</Text>
               <TextInput
                 style={styles.textInput}
                 placeholder="0.00"
@@ -172,14 +187,35 @@ export function WithdrawScreen() {
             </View>
 
             {/* Email input */}
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: theme.spacing.md }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginTop: theme.spacing.md,
+              }}
+            >
               <Text style={styles.inputLabel}>
                 Destination Email (Interac e-Transfer)
               </Text>
               {email ? (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-                  <MaterialCommunityIcons name="check-decagram" size={14} color={theme.colors.success} />
-                  <Text style={{ fontSize: 12, fontWeight: "600", color: theme.colors.success }}>Verified Account</Text>
+                <View
+                  style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+                >
+                  <MaterialCommunityIcons
+                    name="check-decagram"
+                    size={14}
+                    color={theme.colors.success}
+                  />
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: "600",
+                      color: theme.colors.success,
+                    }}
+                  >
+                    Verified Account
+                  </Text>
                 </View>
               ) : null}
             </View>
@@ -211,7 +247,8 @@ export function WithdrawScreen() {
               />
             </View>
             <Text style={styles.helperText}>
-              An administrator will send the Interac e-Transfer to this registered account email.
+              An administrator will send the Interac e-Transfer to this
+              registered account email.
             </Text>
 
             {errorMessage && (
@@ -272,7 +309,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
   },
@@ -291,7 +328,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 44,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xl + 20,
     gap: theme.spacing.lg,
@@ -343,7 +380,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   maxButtonText: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -397,7 +434,7 @@ const styles = StyleSheet.create((theme) => ({
   submitButton: {
     backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.sm,
-    paddingVertical: 16,
+    height: theme.sizes.actionButtonHeight,
     alignItems: "center",
     justifyContent: "center",
   },

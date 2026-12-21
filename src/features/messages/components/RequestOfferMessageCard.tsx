@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 
 import { MessageRequestCard } from "./MessageRequestCard";
 import type { ChatRequestOffer } from "../types/message.types";
@@ -38,7 +38,6 @@ export function RequestOfferMessageCard({
   onDoubleTap,
   onAction,
 }: RequestOfferMessageCardProps) {
-  const { theme } = useUnistyles();
   const status = offer.status || "sent";
   const normalizedStatus = status.toLowerCase();
   const canRespond = ["pending", "open"].includes(normalizedStatus);
@@ -83,20 +82,24 @@ export function RequestOfferMessageCard({
       onDoubleTap={onDoubleTap}
       onAction={onAction}
     >
-      {proposedDate ? (
-        <View style={styles.proposedTime}>
-          <Text style={styles.label}>Proposed delivery by</Text>
-          <Text style={styles.value}>{proposedDate}</Text>
-        </View>
-      ) : null}
-      {offerMessage ? (
-        <View style={styles.messageBlock}>
-          <Text style={styles.label}>Driver’s message</Text>
-          <Text style={styles.message}>{offerMessage}</Text>
-        </View>
-      ) : message.trim() ? (
+      {message.trim() ? (
         <Text style={styles.message}>{message.trim()}</Text>
-      ) : null}
+      ) : (
+        <>
+          {proposedDate ? (
+            <View style={styles.proposedTime}>
+              <Text style={styles.label}>Proposed delivery by</Text>
+              <Text style={styles.value}>{proposedDate}</Text>
+            </View>
+          ) : null}
+          {offerMessage ? (
+            <View style={styles.messageBlock}>
+              <Text style={styles.label}>Driver’s message</Text>
+              <Text style={styles.message}>{offerMessage}</Text>
+            </View>
+          ) : null}
+        </>
+      )}
     </MessageRequestCard>
   );
 }
@@ -110,7 +113,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   label: {
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
   },
   value: {
     color: theme.colors.text,

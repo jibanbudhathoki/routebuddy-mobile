@@ -1,9 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import type { TripStatus } from "../types/trip";
-import { styles } from "./tripOptionsSheet.styles";
 
 const statusOptions: Array<{ status: TripStatus; title: string }> = [
   { status: "shopping", title: "Shopping" },
@@ -75,3 +74,47 @@ export function TripStatusDropdown({
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  statusDropdown: {
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.sm,
+    gap: theme.spacing.xs,
+    marginVertical: theme.spacing.xs,
+    padding: theme.spacing.sm,
+  },
+  statusPrompt: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    fontWeight: "600",
+    paddingBottom: theme.spacing.xs,
+  },
+  statusChoice: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 42,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  statusChoiceSelected: {
+    borderColor: theme.colors.primaryAccent,
+  },
+  statusChoiceText: {
+    color: theme.colors.text,
+    fontSize: theme.typography.caption,
+    fontWeight: "600",
+  },
+  statusChoiceTextSelected: {
+    color: theme.colors.text,
+  },
+  statusFootnote: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+    lineHeight: 16,
+    paddingTop: theme.spacing.xs,
+  },
+}));

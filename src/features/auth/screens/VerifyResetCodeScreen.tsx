@@ -7,12 +7,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
 
 import { AppScreen } from '../../../shared/components/AppScreen';
 import { Button } from '../../../shared/components/Button';
 import { TextField } from '../../../shared/components/TextField';
 import { useResetPassword } from '../hooks/useResetPassword';
+import { StyleSheet } from "react-native-unistyles";
 
 type VerifyResetCodeScreenProps = {
   email: string;
@@ -211,14 +211,14 @@ const styles = StyleSheet.create((theme) => ({
     paddingBottom: theme.spacing.xl,
   },
   backButton: {
-    alignItems: 'flex-start',
-    justifyContent: 'center',
+    alignItems: "flex-start",
+    justifyContent: "center",
     minHeight: 44,
     width: 44,
   },
   card: {
-    alignItems: 'center',
-    alignSelf: 'center',
+    alignItems: "center",
+    alignSelf: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.lg,
@@ -226,73 +226,73 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: theme.spacing.xl,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.xl,
-    width: '100%',
+    width: "100%",
   },
   emailIconCircle: {
-    alignItems: 'center',
+    alignItems: "center",
     backgroundColor: theme.colors.background,
     borderRadius: 60,
     height: 84,
-    justifyContent: 'center',
+    justifyContent: "center",
     marginBottom: theme.spacing.lg,
     width: 84,
   },
   title: {
     color: theme.colors.text,
     fontSize: 27,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: theme.spacing.md,
-    textAlign: 'center',
+    textAlign: "center",
   },
   description: {
     color: theme.colors.muted,
     fontSize: 16,
     lineHeight: 24,
-    textAlign: 'center',
+    textAlign: "center",
   },
   email: {
     color: theme.colors.text,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: theme.spacing.lg,
-    textAlign: 'center',
+    textAlign: "center",
   },
   codeEntry: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
+    alignSelf: "stretch",
+    flexDirection: "row",
     gap: theme.spacing.sm,
-    justifyContent: 'center',
-    position: 'relative',
+    justifyContent: "center",
+    position: "relative",
   },
   codeCell: {
-    alignItems: 'center',
+    alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     flex: 1,
     height: 56,
-    justifyContent: 'center',
+    justifyContent: "center",
     maxWidth: 58,
   },
   errorCodeCell: {
     borderColor: theme.colors.error,
   },
   activeCodeCell: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderWidth: 2,
   },
   codeDigit: {
     color: theme.colors.text,
     fontSize: 24,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   hiddenInput: {
     ...StyleSheet.absoluteFillObject,
     opacity: 0,
   },
   passwordFields: {
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
     gap: theme.spacing.md,
     marginTop: theme.spacing.lg,
   },
@@ -300,7 +300,7 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing.xs,
   },
   fieldError: {
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
     color: theme.colors.error,
     fontSize: 13,
     marginTop: theme.spacing.xs,

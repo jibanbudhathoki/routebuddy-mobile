@@ -1,22 +1,25 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, RefreshControl, ScrollView, Share, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { useState } from "react";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import { Button } from "../../../shared/components/Button";
 import { ConfirmationDialog } from "../../../shared/components/ConfirmationDialog";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { useCreateConversation } from "../../messages/hooks/useMessages";
-import { styles } from "../components/requestDetailsScreen.styles";
-import { RequestDetailsOverview } from "../components/RequestDetailsOverview";
+import { MarketplaceRequestOverview } from "../components/MarketplaceRequestOverview";
+import { MarketplaceRequestInformation } from "../components/MarketplaceRequestInformation";
+import { MarketplaceRequestRouteCard } from "../components/MarketplaceRequestRouteCard";
 import { RequestOptionsSheet } from "../components/RequestOptionsSheet";
 import { RequestDetailsSummary } from "../components/RequestDetailsSummary";
 import { RequestAssignedDriver } from "../components/RequestAssignedDriver";
 import { RequestOffersList } from "../components/RequestOffersList";
-import { RequestShoppingList } from "../components/RequestShoppingList";
 import { RequestStatusTimeline } from "../components/RequestStatusTimeline";
+import { MarketplaceRequestItems } from "../components/MarketplaceRequestItems";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { ReportRequestIssueDialog } from "../components/ReportRequestIssueDialog";
 import { useRespondToRequestOffer } from "../hooks/useRequestOffers";
 import {
@@ -25,7 +28,8 @@ import {
   useReportRequestIssue,
 } from "../hooks/useRequestActions";
 import { useRequestDetails } from "../hooks/useRequestDetails";
-import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { useRequestDetailsActions } from "../hooks/useRequestDetailsActions";
 
 type RequestConfirmation = "cancel" | "delete" | null;
 
@@ -39,11 +43,20 @@ export function RequestDetailsScreen() {
   const [confirmation, setConfirmation] = useState<RequestConfirmation>(null);
   const createConversation = useCreateConversation();
   const requestUid = typeof uid === "string" ? uid : "";
-  const { data: request, error, isLoading, refetch } = useRequestDetails(requestUid);
+  const {
+    data: request,
+    error,
+    isLoading,
+    isRefetching,
+    refetch,
+  } = useRequestDetails(requestUid);
+  const storeImageMap = useStoreImageMap();
   const respondToOffer = useRespondToRequestOffer(requestUid);
   const cancelRequest = useCancelRequest(requestUid);
   const deleteRequest = useDeleteRequest(requestUid);
   const reportIssue = useReportRequestIssue(requestUid);
+  const { shareRequest, handleMessageDriver } =
+    useRequestDetailsActions(request, createConversation, showToast);
 
   return (
     <AppScreen>
@@ -58,7 +71,7 @@ export function RequestDetailsScreen() {
             <MaterialCommunityIcons
               name="chevron-left"
               size={25}
-              color={theme.colors.text}
+              color={theme.colors.requestAccent}
             />
           </Pressable>
           <Text style={styles.headerTitle}>Request Details</Text>
@@ -73,7 +86,7 @@ export function RequestDetailsScreen() {
             <MaterialCommunityIcons
               name="dots-horizontal"
               size={22}
-              color={theme.colors.text}
+              color={theme.colors.requestAccent}
             />
           </Pressable>
         </View>
@@ -81,18 +94,16 @@ export function RequestDetailsScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={isLoading}
+          refreshControl={requestUid ? (
+            <AppRefreshControl
+              refreshing={isRefetching}
               onRefresh={() => void refetch()}
-              tintColor={theme.colors.primary}
+              color={theme.colors.requestAccent}
             />
-          }
+          ) : undefined}
         >
           {isLoading ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>Loading request details...</Text>
-            </View>
+            <SkeletonLoader variant="detail" rows={4} />
           ) : error || !request ? (
             <View style={styles.stateCard}>
               <Text style={styles.stateTitle}>Could not load request details</Text>
@@ -114,7 +125,16 @@ export function RequestDetailsScreen() {
             </View>
           ) : (
             <View style={styles.sections}>
-              <RequestDetailsOverview request={request} />
+              <MarketplaceRequestOverview
+                request={request}
+                storeImageMap={storeImageMap}
+              />
+              <MarketplaceRequestRouteCard
+                request={request}
+                storeImageMap={storeImageMap}
+                afterRoute={<RequestStatusTimeline request={request} />}
+              />
+              <MarketplaceRequestInformation request={request} />
               {request.status.toLowerCase() === "accepted" && request.driver ? (
                 <RequestAssignedDriver driver={request.driver} />
               ) : null}
@@ -146,18 +166,18 @@ export function RequestDetailsScreen() {
                   })
                 }
               />
-              <RequestStatusTimeline request={request} />
-              <RequestShoppingList request={request} />
+              <MarketplaceRequestItems request={request} />
               <RequestDetailsSummary request={request} />
             </View>
           )}
         </ScrollView>
 
-        {request ? (
+        {request?.driver?.uid ? (
           <View style={styles.footer}>
             <Button
               title="Message Driver"
               loading={createConversation.isPending}
+              style={styles.messageButton}
               onPress={() => void handleMessageDriver()}
             />
           </View>
@@ -234,52 +254,6 @@ export function RequestDetailsScreen() {
     </AppScreen>
   );
 
-  async function shareRequest() {
-    if (!request) return;
-    try {
-      const link = createSharedDetailLink("request", request.uid);
-      await Share.share({
-        message: `Request: ${request.origin} to ${request.destination}.\n${link}`,
-        url: link,
-      });
-    } catch (failure) {
-      showToast(
-        failure instanceof Error
-          ? failure.message
-          : "Unable to share this request.",
-      );
-    }
-  }
-
-  async function handleMessageDriver() {
-    if (createConversation.isPending) return;
-    if (!request?.driver?.uid) {
-      showToast("A driver has not been assigned to this request yet.");
-      return;
-    }
-
-    try {
-      const conversation = await createConversation.mutateAsync({
-        requestId: request.uid,
-        userId: request.driver.uid,
-      });
-      router.push({
-        pathname: "/chat/[id]",
-        params: {
-          id: conversation.id,
-          requestUid: request.uid,
-          recipientName: request.driver.name,
-        },
-      });
-    } catch (failure) {
-      showToast(
-        failure instanceof Error
-          ? failure.message
-          : "Unable to start a conversation with the driver.",
-      );
-    }
-  }
-
   function performConfirmation() {
     if (confirmation === "cancel") {
       cancelRequest.mutate(undefined, {
@@ -315,3 +289,75 @@ export function RequestDetailsScreen() {
     }
   }
 }
+
+const styles = StyleSheet.create((theme) => ({
+  screen: {
+    flex: 1,
+  },
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    height: 48,
+    justifyContent: "space-between",
+  },
+  headerAction: {
+    alignItems: "center",
+    height: 40,
+    justifyContent: "center",
+    width: 40,
+  },
+  headerTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.sectionTitle,
+    fontWeight: "700",
+  },
+  content: {
+    gap: theme.spacing.sm,
+    paddingBottom: theme.spacing.md,
+    paddingTop: theme.spacing.xs,
+  },
+  sections: {
+    gap: theme.spacing.sm,
+  },
+  stateCard: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.lg,
+  },
+  stateTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.sectionTitle,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  stateText: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: theme.colors.request,
+    borderRadius: theme.radius.sm,
+    marginTop: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+  },
+  retryButtonText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.caption,
+    fontWeight: "600",
+  },
+  footer: {
+    borderTopColor: theme.colors.border,
+    borderTopWidth: 1,
+    paddingBottom: theme.spacing.xs,
+    paddingTop: theme.spacing.sm,
+  },
+  messageButton: {
+    backgroundColor: theme.colors.request,
+  },
+}));

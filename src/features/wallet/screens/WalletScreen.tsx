@@ -1,10 +1,8 @@
-import React from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
 } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -15,13 +13,27 @@ import { WalletBalanceCard } from "../components/WalletBalanceCard";
 import { PendingFundsNotice } from "../components/PendingFundsNotice";
 import { WalletActivityItem } from "../components/WalletActivityItem";
 import { WithdrawalRequestsCard } from "../components/WithdrawalRequestsCard";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 
 export function WalletScreen() {
   const router = useRouter();
   const { theme } = useUnistyles();
-  const { balance, activities, withdrawalRequests, isLoading } = useWallet();
+  const {
+    balance,
+    activities,
+    withdrawalRequests,
+    isLoading,
+    isRefetching,
+    refetch,
+  } = useWallet();
 
-  const formattedWithdrawable = balance.withdrawableBalance.toFixed(2);
+  const formattedWithdrawable =
+    formatCurrencyAmount(
+      balance.withdrawableBalance.toFixed(2),
+      balance.currency,
+    ) ?? balance.withdrawableBalance.toFixed(2);
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.container}>
@@ -47,13 +59,17 @@ export function WalletScreen() {
       </View>
 
       {isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
+        <SkeletonLoader variant="detail" rows={3} style={styles.scrollContent} />
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <AppRefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => void refetch()}
+            />
+          }
         >
           {/* Hero Balance Card */}
           <WalletBalanceCard balance={balance} />
@@ -77,7 +93,7 @@ export function WalletScreen() {
             </TouchableOpacity>
 
             <Text style={styles.withdrawNoticeText}>
-              Up to ${formattedWithdrawable} · processed via Interac e-Transfer
+              Up to {formattedWithdrawable} · processed via Interac e-Transfer
             </Text>
           </View>
 
@@ -85,7 +101,10 @@ export function WalletScreen() {
           <PendingFundsNotice />
 
           {/* Withdrawal Requests */}
-          <WithdrawalRequestsCard requests={withdrawalRequests} />
+          <WithdrawalRequestsCard
+            requests={withdrawalRequests}
+            currency={balance.currency}
+          />
 
           {/* Recent Activity */}
           <View style={styles.activitySection}>
@@ -95,6 +114,7 @@ export function WalletScreen() {
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button"
                 accessibilityLabel="View all recent activity"
+                onPress={() => router.push("/wallet/transactions")}
               >
                 <Text style={styles.viewAllText}>View all</Text>
               </TouchableOpacity>
@@ -103,7 +123,11 @@ export function WalletScreen() {
             <View style={styles.activityList}>
               {activities.length > 0 ? (
                 activities.map((activity) => (
-                  <WalletActivityItem key={activity.id} activity={activity} />
+                  <WalletActivityItem
+                    key={activity.id}
+                    activity={activity}
+                    currency={balance.currency}
+                  />
                 ))
               ) : (
                 <View style={styles.emptyContainer}>
@@ -132,7 +156,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
   },
@@ -151,7 +175,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 44,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xl + 20,
     gap: theme.spacing.lg,
@@ -162,7 +186,7 @@ const styles = StyleSheet.create((theme) => ({
   withdrawButton: {
     backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.sm,
-    paddingVertical: 16,
+    height: theme.sizes.actionButtonHeight,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

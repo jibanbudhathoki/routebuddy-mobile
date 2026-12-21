@@ -14,9 +14,11 @@ export function useUpdateTripStatus() {
   return useMutation({
     mutationFn: ({ uid, payload }: UpdateTripStatusInput) =>
       tripService.updateTripStatus(uid, payload),
-    onSuccess: async (response, { uid }) => {
-      queryClient.setQueryData(["trips", "details", uid], response.data);
+    onSuccess: async (_, { uid }) => {
       await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["trips", "details", uid],
+        }),
         queryClient.invalidateQueries({ queryKey: ["trips", "mine"] }),
         queryClient.invalidateQueries({ queryKey: ["trips", "all"] }),
       ]);

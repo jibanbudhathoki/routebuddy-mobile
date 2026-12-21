@@ -15,3 +15,9 @@ export const appReviewSchema = z.object({
   appVersion: z.string().nullable().optional(),
   createdAt: z.string().min(1),
 });
+
+export const appReviewResponseSchema = z.object({
+  success: z.literal(true),
+  message: z.string().min(1),
+  data: appReviewSchema,
+});

@@ -5,6 +5,8 @@ export interface ChatMediaFile {
   fileName: string;
   mimeType: string;
   size?: number;
+  width?: number;
+  height?: number;
 }
 
 export interface ChatMediaUploadResponse {

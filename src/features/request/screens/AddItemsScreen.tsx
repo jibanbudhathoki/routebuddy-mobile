@@ -1,4 +1,3 @@
-import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -63,6 +62,7 @@ export function AddItemsScreen() {
       <View style={styles.footer}>
         <PrimaryButton 
           title="Add Items" 
+          style={styles.primaryButton}
           onPress={() => {
             // Push to the list builder, replacing this screen
             router.replace("/(modals)/request/build-shopping-list");
@@ -82,7 +82,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -95,7 +95,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   content: {
     flex: 1,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.xl,
   },
   title: {
@@ -115,7 +115,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: theme.spacing.xl,
@@ -141,8 +141,11 @@ const styles = StyleSheet.create((theme) => ({
     lineHeight: 24,
   },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
   },
 }));

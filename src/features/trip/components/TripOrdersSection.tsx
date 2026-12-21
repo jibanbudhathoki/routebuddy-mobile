@@ -1,8 +1,10 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { CachedImage } from "../../../shared/components/CachedImage";
+import { Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { getInitials } from "../../../shared/utils/getInitials";
 import type { TripOrder } from "../types/trip";
 
 interface TripOrdersSectionProps {
@@ -21,18 +23,17 @@ export function TripOrdersSection({
   onSelectOrder,
 }: TripOrdersSectionProps) {
   const { theme } = useUnistyles();
-  const acceptedOrders = orders.filter(
-    (order) => order.status.trim().toLowerCase() === "accepted",
+  const activeOrders = orders.filter((order) =>
+    ["accepted", "shopping", "delivering", "delivered"].includes(
+      order.status.trim().toLowerCase(),
+    ),
   );
 
   return (
     <View style={styles.section}>
-      <Text style={styles.title}>Orders ({acceptedOrders.length})</Text>
+      <Text style={styles.title}>Orders ({activeOrders.length})</Text>
       {isLoading ? (
-        <View style={styles.stateCard}>
-          <ActivityIndicator color={theme.colors.text} />
-          <Text style={styles.stateText}>Loading orders...</Text>
-        </View>
+        <SkeletonLoader variant="list" rows={2} />
       ) : error ? (
         <View style={styles.stateCard}>
           <Text style={styles.stateText}>{error.message}</Text>
@@ -44,13 +45,13 @@ export function TripOrdersSection({
             <Text style={styles.retryText}>Try again</Text>
           </Pressable>
         </View>
-      ) : acceptedOrders.length === 0 ? (
+      ) : activeOrders.length === 0 ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>No accepted orders for this trip.</Text>
+          <Text style={styles.stateText}>No active orders for this trip.</Text>
         </View>
       ) : (
         <View style={styles.orderList}>
-          {acceptedOrders.map((order) => (
+          {activeOrders.map((order) => (
             <Pressable
               key={order.uid}
               accessibilityRole="button"
@@ -92,35 +93,33 @@ export function TripOrdersSection({
 export function RequesterAvatar({
   name,
   photoUrl,
+  size = 44,
 }: {
   name: string;
   photoUrl: string | null;
+  size?: number;
 }) {
   return photoUrl ? (
-    <Image
+    <CachedImage
       accessibilityLabel={`${name}'s profile photo`}
       contentFit="cover"
       source={{ uri: photoUrl }}
-      style={styles.avatar}
+      style={[
+        styles.avatar,
+        { height: size, width: size, borderRadius: size / 2 },
+      ]}
     />
   ) : (
-    <View style={[styles.avatar, styles.avatarFallback]}>
+    <View
+      style={[
+        styles.avatar,
+        styles.avatarFallback,
+        { height: size, width: size, borderRadius: size / 2 },
+      ]}
+    >
       <Text style={styles.initials}>{getInitials(name)}</Text>
     </View>
   );
-}
-
-function getInitials(name: string | null | undefined) {
-  const safeName = typeof name === "string" ? name.trim() : "";
-  const initials = safeName
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  return initials || "?";
 }
 
 function formatStatus(status: string) {
@@ -145,7 +144,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     flexDirection: "row",
     gap: theme.spacing.sm,
@@ -186,14 +185,14 @@ const styles = StyleSheet.create((theme) => ({
   },
   orderStatus: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "600",
   },
   stateCard: {
     alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     gap: theme.spacing.xs,
     padding: theme.spacing.md,

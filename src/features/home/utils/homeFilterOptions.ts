@@ -1,68 +1,52 @@
-import type { HomeFilterOption } from "../types/homeFilters";
-
-export function createTextFilterOptions(
-  values: string[],
-  allLabel: string,
-): HomeFilterOption[] {
-  const uniqueValues = new Map<string, string>();
-  values.forEach((value) => {
-    const label = value.trim();
-    const key = normalizeFilterValue(label);
-    if (key && !uniqueValues.has(key)) uniqueValues.set(key, label);
-  });
-
-  return [
-    { value: "", label: allLabel },
-    ...Array.from(uniqueValues.values())
-      .sort((left, right) => left.localeCompare(right))
-      .map((label) => ({ value: label, label })),
-  ];
+/** Today's local date in the filters' YYYY-MM-DD format. */
+export function getTodayFilterDate(now = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
-export function createDateFilterOptions(
-  values: string[],
+export function parseFilterDate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+export function toFilterDateBound(
+  value: string,
+  endOfDay = false,
   useUtc = false,
-): HomeFilterOption[] {
-  const uniqueDates = new Map<string, string>();
+): string | undefined {
+  const parsedDate = parseFilterDate(value);
+  if (!parsedDate) return undefined;
 
-  values.forEach((value) => {
-    const date = new Date(value);
-    if (!Number.isFinite(date.getTime())) return;
-    const key = getDateKey(date, useUtc);
-    if (!uniqueDates.has(key)) {
-      uniqueDates.set(
-        key,
-        date.toLocaleDateString(undefined, {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-          ...(useUtc ? { timeZone: "UTC" } : {}),
-        }),
-      );
-    }
-  });
-
-  return [
-    { value: "", label: "Any date" },
-    ...Array.from(uniqueDates.entries())
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([value, label]) => ({ value, label })),
-  ];
-}
-
-export function normalizeFilterValue(value: string): string {
-  return value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
-}
-
-export function getFilterDateKey(value: string, useUtc = false): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  return getDateKey(date, useUtc);
-}
-
-function getDateKey(date: Date, useUtc: boolean): string {
-  const year = useUtc ? date.getUTCFullYear() : date.getFullYear();
-  const month = (useUtc ? date.getUTCMonth() : date.getMonth()) + 1;
-  const day = useUtc ? date.getUTCDate() : date.getDate();
-  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const date = useUtc
+    ? new Date(
+        Date.UTC(
+          parsedDate.getFullYear(),
+          parsedDate.getMonth(),
+          parsedDate.getDate(),
+        ),
+      )
+    : parsedDate;
+  if (endOfDay) {
+    if (useUtc) date.setUTCHours(23, 59, 59, 999);
+    else date.setHours(23, 59, 59, 999);
+  }
+  return date.toISOString();
 }

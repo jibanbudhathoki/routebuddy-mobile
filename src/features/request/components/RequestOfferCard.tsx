@@ -1,10 +1,13 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { RequestAction, RequestOffer } from "../types/request";
-import { formatRequestDate, formatRequestTime } from "../utils/requestFormatters";
+import {
+  formatUtcDate,
+  formatUtcTime,
+} from "../../../shared/utils/utcDateFormat";
+import type { RequestAction, RequestOffer } from "../types/requestOffer";
 
 interface RequestOfferCardProps {
   offer: RequestOffer;
@@ -37,7 +40,7 @@ export function RequestOfferCard({
     <View style={styles.offerCard}>
       <View style={styles.driverHeader}>
         {offer.driver.photoUrl ? (
-          <Image
+          <CachedImage
             source={{ uri: offer.driver.photoUrl }}
             contentFit="cover"
             style={styles.avatar}
@@ -57,7 +60,7 @@ export function RequestOfferCard({
                 color={theme.colors.text}
               />
               <Text style={styles.ratingText}>
-                {offer.driver.rating.toFixed(1)}
+                {Number(offer.driver.rating).toFixed(1)}
               </Text>
             </View>
           ) : null}
@@ -76,13 +79,13 @@ export function RequestOfferCard({
         <MaterialCommunityIcons
           name="calendar-clock-outline"
           size={17}
-          color={theme.colors.text}
+          color={theme.colors.requestAccent}
         />
         <View>
           <Text style={styles.detailLabel}>Proposed delivery by</Text>
           <Text style={styles.detailValue}>
-            {formatRequestDate(offer.proposedLatestBy)} at{" "}
-            {formatRequestTime(offer.proposedLatestBy)}
+            {formatUtcDate(offer.proposedLatestBy)} at{" "}
+            {formatUtcTime(offer.proposedLatestBy)}
           </Text>
         </View>
       </View>
@@ -96,8 +99,8 @@ export function RequestOfferCard({
 
       {offer.createdAt ? (
         <Text style={styles.createdAt}>
-          Received {formatRequestDate(offer.createdAt)} at{" "}
-          {formatRequestTime(offer.createdAt)}
+          Received {formatUtcDate(offer.createdAt)} at{" "}
+          {formatUtcTime(offer.createdAt)}
         </Text>
       ) : null}
 
@@ -179,7 +182,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   avatar: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: 20,
     height: 40,
     justifyContent: "center",
@@ -196,7 +199,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   driverName: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.bodySmall,
     fontWeight: "700",
   },
   ratingRow: {
@@ -206,7 +209,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   ratingText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   statusBadge: {
     borderRadius: theme.radius.sm,
@@ -214,14 +217,14 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: theme.spacing.xs,
   },
   pendingBadge: {
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
   },
   otherBadge: {
     backgroundColor: theme.colors.background,
   },
   statusText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     textTransform: "capitalize",
   },
@@ -235,11 +238,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   detailLabel: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   detailValue: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
     marginTop: 2,
   },
@@ -248,12 +251,12 @@ const styles = StyleSheet.create((theme) => ({
   },
   offerMessage: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     lineHeight: 17,
   },
   createdAt: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   actions: {
     flexDirection: "row",
@@ -261,7 +264,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   acceptButton: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
+    backgroundColor: theme.colors.request,
     borderRadius: theme.radius.sm,
     flex: 1,
     flexDirection: "row",
@@ -271,7 +274,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   acceptText: {
     color: theme.colors.onPrimary,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
   },
   rejectButton: {
@@ -288,7 +291,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   rejectText: {
     color: theme.colors.error,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   disabledButton: {

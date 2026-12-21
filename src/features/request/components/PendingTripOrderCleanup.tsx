@@ -1,10 +1,13 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "expo-router";
 
+import { ApiError } from "../../../shared/api/apiClient";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { getAuthSession } from "../../auth/services/authStorage";
-import { getRequestDetails } from "../services/request.service";
-import { requestService } from "../services/request.service";
+import {
+  getRequestDetails,
+  requestService,
+} from "../services/request.service";
 import {
   listPendingTripOrders,
   untrackPendingTripOrder,
@@ -97,8 +100,10 @@ async function cleanupAbandonedOrders(
         cleanupAttempts.delete(order.uid);
         if (isMounted()) {
           showToast(
-            error instanceof Error
-              ? `Unable to discard an unpaid trip order: ${error.message}`
+            error instanceof ApiError
+              ? error.message
+              : error instanceof Error
+                ? `Unable to discard an unpaid trip order: ${error.message}`
               : "Unable to discard an unpaid trip order. Please try again.",
             { title: "Order cleanup failed", variant: "error" },
           );

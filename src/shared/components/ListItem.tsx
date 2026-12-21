@@ -1,5 +1,11 @@
 import React from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
@@ -16,6 +22,7 @@ export interface ListItemProps {
   onDecrement?: () => void;
   // Support custom components in the right section (e.g. badges, locks)
   rightContent?: React.ReactNode; 
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
 export function ListItem({
@@ -30,12 +37,13 @@ export function ListItem({
   onIncrement,
   onDecrement,
   rightContent,
+  containerStyle,
 }: ListItemProps) {
   const { theme } = useUnistyles();
 
   return (
     <TouchableOpacity
-      style={styles.listItem}
+      style={[styles.listItem, containerStyle]}
       onPress={onPress}
       activeOpacity={0.7}
       disabled={!onPress}
@@ -120,13 +128,13 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
   },
   listItemTitle: {
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "bold",
     color: theme.colors.text,
     marginBottom: 4,
   },
   listItemSubtitle: {
-    fontSize: 14,
+    fontSize: theme.typography.body,
     color: theme.colors.muted,
   },
   listItemRight: {
@@ -134,7 +142,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
   },
   listItemRightText: {
-    fontSize: 14,
+    fontSize: theme.typography.body,
     fontWeight: "600",
     color: theme.colors.text,
     marginRight: theme.spacing.xs,
@@ -152,7 +160,7 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing.xs,
   },
   counterText: {
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "bold",
     color: theme.colors.text,
     marginHorizontal: theme.spacing.sm,

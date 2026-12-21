@@ -15,6 +15,11 @@ const openRequestSchema = z
             .number()
             .finite("Enter a valid item price.")
             .min(0, "Item prices cannot be negative."),
+          quantity: z
+            .number()
+            .int("Item quantities must be whole numbers.")
+            .min(1, "Item quantities must be at least 1.")
+            .max(99, "Item quantities cannot be more than 99."),
         }),
       )
       .min(1, "Please add at least one item."),

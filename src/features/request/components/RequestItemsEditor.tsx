@@ -2,17 +2,29 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import {
+  DEFAULT_PRICING_CURRENCY,
+  normalizeItemQuantity,
+} from "../../../shared/utils/pricing";
 import type { RequestItem } from "../types/request";
+import { QuantityStepper } from "./QuantityStepper";
 
 interface RequestItemsEditorProps {
   items: RequestItem[];
+  currency?: string;
   onRemoveItem: (id: string) => void;
+  onEditItem: (item: RequestItem) => void;
+  /** Saves an item changed in place, e.g. its quantity from the stepper. */
+  onChangeItem: (item: RequestItem) => void;
   onAddItem: () => void;
 }
 
 export function RequestItemsEditor({
   items,
+  currency = DEFAULT_PRICING_CURRENCY,
   onRemoveItem,
+  onEditItem,
+  onChangeItem,
   onAddItem,
 }: RequestItemsEditorProps) {
   const { theme } = useUnistyles();
@@ -21,66 +33,110 @@ export function RequestItemsEditor({
     <View>
       <Text style={styles.sectionTitle}>1. Add Items</Text>
       <Text style={styles.sectionSubtitle}>
-        List the items you need and an estimated price for each.
+        Add items with an estimated price and quantity. You can edit or remove
+        them anytime.
       </Text>
 
-      <View style={styles.table}>
-        <View style={styles.tableHeader}>
-          <Text style={[styles.tableHeaderText, { flex: 0.5 }]}>#</Text>
-          <Text style={[styles.tableHeaderText, { flex: 2 }]}>Item</Text>
-          <Text style={[styles.tableHeaderText, { flex: 3 }]}>
-            Description (brand, size, etc.)
-          </Text>
-          <Text
-            style={[
-              styles.tableHeaderText,
-              { flex: 1.5, textAlign: "right" },
-            ]}
-          >
-            Est. Price (CAD)
-          </Text>
-          <Text
-            style={[
-              styles.tableHeaderText,
-              { flex: 1, textAlign: "center" },
-            ]}
-          >
-            Action
+      {items.length > 0 ? (
+        <View style={styles.itemsList}>
+          <View style={styles.tableHeader}>
+            <Text style={[styles.headerCell, styles.indexColumn]}>#</Text>
+            <Text style={[styles.headerCell, styles.itemColumn]}>Item</Text>
+            <Text style={[styles.headerCell, styles.quantityColumn]}>Qty</Text>
+            <Text style={[styles.headerCell, styles.priceColumn]}>
+              Est. Total{"\n"}({currency})
+            </Text>
+            <Text style={[styles.headerCell, styles.actionsColumn]}>
+              Action
+            </Text>
+          </View>
+          {items.map((item, index) => {
+            const quantity = normalizeItemQuantity(item.quantity);
+            const unitPrice = Number(item.estimatedPrice);
+            return (
+            <View
+              key={item.id}
+              style={[
+                styles.itemRow,
+                index === items.length - 1 && styles.lastItemRow,
+              ]}
+            >
+              <View style={[styles.bodyCell, styles.indexColumn]}>
+                <Text style={styles.cellText}>{index + 1}</Text>
+              </View>
+              <View style={[styles.bodyCell, styles.itemColumn]}>
+                <Text style={styles.itemName} numberOfLines={2}>
+                  {item.name}
+                </Text>
+                {item.description ? (
+                  <Text style={styles.descriptionText} numberOfLines={2}>
+                    {item.description}
+                  </Text>
+                ) : null}
+              </View>
+              <View style={[styles.bodyCell, styles.quantityColumn]}>
+                <QuantityStepper
+                  size="compact"
+                  value={quantity}
+                  itemName={item.name}
+                  onChange={(nextQuantity) =>
+                    onChangeItem({ ...item, quantity: nextQuantity })
+                  }
+                />
+              </View>
+              <View style={[styles.bodyCell, styles.priceColumn]}>
+                <Text style={styles.itemPrice}>
+                  {(unitPrice * quantity).toFixed(2)}
+                </Text>
+                {quantity > 1 ? (
+                  <Text style={styles.unitPrice}>
+                    {unitPrice.toFixed(2)} each
+                  </Text>
+                ) : null}
+              </View>
+              <View style={[styles.bodyCell, styles.actionsColumn]}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${item.name}`}
+                  onPress={() => onEditItem(item)}
+                  style={styles.iconButton}
+                >
+                  <MaterialCommunityIcons
+                    name="pencil-outline"
+                    size={17}
+                    color={theme.colors.text}
+                  />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete ${item.name}`}
+                  onPress={() => onRemoveItem(item.id)}
+                  style={styles.iconButton}
+                >
+                  <MaterialCommunityIcons
+                    name="trash-can-outline"
+                    size={17}
+                    color={theme.colors.error}
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+            );
+          })}
+        </View>
+      ) : (
+        <View style={styles.emptyState}>
+          <MaterialCommunityIcons
+            name="cart-outline"
+            size={28}
+            color={theme.colors.muted}
+          />
+          <Text style={styles.emptyTitle}>No items added</Text>
+          <Text style={styles.emptyDescription}>
+            Add at least one item to continue.
           </Text>
         </View>
-
-        {items.map((item, index) => (
-          <View key={item.id} style={styles.tableRow}>
-            <Text style={[styles.tableCell, { flex: 0.5 }]}>{index + 1}</Text>
-            <Text style={[styles.tableCell, { flex: 2 }]} numberOfLines={2}>
-              {item.name}
-            </Text>
-            <Text style={[styles.tableCell, { flex: 3 }]} numberOfLines={3}>
-              {item.description}
-            </Text>
-            <View style={[styles.priceCell, { flex: 1.5 }]}>
-              <Text style={styles.priceSymbol}>$</Text>
-              <Text
-                style={[styles.tableCell, { textAlign: "right", flex: 1 }]}
-              >
-                {item.estimatedPrice}
-              </Text>
-            </View>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={`Remove ${item.name}`}
-              style={[styles.actionCell, { flex: 1 }]}
-              onPress={() => onRemoveItem(item.id)}
-            >
-              <MaterialCommunityIcons
-                name="trash-can-outline"
-                size={22}
-                color={theme.colors.text}
-              />
-            </TouchableOpacity>
-          </View>
-        ))}
-      </View>
+      )}
 
       <TouchableOpacity
         accessibilityRole="button"
@@ -100,80 +156,151 @@ export function RequestItemsEditor({
 
 const styles = StyleSheet.create((theme) => ({
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
     color: theme.colors.text,
-    marginBottom: 4,
+    fontSize: theme.typography.heading,
+    fontWeight: "bold",
+    marginBottom: theme.spacing.xs,
   },
   sectionSubtitle: {
-    fontSize: 14,
-    color: theme.colors.text,
-    opacity: 0.8,
+    color: theme.colors.muted,
+    fontSize: theme.typography.body,
     marginBottom: theme.spacing.md,
   },
-  table: {
-    borderWidth: 1,
+  itemsList: {
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
-    overflow: "hidden",
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
     marginBottom: theme.spacing.md,
+    overflow: "hidden",
   },
   tableHeader: {
+    alignItems: "stretch",
+    backgroundColor: theme.colors.requestSoft,
     flexDirection: "row",
-    backgroundColor: theme.colors.primarySoft,
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.xs,
-    borderBottomWidth: 1,
+  },
+  itemRow: {
+    alignItems: "flex-start",
+    backgroundColor: theme.colors.surface,
     borderBottomColor: theme.colors.border,
-  },
-  tableHeaderText: {
-    fontSize: 11,
-    fontWeight: "bold",
-    color: theme.colors.text,
-  },
-  tableRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  tableCell: {
-    fontSize: 13,
-    color: theme.colors.text,
-    paddingHorizontal: 2,
-  },
-  priceCell: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    paddingRight: theme.spacing.xs,
   },
-  priceSymbol: {
-    fontSize: 13,
-    fontWeight: "bold",
+  lastItemRow: {
+    borderBottomWidth: 0,
+  },
+  headerCell: {
     color: theme.colors.text,
+    borderRightColor: theme.colors.border,
+    borderRightWidth: 1,
+    fontSize: theme.typography.compact,
+    fontWeight: "700",
+    paddingHorizontal: 3,
+    paddingVertical: theme.spacing.xs,
+    textAlign: "center",
   },
-  actionCell: {
+  bodyCell: {
+    alignItems: "center",
+    borderRightColor: theme.colors.border,
+    borderRightWidth: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+    paddingVertical: theme.spacing.sm,
+  },
+  indexColumn: {
+    alignItems: "center",
+    width: 28,
+  },
+  itemColumn: {
+    alignItems: "flex-start",
+    flex: 1,
+    flexDirection: "column",
+    justifyContent: "flex-start",
+    minWidth: 0,
+  },
+  quantityColumn: {
+    alignItems: "center",
+    width: 72,
+  },
+  priceColumn: {
+    alignItems: "center",
+    flexDirection: "column",
+    width: 66,
+  },
+  actionsColumn: {
+    alignItems: "center",
+    borderRightWidth: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    width: 64,
+  },
+  cellText: {
+    color: theme.colors.text,
+    flexShrink: 1,
+    fontSize: theme.typography.caption,
+  },
+  descriptionText: {
+    color: theme.colors.muted,
+    flexShrink: 1,
+    fontSize: theme.typography.caption,
+  },
+  itemName: {
+    color: theme.colors.text,
+    flexShrink: 1,
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+  },
+  itemPrice: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+    fontWeight: "700",
+    flexShrink: 0,
+  },
+  unitPrice: {
+    color: theme.colors.muted,
+    fontSize: 10,
+    marginTop: 2,
+    textAlign: "center",
+  },
+  iconButton: {
     alignItems: "center",
     justifyContent: "center",
+    minHeight: 36,
+    minWidth: 28,
+  },
+  emptyState: {
+    alignItems: "center",
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radius.md,
+    gap: theme.spacing.xs,
+    marginBottom: theme.spacing.md,
+    padding: theme.spacing.lg,
+  },
+  emptyTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.sectionTitle,
+    fontWeight: "700",
+  },
+  emptyDescription: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.bodySmall,
+    textAlign: "center",
   },
   addButton: {
-    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-    borderStyle: "dashed",
+    borderColor: theme.colors.requestAccent,
     borderRadius: theme.radius.sm,
+    borderStyle: "dashed",
+    borderWidth: 1,
+    flexDirection: "row",
+    justifyContent: "center",
     marginBottom: theme.spacing.xl,
+    minHeight: 48,
   },
   addButtonText: {
-    fontSize: 16,
-    fontWeight: "bold",
     color: theme.colors.text,
+    fontSize: theme.typography.body,
+    fontWeight: "700",
     marginLeft: theme.spacing.sm,
   },
 }));

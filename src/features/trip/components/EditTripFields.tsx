@@ -1,19 +1,20 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { FormInput } from "../../../shared/components/FormInput";
 import type { City } from "../../../shared/city/types/city";
 import type { Store } from "../../../shared/store/types/store";
+import { formatStoreCoverage } from "../../../shared/store/formatStoreCoverage";
 import { EditTripDateTimeField } from "./EditTripDateTimeField";
 import {
   EditTripSelectionModal,
   type EditTripOption,
 } from "./EditTripSelectionModal";
-import { styles } from "./editTripFields.styles";
 import type { TripDetailsResponse } from "../types/trip";
 import type { EditTripFormValues } from "../types/editTripForm";
+import { getTripDepartureDayBounds } from "../utils/tripDate";
 
 type SelectionKind = "origin" | "destination" | "stores" | null;
 
@@ -40,6 +41,7 @@ export function EditTripFields({
   const destinationCity = cities.find(
     (city) => city.uid === form.destinationCityUid,
   );
+  const departureBounds = getTripDepartureDayBounds(form.departureAt);
   const selectedStores = useMemo(
     () => stores.filter((store) => form.stores.includes(store.uid)),
     [form.stores, stores],
@@ -51,9 +53,7 @@ export function EditTripFields({
   const storeOptions: EditTripOption[] = stores.map((store) => ({
     uid: store.uid,
     label: store.name,
-    description: [store.city?.name, store.province?.name]
-      .filter(Boolean)
-      .join(", "),
+    description: formatStoreCoverage(store),
   }));
   const selectedUids =
     selection === "origin"
@@ -110,19 +110,27 @@ export function EditTripFields({
 
         <Text style={styles.sectionTitle}>Trip Date &amp; Time</Text>
         <EditTripDateTimeField
-          label="Departure Date & Time"
+          label="Departure Date"
           value={form.departureAt}
+          dateOnly
           onChange={(departureAt) => onChange({ departureAt })}
         />
         <EditTripDateTimeField
           label="Order Cut-off Time"
           value={form.orderCutoffAt}
+          maximumDate={
+            departureBounds
+              ? new Date(departureBounds.endExclusive - 1)
+              : undefined
+          }
           onChange={(orderCutoffAt) => onChange({ orderCutoffAt })}
         />
         <EditTripDateTimeField
           label="Latest Delivery By"
           value={form.deliveryLatestBy}
-          minimumDate={new Date(form.departureAt)}
+          minimumDate={
+            departureBounds ? new Date(departureBounds.startAt) : undefined
+          }
           onChange={(deliveryLatestBy) => onChange({ deliveryLatestBy })}
         />
 
@@ -242,3 +250,88 @@ function SelectionField({
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  content: {
+    gap: theme.spacing.md,
+    paddingHorizontal: 0,
+    paddingBottom: theme.spacing.md,
+  },
+  notice: {
+    alignItems: "center",
+    backgroundColor: theme.colors.primarySoft,
+    borderRadius: theme.radius.sm,
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+    padding: theme.spacing.sm,
+  },
+  noticeText: {
+    color: theme.colors.text,
+    flex: 1,
+    fontSize: theme.typography.compact,
+  },
+  sectionTitle: {
+    borderTopColor: theme.colors.border,
+    borderTopWidth: 1,
+    color: theme.colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+    paddingTop: theme.spacing.sm,
+  },
+  row: {
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+  },
+  selectionContainer: {
+    flex: 1,
+    gap: theme.spacing.xs,
+  },
+  fieldLabel: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+    fontWeight: "600",
+  },
+  selectionField: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+    justifyContent: "space-between",
+    minHeight: 44,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  selectionValue: {
+    color: theme.colors.text,
+    flex: 1,
+    fontSize: theme.typography.compact,
+    fontWeight: "600",
+  },
+  capacityRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  stepper: {
+    alignItems: "center",
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flexDirection: "row",
+  },
+  stepperButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 38,
+    width: 40,
+  },
+  capacityValue: {
+    color: theme.colors.text,
+    fontSize: 12,
+    fontWeight: "700",
+    minWidth: 34,
+    textAlign: "center",
+  },
+}));

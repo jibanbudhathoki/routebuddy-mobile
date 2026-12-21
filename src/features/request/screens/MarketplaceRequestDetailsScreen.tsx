@@ -1,18 +1,16 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  Share,
-  Text,
-  View,
-} from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "../../../shared/api/apiClient";
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useToast } from "../../../shared/components/ToastProvider";
+import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
 import {
   messageKeys,
   useCreateConversation,
@@ -20,89 +18,86 @@ import {
 import { messageService } from "../../messages/services/messageService";
 import { createRequestOfferMessage } from "../../messages/utils/requestOfferMessage";
 import { useSubmitRequestOffer } from "../hooks/useRequestOffers";
+import { MarketplaceRequestDetailsHeader } from "../components/MarketplaceRequestDetailsHeader";
+import { MarketplaceRequestInformation } from "../components/MarketplaceRequestInformation";
+import { MarketplaceRequestOverview } from "../components/MarketplaceRequestOverview";
+import { MarketplaceRequestRouteCard } from "../components/MarketplaceRequestRouteCard";
 import { RequestContactOptionsModal } from "../components/RequestContactOptionsModal";
-import { RequestDetailsOverview } from "../components/RequestDetailsOverview";
 import { RequestDetailsSummary } from "../components/RequestDetailsSummary";
 import { MarketplaceRequestItems } from "../components/MarketplaceRequestItems";
+import { RequestStatusTimeline } from "../components/RequestStatusTimeline";
 import { SendRequestOfferModal } from "../components/SendRequestOfferModal";
 import { useRequestDetails } from "../hooks/useRequestDetails";
-import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
-import { styles } from "./marketplaceRequestDetailsScreen.styles";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { useMarketplaceRequestDetailsActions } from "../hooks/useMarketplaceRequestDetailsActions";
+import { useCurrentUserUid } from "../../auth/hooks/useCurrentUserUid";
 
 export function MarketplaceRequestDetailsScreen() {
   const router = useRouter();
   const { uid } = useLocalSearchParams<{ uid?: string }>();
   const { theme } = useUnistyles();
   const { showToast } = useToast();
+  const unreadCount = useUnreadNotificationCount();
+  const {
+    uid: currentUserUid,
+    isLoading: isLoadingCurrentUser,
+    error: currentUserError,
+  } = useCurrentUserUid();
   const queryClient = useQueryClient();
   const [contactOptionsVisible, setContactOptionsVisible] = useState(false);
   const [offerModalVisible, setOfferModalVisible] = useState(false);
   const createConversation = useCreateConversation();
   const requestUid = typeof uid === "string" ? uid : "";
   const submitOffer = useSubmitRequestOffer(requestUid);
-  const { data: request, error, isLoading, refetch } = useRequestDetails(requestUid);
-  const firstStoreName = request?.stores?.[0]?.name;
-  const title = firstStoreName
-    ? `${firstStoreName} Items`
-    : "Request Items";
+  const {
+    data: request,
+    error,
+    isLoading,
+    isRefetching,
+    refetch,
+  } = useRequestDetails(requestUid);
+  const storeImageMap = useStoreImageMap();
+  const hasVerifiedCurrentUser = Boolean(
+    currentUserUid && !isLoadingCurrentUser && !currentUserError,
+  );
+  const isOwner = Boolean(
+    request?.requester.uid &&
+      currentUserUid &&
+      request.requester.uid === currentUserUid,
+  );
+  const { handleMessageRequester, shareRequest } =
+    useMarketplaceRequestDetailsActions(request, createConversation, showToast);
+
+  useEffect(() => {
+    if (currentUserError) {
+      showToast("Unable to verify ownership. Request actions are disabled.");
+    }
+  }, [currentUserError, showToast]);
 
   return (
-    <AppScreen>
+    <AppScreen includeBottomSafeArea={false}>
       <View style={styles.screen}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={() => router.back()}
-            style={styles.headerAction}
-          >
-            <MaterialCommunityIcons
-              name="chevron-left"
-              size={25}
-              color={theme.colors.text}
-            />
-          </Pressable>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {title}
-          </Text>
-          <View style={styles.headerActions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Share request"
-              accessibilityState={{ disabled: !request }}
-              disabled={!request}
-              onPress={() => void shareRequest()}
-              style={styles.headerAction}
-            >
-              <MaterialCommunityIcons
-                name="share-variant-outline"
-                size={20}
-                color={theme.colors.text}
-              />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close request details"
-              onPress={() => router.back()}
-              style={styles.headerAction}
-            >
-              <MaterialCommunityIcons
-                name="close"
-                size={21}
-                color={theme.colors.text}
-              />
-            </Pressable>
-          </View>
-        </View>
+        <MarketplaceRequestDetailsHeader
+          unreadCount={unreadCount}
+          onBack={() => router.back()}
+          onNotificationsPress={() => router.push("/notifications")}
+          onSharePress={() => void shareRequest()}
+          shareDisabled={!request}
+        />
 
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={requestUid ? (
+            <AppRefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => void refetch()}
+              color={theme.colors.requestAccent}
+            />
+          ) : undefined}
         >
           {isLoading ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>Loading request items...</Text>
-            </View>
+            <SkeletonLoader variant="detail" rows={3} />
           ) : error || !request ? (
             <View style={styles.stateCard}>
               <Text style={styles.stateTitle}>
@@ -126,34 +121,52 @@ export function MarketplaceRequestDetailsScreen() {
             </View>
           ) : (
             <View style={styles.sections}>
-              <RequestDetailsOverview request={request} />
+              <MarketplaceRequestOverview
+                request={request}
+                storeImageMap={storeImageMap}
+              />
+              <MarketplaceRequestRouteCard
+                request={request}
+                storeImageMap={storeImageMap}
+                afterRoute={<RequestStatusTimeline request={request} />}
+              />
+              <MarketplaceRequestInformation request={request} />
               <MarketplaceRequestItems request={request} />
               <RequestDetailsSummary request={request} />
             </View>
           )}
         </ScrollView>
 
-        {request && !isLoading && !error ? (
+        {request && !isLoading && !error && hasVerifiedCurrentUser ? (
           <View style={styles.footer}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setContactOptionsVisible(true)}
+              onPress={() => {
+                if (isOwner) {
+                  router.push({
+                    pathname: "/request-details",
+                    params: { uid: request.uid },
+                  });
+                } else {
+                  setContactOptionsVisible(true);
+                }
+              }}
               style={styles.messageButton}
             >
               <MaterialCommunityIcons
-                name="message-processing-outline"
+                name={isOwner ? "clipboard-text-outline" : "message-processing-outline"}
                 size={19}
                 color={theme.colors.onPrimary}
               />
               <Text style={styles.messageButtonText}>
-                Message Requester
+                {isOwner ? "Manage request" : "Message Requester"}
               </Text>
             </Pressable>
           </View>
         ) : null}
       </View>
       <RequestContactOptionsModal
-        visible={contactOptionsVisible}
+        visible={contactOptionsVisible && !isOwner}
         onClose={() => setContactOptionsVisible(false)}
         onMessage={() => {
           setContactOptionsVisible(false);
@@ -165,7 +178,7 @@ export function MarketplaceRequestDetailsScreen() {
         }}
       />
       <SendRequestOfferModal
-        visible={offerModalVisible}
+        visible={offerModalVisible && !isOwner}
         latestDeliveryBy={request?.latestDeliveryBy ?? ""}
         isSubmitting={submitOffer.isPending}
         onClose={() => setOfferModalVisible(false)}
@@ -174,6 +187,14 @@ export function MarketplaceRequestDetailsScreen() {
           showToast(message);
         }}
         onSubmit={async (payload) => {
+          if (!hasVerifiedCurrentUser) {
+            showToast("Unable to verify ownership. The offer was not sent.");
+            return;
+          }
+          if (isOwner) {
+            showToast("You cannot make an offer on your own request.");
+            return;
+          }
           if (!request?.requester.uid) {
             showToast("Requester details are unavailable, so the offer cannot be sent.");
             return;
@@ -210,14 +231,23 @@ export function MarketplaceRequestDetailsScreen() {
               payload.message?.trim()
                 ? `Driver's message: ${payload.message.trim()}`
                 : "",
-              "Open the request details to review and accept this offer.",
+              "Use the buttons below to accept or reject this offer.",
             ]
               .filter(Boolean)
               .join("\n\n");
 
             await messageService.sendMessage(conversation.id, {
               content: createRequestOfferMessage(
-                { requestUid: request.uid, offerUid: offer.data.uid },
+                {
+                  requestUid: request.uid,
+                  offerUid: offer.data.uid,
+                  proposedLatestBy:
+                    offer.data.proposedLatestBy ?? payload.proposedLatestBy,
+                  driverMessage:
+                    offer.data.message?.trim() ||
+                    payload.message?.trim() ||
+                    "",
+                },
                 offerMessage,
               ),
               type: "text",
@@ -226,11 +256,15 @@ export function MarketplaceRequestDetailsScreen() {
               queryKey: messageKeys.conversations(),
             });
             await refetch();
-            showToast("Your offer and message were sent to the requester.");
+            showToast("Your offer and message were sent to the requester.", {
+              variant: "success",
+            });
           } catch (failure) {
             showToast(
               failure instanceof Error
-                ? `Your offer was submitted, but its message could not be sent: ${failure.message}`
+                ? failure instanceof ApiError
+                  ? failure.message
+                  : `Your offer was submitted, but its message could not be sent: ${failure.message}`
                 : "Your offer was submitted, but its message could not be sent.",
             );
           }
@@ -238,53 +272,73 @@ export function MarketplaceRequestDetailsScreen() {
       />
     </AppScreen>
   );
-
-  async function handleMessageRequester() {
-    if (createConversation.isPending) {
-      return;
-    }
-    if (!request?.requester.uid) {
-      showToast("Requester details are unavailable for this request.");
-      return;
-    }
-
-    try {
-      const conversation = await createConversation.mutateAsync({
-        requestId: request.uid,
-        userId: request.requester.uid,
-      });
-      router.push({
-        pathname: "/chat/[id]",
-        params: {
-          id: conversation.id,
-          requestUid: request.uid,
-          recipientName:
-            request.requester.name ?? request.requester.fName ?? "Requester",
-        },
-      });
-    } catch (failure) {
-      showToast(
-        failure instanceof Error
-          ? failure.message
-          : "Unable to start a conversation with the requester.",
-      );
-    }
-  }
-
-  async function shareRequest() {
-    if (!request) return;
-    try {
-      const link = createSharedDetailLink("request", request.uid);
-      await Share.share({
-        message: `Request: ${request.origin} to ${request.destination}.\n${link}`,
-        url: link,
-      });
-    } catch (failure) {
-      showToast(
-        failure instanceof Error
-          ? failure.message
-          : "Unable to share this request.",
-      );
-    }
-  }
 }
+
+const styles = StyleSheet.create((theme) => ({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    gap: theme.spacing.sm,
+    paddingBottom: theme.spacing.sm,
+    paddingTop: theme.spacing.xs,
+  },
+  sections: {
+    gap: theme.spacing.sm,
+  },
+  stateCard: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.lg,
+  },
+  stateTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.sectionTitle,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  stateText: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: theme.colors.request,
+    borderRadius: theme.radius.sm,
+    marginTop: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+  },
+  retryButtonText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.caption,
+    fontWeight: "600",
+  },
+  footer: {
+    borderTopColor: theme.colors.border,
+    borderTopWidth: 1,
+    paddingBottom: theme.spacing.xs,
+    paddingTop: theme.spacing.xs,
+  },
+  messageButton: {
+    alignItems: "center",
+    backgroundColor: theme.colors.request,
+    borderRadius: 6,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    height: 42,
+    justifyContent: "center",
+  },
+  disabledButton: {
+    opacity: 0.65,
+  },
+  messageButtonText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+  },
+}));

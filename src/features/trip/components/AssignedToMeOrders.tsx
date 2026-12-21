@@ -1,15 +1,18 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { Pressable, Text, View } from "react-native";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
+import { RequestCard } from "../../../shared/components/RequestCard";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { formatUtcDate } from "../../../shared/utils/utcDateFormat";
 import { useListMyAssignedRequests } from "../../request/hooks/useListMyAssignedRequests";
-import { RequesterAvatar } from "./TripOrdersSection";
-import { styles } from "./assignedToMeOrders.styles";
 
 export function AssignedToMeOrders() {
   const router = useRouter();
   const { theme } = useUnistyles();
+  const storeImageMap = useStoreImageMap();
   const {
     data: orders = [],
     error,
@@ -18,12 +21,7 @@ export function AssignedToMeOrders() {
   } = useListMyAssignedRequests();
 
   if (isLoading) {
-    return (
-      <View style={styles.stateCard}>
-        <ActivityIndicator color={theme.colors.text} />
-        <Text style={styles.stateText}>Loading orders assigned to you...</Text>
-      </View>
-    );
+    return <SkeletonLoader variant="list" rows={3} />;
   }
 
   if (error) {
@@ -61,50 +59,66 @@ export function AssignedToMeOrders() {
   }
 
   return (
-    <View style={styles.orderList}>
-      {orders.map((order) => (
-        <Pressable
-          key={order.uid}
-          accessibilityRole="button"
-          accessibilityLabel={`View order from ${order.requester.name}`}
-          onPress={() =>
-            router.push({
-              pathname: "/trip-order/[uid]",
-              params: { uid: order.uid },
-            })
-          }
-          style={({ pressed }) => [
-            styles.orderCard,
-            pressed && styles.orderCardPressed,
-          ]}
-        >
-          <RequesterAvatar
-            name={order.requester.name}
-            photoUrl={order.requester.photoUrl ?? null}
+    <View>
+      {orders.map((order) => {
+        return (
+          <RequestCard
+            key={order.uid}
+            requesterName={order.requester.name}
+            requesterPhotoUrl={order.requester.photoUrl}
+            status={order.status}
+            origin={order.origin}
+            destination={order.destination}
+            neededDate={formatUtcDate(order.neededBy)}
+            latestDate={formatUtcDate(order.latestDeliveryBy)}
+            stores={order.stores}
+            totalCost={order.totalCost ?? "-"}
+            storeImagesByName={storeImageMap.byName}
+            detailsLabel="Order Details"
+            detailsAccessibilityLabel={`View order from ${order.requester.name}`}
+            onDetailsPress={() =>
+              router.push({
+                pathname: "/trip-order/[uid]",
+                params: {
+                  uid: order.uid,
+                  workflow: "order",
+                },
+              })
+            }
           />
-          <View style={styles.orderSummary}>
-            <Text numberOfLines={1} style={styles.requesterName}>
-              {order.requester.name}
-            </Text>
-            <Text numberOfLines={1} style={styles.route}>
-              {order.origin} → {order.destination}
-            </Text>
-            <Text style={styles.orderStatus}>{formatStatus(order.status)}</Text>
-          </View>
-          <Text style={styles.total}>{order.totalCost}</Text>
-          <MaterialCommunityIcons
-            name="chevron-right"
-            size={20}
-            color={theme.colors.muted}
-          />
-        </Pressable>
-      ))}
+        );
+      })}
     </View>
   );
 }
 
-function formatStatus(status: string) {
-  return status.replace(/[_-]/g, " ").replace(/\b\w/g, (letter) =>
-    letter.toUpperCase(),
-  );
-}
+const styles = StyleSheet.create((theme) => ({
+  stateCard: {
+    alignItems: "center",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.lg,
+  },
+  stateTitle: {
+    color: theme.colors.text,
+    fontSize: 14,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  stateText: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    textAlign: "center",
+  },
+  retryButton: {
+    padding: theme.spacing.xs,
+  },
+  retryText: {
+    color: theme.colors.text,
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+  },
+}));

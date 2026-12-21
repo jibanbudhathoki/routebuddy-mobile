@@ -1,4 +1,3 @@
-import React from "react";
 import { useRouter } from "expo-router";
 import { StoreSelectionScreen as SharedStoreSelectionScreen } from "../../../shared/components/StoreSelectionScreen";
 import { useTripCreation } from "../context/TripCreationContext";
@@ -12,6 +11,8 @@ export function SelectStoreScreen() {
   return (
     <SharedStoreSelectionScreen
       initialSelectedStores={tripData.stores || []}
+      cityUid={tripData.originCityUid}
+      onClose={() => router.back()}
       onSave={(selectedStores) => {
         if (selectedStores.length === 0) {
           showToast("Select at least one store to continue.");

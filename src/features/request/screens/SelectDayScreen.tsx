@@ -1,11 +1,12 @@
-import React from "react";
 import { useRouter } from "expo-router";
 import { DateSelectionScreen } from "../../../shared/components/DateSelectionScreen";
+import { useUnistyles } from "react-native-unistyles";
 import { useRequestCreation } from "../context/RequestCreationContext";
 import { useToast } from "../../../shared/components/ToastProvider";
 
 export function SelectDayScreen() {
   const router = useRouter();
+  const { theme } = useUnistyles();
   const { requestData, updateRequestData } = useRequestCreation();
   const { showToast } = useToast();
 
@@ -35,6 +36,7 @@ export function SelectDayScreen() {
       headerTitle="Select Day"
       title={"Select the day you need\nyour items."}
       initialDate={initialDate}
+      accentColor={theme.colors.requestAccent}
       onContinue={handleContinue}
       onClose={() => router.back()}
     />

@@ -12,8 +12,10 @@ import { useRef, useState } from "react";
 
 import type { ChatMediaFile, ChatMediaMessageType } from "../types/chatMedia.types";
 import { useSendConversationMessage, useUploadChatMedia } from "./useMessages";
+import type { useChatPreviews } from "./useChatPreviews";
 
 interface UseChatMediaOptions {
+  startPreview: ReturnType<typeof useChatPreviews>["startPreview"];
   conversationId: string;
   replyToUid?: string;
   onSent: () => void;
@@ -22,6 +24,7 @@ interface UseChatMediaOptions {
 
 export function useChatMedia({
   conversationId,
+  startPreview,
   replyToUid,
   onSent,
   onError,
@@ -34,25 +37,53 @@ export function useChatMedia({
   const [isSendingImageBatch, setIsSendingImageBatch] = useState(false);
   const imageBatchInProgress = useRef(false);
 
-  async function sendFile(file: ChatMediaFile, type: ChatMediaMessageType) {
+  async function sendFiles(files: ChatMediaFile[], type: ChatMediaMessageType) {
     if (upload.isPending || sendMessage.isPending) return;
     const maximumSize = type === "image" ? 20 : 30;
-    if (file.size && file.size > maximumSize * 1024 * 1024) {
-      onError(new Error(`Choose a file smaller than ${maximumSize} MB.`));
-      return;
-    }
-
-    try {
-      const uploaded = await upload.mutateAsync(file);
-      await sendMessage.mutateAsync({
-        content: uploaded.mediaKey,
+    let failure: Error | undefined;
+    let sentAny = false;
+    const queue = files.flatMap((file) => {
+      if (file.size && file.size > maximumSize * 1024 * 1024) {
+        failure = new Error(`Choose a file smaller than ${maximumSize} MB.`);
+        return [];
+      }
+      const finish = startPreview({
         type,
-        replyToUid,
+        mediaUrl: file.uri,
+        text: type === "image" ? "Photo" : "Voice message",
+        replyToUid: replyToUid ?? null,
       });
-      onSent();
-    } catch (failure) {
-      onError(toError(failure, "Unable to send this attachment."));
+      return [{ file, finish }];
+    });
+
+    // Upload two files at a time, but publish messages in selection order.
+    for (let i = 0; i < queue.length; i += 2) {
+      const batch = queue.slice(i, i + 2).map(({ file, finish }) => ({
+        finish,
+        result: upload.mutateAsync(file).then(
+          (uploaded) => ({ uploaded }),
+          (error: unknown) => ({ error }),
+        ),
+      }));
+      for (const { finish, result } of batch) {
+        try {
+          const outcome = await result;
+          if ("error" in outcome) throw outcome.error;
+          const sent = await sendMessage.mutateAsync({
+            content: outcome.uploaded.mediaKey,
+            type,
+            replyToUid,
+          });
+          finish(sent);
+          sentAny = true;
+        } catch (error) {
+          finish();
+          failure = toError(error, "Unable to send this attachment.");
+        }
+      }
     }
+    if (sentAny) onSent();
+    if (failure) onError(failure);
   }
 
   async function pickImage() {
@@ -70,20 +101,10 @@ export function useChatMedia({
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         allowsMultipleSelection: true,
-        quality: 0.85,
+        quality: 0.7,
       });
       if (result.canceled) return;
-      for (const image of result.assets) {
-        await sendFile(
-          makeFile(
-            image.uri,
-            image.fileName,
-            image.mimeType,
-            image.fileSize,
-          ),
-          "image",
-        );
-      }
+      await sendFiles(result.assets.map(makeImageFile), "image");
     } catch (failure) {
       onError(toError(failure, "Unable to open the photo library."));
     } finally {
@@ -101,15 +122,12 @@ export function useChatMedia({
       }
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ["images"],
-        quality: 0.85,
+        quality: 0.7,
       });
       if (result.canceled) return;
       const image = result.assets[0];
       if (!image) return;
-      await sendFile(
-        makeFile(image.uri, image.fileName, image.mimeType, image.fileSize),
-        "image",
-      );
+      await sendFiles([makeImageFile(image)], "image");
     } catch (failure) {
       onError(toError(failure, "Unable to open the camera."));
     }
@@ -129,7 +147,7 @@ export function useChatMedia({
         onError(new Error("Choose an audio file to send."));
         return;
       }
-      await sendFile(file, "voice");
+      await sendFiles([file], "voice");
     } catch (failure) {
       onError(toError(failure, "Unable to open audio files."));
     }
@@ -183,12 +201,14 @@ export function useChatMedia({
       if (!recorder.uri) {
         throw new Error("The voice recording could not be saved.");
       }
-      await sendFile(
-        makeFile(
-          recorder.uri,
-          `voice-message-${Date.now()}.m4a`,
-          "audio/mp4",
-        ),
+      await sendFiles(
+        [
+          makeFile(
+            recorder.uri,
+            `voice-message-${Date.now()}.m4a`,
+            "audio/mp4",
+          ),
+        ],
         "voice",
       );
     } catch (failure) {
@@ -206,6 +226,14 @@ export function useChatMedia({
     isUploading:
       isSendingImageBatch || upload.isPending || sendMessage.isPending,
     recordingDuration: Math.floor(recorderState.durationMillis / 1000),
+  };
+}
+
+function makeImageFile(image: ImagePicker.ImagePickerAsset): ChatMediaFile {
+  return {
+    ...makeFile(image.uri, image.fileName, image.mimeType, image.fileSize),
+    width: image.width,
+    height: image.height,
   };
 }
 

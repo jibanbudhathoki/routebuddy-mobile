@@ -2,17 +2,26 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import {
+  DEFAULT_PRICING_CURRENCY,
+  formatItemNameWithQuantity,
+  getItemLineTotal,
+} from "../../../shared/utils/pricing";
 import type { RequestItem } from "../types/request";
 
 interface OrderSummaryItemsListProps {
   items: RequestItem[];
+  currency?: string;
   onRemoveItem: (id: string) => void;
+  onEditItem: (item: RequestItem) => void;
   onAddAnother: () => void;
 }
 
 export function OrderSummaryItemsList({
   items,
+  currency = DEFAULT_PRICING_CURRENCY,
   onRemoveItem,
+  onEditItem,
   onAddAnother,
 }: OrderSummaryItemsListProps) {
   const { theme } = useUnistyles();
@@ -27,7 +36,7 @@ export function OrderSummaryItemsList({
             </View>
             <View style={styles.itemDetails}>
               <Text style={styles.itemName} numberOfLines={1}>
-                {item.name}
+                {formatItemNameWithQuantity(item.name, item.quantity)}
               </Text>
               {!!item.description && (
                 <Text style={styles.itemDescription} numberOfLines={2}>
@@ -36,23 +45,37 @@ export function OrderSummaryItemsList({
               )}
             </View>
             <View style={styles.priceContainer}>
-              <Text style={styles.priceSymbol}>$</Text>
-              <Text style={styles.priceText}>
-                {parseFloat(item.estimatedPrice).toFixed(2)}
+              <Text style={styles.priceText} numberOfLines={1}>
+                {currency}{" "}
+                {(getItemLineTotal(item.estimatedPrice, item.quantity) ?? 0).toFixed(2)}
               </Text>
             </View>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={`Remove ${item.name}`}
-              style={styles.deleteButton}
-              onPress={() => onRemoveItem(item.id)}
-            >
-              <MaterialCommunityIcons
-                name="trash-can-outline"
-                size={22}
-                color={theme.colors.text}
-              />
-            </TouchableOpacity>
+            <View style={styles.actions}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${item.name}`}
+                style={styles.actionButton}
+                onPress={() => onEditItem(item)}
+              >
+                <MaterialCommunityIcons
+                  name="pencil-outline"
+                  size={20}
+                  color={theme.colors.text}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${item.name}`}
+                style={styles.actionButton}
+                onPress={() => onRemoveItem(item.id)}
+              >
+                <MaterialCommunityIcons
+                  name="trash-can-outline"
+                  size={20}
+                  color={theme.colors.error}
+                />
+              </TouchableOpacity>
+            </View>
           </View>
         ))}
       </View>
@@ -91,7 +114,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   itemNumberBadge: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: theme.radius.sm,
     height: 32,
     justifyContent: "center",
@@ -106,6 +129,7 @@ const styles = StyleSheet.create((theme) => ({
   itemDetails: {
     flex: 1,
     marginRight: theme.spacing.sm,
+    minWidth: 0,
   },
   itemName: {
     color: theme.colors.text,
@@ -121,26 +145,34 @@ const styles = StyleSheet.create((theme) => ({
   priceContainer: {
     alignItems: "center",
     flexDirection: "row",
+    flexShrink: 1,
     justifyContent: "flex-end",
     marginRight: theme.spacing.md,
-    width: 60,
-  },
-  priceSymbol: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "bold",
-    marginRight: 4,
+    minWidth: 0,
+    width: 84,
   },
   priceText: {
     color: theme.colors.text,
-    fontSize: 16,
+    flexShrink: 1,
+    fontSize: 12,
+    fontWeight: "600",
+    minWidth: 0,
   },
-  deleteButton: {
+  actions: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+  },
+  actionButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 40,
+    minWidth: 36,
     padding: theme.spacing.xs,
   },
   addAnotherButton: {
     alignItems: "center",
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.requestAccent,
     borderRadius: theme.radius.sm,
     borderStyle: "dashed",
     borderWidth: 1,

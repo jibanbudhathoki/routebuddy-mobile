@@ -1,15 +1,11 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BackHandler,
   ScrollView,
-  Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { PaymentSuccessDetails } from "../components/PaymentSuccessDetails";
 import { useCreateOrderConversation } from "../../messages/hooks/useCreateOrderConversation";
@@ -17,9 +13,19 @@ import { useRequestCreation } from "../../request/context/RequestCreationContext
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { useStores } from "../../../shared/store/hooks/useStores";
 import { useToast } from "../../../shared/components/ToastProvider";
-import { calculateEstimate } from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { createTripOrderMessage } from "../../messages/utils/requestOfferMessage";
+import { usePaymentSuccessRequestSummary } from "../hooks/usePaymentSuccessRequestSummary";
+import {
+  formatCurrency,
+  formatDateTime,
+  formatProvince,
+} from "../utils/paymentSuccessFormatters";
+import { StyleSheet } from "react-native-unistyles";
+import {
+  formatItemNameWithQuantity,
+  getItemLineTotal,
+} from "../../../shared/utils/pricing";
 
 export function PaymentSuccessScreen() {
   const insets = useSafeAreaInsets();
@@ -31,13 +37,17 @@ export function PaymentSuccessScreen() {
     useLocalSearchParams<{ requestUid?: string }>();
   const requestUid =
     typeof routeRequestUid === "string" ? routeRequestUid : "";
-  const { resultType, clearRequestDraft } = useLocalSearchParams<{
+  const {
+    resultType,
+    clearRequestDraft,
+    totalCost: fallbackTotalCost,
+  } = useLocalSearchParams<{
     resultType?: string;
     clearRequestDraft?: string;
+    totalCost?: string;
   }>();
   const isRequestPublished = resultType === "request-published";
   const shouldClearRequestDraft = clearRequestDraft === "true";
-  const { theme } = useUnistyles();
   const { showToast } = useToast();
   const {
     requestData,
@@ -54,14 +64,17 @@ export function PaymentSuccessScreen() {
     useState<number | null>(null);
   const conversationAttempted = useRef(false);
 
+  const requestSummary = usePaymentSuccessRequestSummary({
+    requestUid,
+    isRequestPublished,
+    fallbackTotalCost,
+  });
+
   const items = requestData.items || [];
-  const { subtotal, serviceFee, taxes, total } = calculateEstimate(items);
   const currentTripOrderTotal =
     tripOrderConversation?.orderUid === orderUid
       ? Number(tripOrderConversation.total)
       : null;
-  const isTripOrder =
-    currentTripOrderTotal !== null || confirmedTripOrderTotal !== null;
 
   useEffect(() => {
     if (
@@ -77,14 +90,11 @@ export function PaymentSuccessScreen() {
     requestData.stores?.includes(store.uid),
   );
   const storeName = selectedStore?.name || "Unknown Store";
-  const storeNameParts = storeName.split(" ");
-  const storeLogoText = storeNameParts[0]?.toUpperCase() || "STORE";
-  const storeLogoSubText = storeNameParts.slice(1).join(" ").toUpperCase();
-  const originCity = selectedStore?.city;
+  const originCity = selectedStore?.cities?.[0];
   const destinationCity = cities.find(
     (city) => city.uid === requestData.deliveryCityUid,
   );
-  const routeText = `${originCity?.name || "Origin"}${formatProvince(selectedStore?.province)} → ${destinationCity?.name || "Destination"}${formatProvince(destinationCity?.province)}`;
+  const routeText = `${originCity?.name || "Origin"}${formatProvince(selectedStore?.provinces?.[0])} → ${destinationCity?.name || "Destination"}${formatProvince(destinationCity?.province)}`;
 
   const startDriverConversation = useCallback(async () => {
     if (!tripOrderConversation) return;
@@ -95,9 +105,9 @@ export function PaymentSuccessScreen() {
 
     const itemLines = tripOrderConversation.items.map((item) => {
       const description = item.description ? ` (${item.description})` : "";
-      const price = Number(item.estimatedPrice);
-      const priceText = Number.isFinite(price) ? ` — $${formatCurrency(price)}` : "";
-      return `• ${item.name}${description}${priceText}`;
+      const price = getItemLineTotal(item.estimatedPrice, item.quantity);
+      const priceText = price !== null ? ` — CAD ${formatCurrency(price)}` : "";
+      return `• ${formatItemNameWithQuantity(item.name, item.quantity)}${description}${priceText}`;
     });
     const paymentMessage = [
       "NEW PAID SHOPPING ORDER",
@@ -115,7 +125,7 @@ export function PaymentSuccessScreen() {
         ? `\nRequester notes: ${tripOrderConversation.notes.trim()}`
         : "",
       "",
-      `Total paid: $${formatCurrency(tripOrderConversation.total)} CAD`,
+      `Total paid: CAD ${formatCurrency(tripOrderConversation.total)}`,
       "",
       "Payment is secured. Please review the list and accept or reject the order.",
     ]
@@ -171,7 +181,7 @@ export function PaymentSuccessScreen() {
 
   const handleGoHome = useCallback(() => {
     if (shouldClearRequestDraft) resetRequestData();
-    router.replace("/(tabs)/index");
+    router.dismissTo("/(tabs)");
   }, [resetRequestData, router, shouldClearRequestDraft]);
 
   const handleViewDetails = useCallback(() => {
@@ -209,17 +219,18 @@ export function PaymentSuccessScreen() {
     shouldClearRequestDraft,
   ]);
 
-  useEffect(() => {
-    if (!shouldClearRequestDraft) return;
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      () => {
-        handleGoHome();
-        return true;
-      },
-    );
-    return () => subscription.remove();
-  }, [handleGoHome, shouldClearRequestDraft]);
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => {
+          handleGoHome();
+          return true;
+        },
+      );
+      return () => subscription.remove();
+    }, [handleGoHome]),
+  );
 
   return (
     <View
@@ -231,22 +242,6 @@ export function PaymentSuccessScreen() {
         },
       ]}
     >
-      <View style={styles.header}>
-        <View style={styles.headerSpacer} />
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Close payment confirmation"
-          style={styles.headerButton}
-          onPress={handleGoHome}
-        >
-          <MaterialCommunityIcons
-            name="close"
-            size={28}
-            color={theme.colors.text}
-          />
-        </TouchableOpacity>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -254,17 +249,22 @@ export function PaymentSuccessScreen() {
         <PaymentSuccessDetails
           isRequestPublished={isRequestPublished}
           storeName={storeName}
-          storeLogoText={storeLogoText}
-          storeLogoSubText={storeLogoSubText}
+          storeImage={selectedStore?.image}
           routeText={routeText}
           neededBy={requestData.dayNeeded}
           latestDeliveryTime={requestData.latestDeliveryTime}
-          itemCount={items.length}
-          subtotal={subtotal}
-          serviceFee={serviceFee}
-          taxes={taxes}
-          total={currentTripOrderTotal ?? confirmedTripOrderTotal ?? total}
-          showEstimatedBreakdown={!isTripOrder}
+          itemCount={
+            isRequestPublished ? requestSummary.itemCount : items.length
+          }
+          subtotal={isRequestPublished ? requestSummary.subtotal : null}
+          serviceFee={isRequestPublished ? requestSummary.serviceFee : null}
+          taxes={isRequestPublished ? requestSummary.taxes : null}
+          total={
+            isRequestPublished
+              ? requestSummary.total
+              : currentTripOrderTotal ?? confirmedTripOrderTotal
+          }
+          showRequestBreakdown={isRequestPublished}
           conversationError={conversationError}
           isCreatingConversation={isCreatingConversation}
           onRetryConversation={retryDriverConversation}
@@ -276,46 +276,13 @@ export function PaymentSuccessScreen() {
   );
 }
 
-function formatProvince(province?: string | { name: string }) {
-  const name = typeof province === "string" ? province : province?.name;
-  return name ? `, ${name}` : "";
-}
-
-function formatCurrency(value: string | number) {
-  const amount = Number(value);
-  return Number.isFinite(amount) ? amount.toFixed(2) : "Not available";
-}
-
-function formatDateTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Not specified"
-    : date.toLocaleString(undefined, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      });
-}
-
 const styles = StyleSheet.create((theme) => ({
   container: {
     backgroundColor: theme.colors.surface,
     flex: 1,
   },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-  },
-  headerSpacer: {
-    width: 40,
-  },
-  headerButton: {
-    padding: theme.spacing.xs,
-  },
   scrollContent: {
     paddingBottom: theme.spacing.xl,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
   },
 }));

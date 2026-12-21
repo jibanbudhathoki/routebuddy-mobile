@@ -3,7 +3,6 @@ import { apiRequest } from "../../api/apiClient";
 import {
   addressDeleteResponseSchema,
   addressCreateResponseSchema,
-  addressListResponseSchema,
   addressMutationResponseSchema,
   createAddressSchema,
   updateAddressSchema,
@@ -17,15 +16,15 @@ import type {
 
 export const addressService = {
   getAddresses: async (): Promise<Address[]> => {
-    const response = await apiRequest<unknown>(
+    const response = await apiRequest<{
+      success?: boolean;
+      message?: string;
+      data: Address[];
+    }>(
       apiEndpoints.profile.listAllAddresses,
       { method: "GET" },
     );
-    const parsed = addressListResponseSchema.parse(response);
-    if (!parsed.success) {
-      throw new Error(parsed.message || "Unable to load addresses.");
-    }
-    return parsed.data;
+    return response.data;
   },
 
   createAddress: async (dto: CreateAddressDto): Promise<Address> => {

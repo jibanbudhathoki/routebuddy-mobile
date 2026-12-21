@@ -2,27 +2,32 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import {
+  formatShortDate,
+  formatShortTime,
+} from "../../../shared/utils/dateFormat";
+import { PaymentSummaryRow } from "./PaymentSummaryRow";
+
 interface PaymentSuccessOrderSummaryProps {
   isRequestPublished?: boolean;
   storeName: string;
-  storeLogoText: string;
-  storeLogoSubText: string;
+  storeImage?: string | null;
   routeText: string;
   neededBy?: string;
   latestDeliveryTime?: string;
   itemCount: number;
-  subtotal: number;
-  serviceFee: number;
-  taxes: number;
-  total: number;
-  showEstimatedBreakdown?: boolean;
+  subtotal: number | null;
+  serviceFee: number | null;
+  taxes: number | null;
+  total: number | null;
+  showRequestBreakdown?: boolean;
 }
 
 export function PaymentSuccessOrderSummary({
   isRequestPublished = false,
   storeName,
-  storeLogoText,
-  storeLogoSubText,
+  storeImage,
   routeText,
   neededBy,
   latestDeliveryTime,
@@ -31,23 +36,19 @@ export function PaymentSuccessOrderSummary({
   serviceFee,
   taxes,
   total,
-  showEstimatedBreakdown = true,
+  showRequestBreakdown = true,
 }: PaymentSuccessOrderSummaryProps) {
   const { theme } = useUnistyles();
 
   return (
     <View style={styles.summaryCard}>
       <View style={styles.tripCard}>
-        <View style={styles.storeLogoContainer}>
-          <Text style={styles.storeLogoText} numberOfLines={1}>
-            {storeLogoText}
-          </Text>
-          {!!storeLogoSubText && (
-            <Text style={styles.storeLogoSubText} numberOfLines={1}>
-              {storeLogoSubText}
-            </Text>
-          )}
-        </View>
+        <StoreLogo
+          imageUrl={storeImage}
+          name={storeName}
+          size={60}
+          fallbackBackgroundColor={theme.colors.primary}
+        />
         <View style={styles.tripCardInfo}>
           <Text style={styles.tripCardTitle}>{storeName} Run</Text>
           <Text style={styles.tripCardRoute}>{routeText}</Text>
@@ -60,7 +61,7 @@ export function PaymentSuccessOrderSummary({
                 style={styles.detailIcon}
               />
               <Text style={styles.tripCardDetailText}>
-                {formatDate(neededBy)}
+                {formatShortDate(neededBy)}
               </Text>
             </View>
             <Text style={styles.tripCardDetailDivider}>|</Text>
@@ -72,7 +73,7 @@ export function PaymentSuccessOrderSummary({
                 style={styles.detailIcon}
               />
               <Text style={styles.tripCardDetailText}>
-                Delivery by {formatTime(latestDeliveryTime)}
+                Delivery by {formatShortTime(latestDeliveryTime)}
               </Text>
             </View>
           </View>
@@ -80,14 +81,29 @@ export function PaymentSuccessOrderSummary({
       </View>
 
       <View style={styles.summaryDivider} />
-      {showEstimatedBreakdown ? (
+      {showRequestBreakdown ? (
         <>
-          <SummaryRow
-            label={`Items Subtotal (${itemCount} items)`}
-            value={subtotal}
+          {subtotal === null ? null : (
+            <PaymentSummaryRow
+              compact
+              label={`Items Subtotal (${itemCount} items)`}
+              value={subtotal}
+            />
+          )}
+          {serviceFee === null ? null : (
+            <PaymentSummaryRow
+              compact
+              label="Service Fee"
+              value={serviceFee}
+              showInfo
+            />
+          )}
+          <PaymentSummaryRow
+            compact
+            label={taxes === null ? "Tax calculated at checkout" : "Tax"}
+            value={taxes}
+            showInfo={taxes !== null}
           />
-          <SummaryRow label="Service Fee (15%)" value={serviceFee} showInfo />
-          <SummaryRow label="Estimated Taxes (5%)" value={taxes} showInfo />
         </>
       ) : (
         <Text style={styles.summaryLabel}>
@@ -97,65 +113,16 @@ export function PaymentSuccessOrderSummary({
       <View style={styles.summaryDivider} />
       <View style={styles.totalRow}>
         <Text style={styles.totalLabel}>
-          {isRequestPublished ? "Estimated Total" : "Total Paid"}
+          {isRequestPublished ? "Total" : "Total Paid"}
         </Text>
-        <View style={styles.totalValueContainer}>
-          <Text style={styles.totalSymbol}>$</Text>
-          <Text style={styles.totalValue}>{total.toFixed(2)}</Text>
-          <Text style={styles.totalCurrency}>CAD</Text>
-        </View>
+        {total === null ? (
+          <Text style={styles.summaryLabel}>Calculated at checkout</Text>
+        ) : (
+          <Text style={styles.totalValue}>CAD {total.toFixed(2)}</Text>
+        )}
       </View>
     </View>
   );
-}
-
-function SummaryRow({
-  label,
-  value,
-  showInfo = false,
-}: {
-  label: string;
-  value: number;
-  showInfo?: boolean;
-}) {
-  const { theme } = useUnistyles();
-
-  return (
-    <View style={styles.summaryRow}>
-      <View style={styles.summaryLabelWithIcon}>
-        <Text style={styles.summaryLabel}>{label}</Text>
-        {showInfo ? (
-          <MaterialCommunityIcons
-            name="information-outline"
-            size={14}
-            color={theme.colors.text}
-            style={styles.infoIcon}
-          />
-        ) : null}
-      </View>
-      <View style={styles.summaryValueContainer}>
-        <Text style={styles.summarySymbol}>$</Text>
-        <Text style={styles.summaryValue}>{value.toFixed(2)}</Text>
-      </View>
-    </View>
-  );
-}
-
-function formatDate(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function formatTime(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -171,30 +138,11 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     marginBottom: theme.spacing.md,
   },
-  storeLogoContainer: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.sm,
-    height: 60,
-    justifyContent: "center",
-    marginRight: theme.spacing.md,
-    width: 60,
-  },
-  storeLogoText: {
-    color: theme.colors.surface,
-    fontSize: 12,
-    fontStyle: "italic",
-    fontWeight: "900",
-  },
-  storeLogoSubText: {
-    color: theme.colors.surface,
-    fontSize: 7,
-    fontWeight: "bold",
-    marginTop: 2,
-  },
   tripCardInfo: {
     flex: 1,
     justifyContent: "center",
+    marginLeft: theme.spacing.md,
+    minWidth: 0,
   },
   tripCardTitle: {
     color: theme.colors.text,
@@ -234,40 +182,10 @@ const styles = StyleSheet.create((theme) => ({
     height: 1,
     marginVertical: theme.spacing.md,
   },
-  summaryRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: theme.spacing.sm,
-  },
-  summaryLabelWithIcon: {
-    alignItems: "center",
-    flexDirection: "row",
-  },
   summaryLabel: {
     color: theme.colors.text,
     fontSize: 13,
     opacity: 0.8,
-  },
-  infoIcon: {
-    marginLeft: 6,
-    opacity: 0.6,
-  },
-  summaryValueContainer: {
-    alignItems: "center",
-    flexDirection: "row",
-  },
-  summarySymbol: {
-    color: theme.colors.text,
-    fontSize: 13,
-    marginRight: 6,
-    opacity: 0.8,
-  },
-  summaryValue: {
-    color: theme.colors.text,
-    fontSize: 13,
-    minWidth: 45,
-    textAlign: "right",
   },
   totalRow: {
     alignItems: "center",
@@ -280,25 +198,9 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 16,
     fontWeight: "bold",
   },
-  totalValueContainer: {
-    alignItems: "baseline",
-    flexDirection: "row",
-  },
-  totalSymbol: {
-    color: theme.colors.text,
-    fontSize: 20,
-    fontWeight: "bold",
-    marginRight: 4,
-  },
   totalValue: {
     color: theme.colors.text,
     fontSize: 20,
     fontWeight: "bold",
-  },
-  totalCurrency: {
-    color: theme.colors.text,
-    fontSize: 12,
-    fontWeight: "bold",
-    marginLeft: 4,
   },
 }));

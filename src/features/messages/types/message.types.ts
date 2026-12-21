@@ -12,6 +12,8 @@ export interface ChatDeliveryProof {
 }
 
 export interface Message {
+  isSending?: boolean;
+  previewId?: string;
   id: string;
   conversationUid?: string;
   senderId: string | null;
@@ -33,6 +35,8 @@ export interface Message {
   requestOffer?: {
     requestUid: string;
     offerUid: string;
+    proposedLatestBy?: string;
+    driverMessage?: string;
   };
   tripOrderUid?: string;
   tripOrderDriverUid?: string;
@@ -45,6 +49,7 @@ export interface ChatRequestOffer {
   message: string;
   proposedLatestBy: string;
   status: string;
+  createdAt?: string;
 }
 
 export interface ChatTripOrder {
@@ -150,6 +155,7 @@ export interface SendMessageData {
 
 export interface InboxMessage {
   msgId: string;
+  recipientUid?: string;
   recipientName: string;
   latestMsg: string;
   latestMsgIsOwn?: boolean;
@@ -166,6 +172,11 @@ export interface InboxMessage {
 export interface InboxMessageResponse {
   msgId?: string;
   uid?: string;
+  recipient?: {
+    uid?: string;
+    displayName?: string;
+    photoUrl?: string | null;
+  } | null;
   recipientName?: string;
   latestMsg?: string;
   latestMsgType?: Message["type"];

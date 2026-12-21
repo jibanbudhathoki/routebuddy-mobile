@@ -1,11 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { View } from "react-native";
-import type { ReactNode } from "react";
 import { Swipeable } from "react-native-gesture-handler";
-import { useUnistyles } from "react-native-unistyles";
-
-import { styles } from "./swipeToReplyMessage.styles";
+import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 interface SwipeToReplyMessageProps {
   children: ReactNode;
@@ -38,14 +35,13 @@ export function SwipeToReplyMessage({
       ref={swipeableRef}
       enabled={enabled}
       renderLeftActions={renderReplyAction}
-      renderRightActions={renderReplyAction}
       friction={2}
       leftThreshold={48}
-      rightThreshold={48}
       overshootLeft={false}
       overshootRight={false}
-      onSwipeableOpen={() => {
-        onReply();
+      onSwipeableOpen={(side) => {
+        // A rightward swipe reveals the left action.
+        if (enabled && side === "left") onReply();
         swipeableRef.current?.close();
       }}
     >
@@ -53,3 +49,15 @@ export function SwipeToReplyMessage({
     </Swipeable>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  replyAction: {
+    alignItems: "center",
+    alignSelf: "stretch",
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.radius.sm,
+    justifyContent: "center",
+    marginBottom: theme.spacing.xs,
+    width: 44,
+  },
+}));

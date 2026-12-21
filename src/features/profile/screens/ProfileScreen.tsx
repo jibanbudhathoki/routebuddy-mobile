@@ -4,36 +4,36 @@ import {
   View,
   Text,
   TouchableOpacity,
-  ActivityIndicator,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ProfileHeader } from "../components/ProfileHeader";
 import { ProfileSection } from "../components/ProfileSection";
 import { ProfileMenuItem } from "../components/ProfileMenuItem";
+import { ProfilePagesSection } from "../components/ProfilePagesSection";
+import { usePages } from "../../pages/hooks/usePages";
 import { authService } from "../../auth/services/auth.service";
 import { clearAuthSession } from "../../auth/services/authStorage";
-import {
-  unregisterDeviceToken,
-  withDeviceTokenSessionLock,
-} from "../../auth/services/deviceToken";
+import { withDeviceTokenSessionLock } from "../../auth/services/deviceToken";
 import { deviceTokenStorage } from "../../../shared/storage/deviceTokenStorage";
-import { getAuthSession } from "../../auth/services/authStorage";
 import { useProfileSummary } from "../hooks/useProfileSummary";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { AppearanceModal } from "../components/AppearanceModal";
 import { LogoutConfirmationModal } from "../components/LogoutConfirmationModal";
 import { AppReviewPrompt } from "../../appReview/components/AppReviewPrompt";
 import { useSubmitAppReview } from "../../appReview/hooks/useSubmitAppReview";
+import { ProfileScreenSkeleton } from "../components/ProfileScreenSkeleton";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
+import { StyleSheet } from "react-native-unistyles";
 
 export function ProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const { summary, isLoading, error, refetch } = useProfileSummary();
-  const { theme } = useUnistyles();
+  const { summary, isLoading, isRefreshing, error, refetch } =
+    useProfileSummary();
+  const pages = usePages();
   const [isAppearanceModalVisible, setAppearanceModalVisible] = useState(false);
   const [isLogoutModalVisible, setLogoutModalVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -42,43 +42,42 @@ export function ProfileScreen() {
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
-    let tokenUnregisterError: unknown;
+    let localCleanupError: unknown;
 
-    await withDeviceTokenSessionLock(async () => {
-      try {
-        const session = await getAuthSession();
-        const deviceToken = await deviceTokenStorage.get();
-        if (session && deviceToken) {
-          try {
-            await unregisterDeviceToken(deviceToken, session.user.id);
-          } catch (error) {
-            tokenUnregisterError = error;
-          }
-        }
-
+    try {
+      await withDeviceTokenSessionLock(async () => {
         try {
           await authService.logOut();
         } catch (error) {
           console.warn("Backend logout request failed:", error);
+        } finally {
+          try {
+            await Promise.all([
+              clearAuthSession(),
+              deviceTokenStorage.remove(),
+            ]);
+          } catch (error) {
+            localCleanupError = error;
+            console.warn("Local logout cleanup failed:", error);
+          }
         }
-      } catch (error) {
-        console.warn("Pre-logout cleanup error:", error);
-      } finally {
-        await clearAuthSession();
-      }
+      });
+    } catch (error) {
+      localCleanupError = error;
+      console.warn("Logout flow failed:", error);
+    }
 
-      setIsLoggingOut(false);
-      setLogoutModalVisible(false);
-      queryClient.clear();
-      router.replace("/(auth)/login");
+    setIsLoggingOut(false);
+    setLogoutModalVisible(false);
+    router.replace("/(auth)/login");
+    queryClient.clear();
 
-      if (tokenUnregisterError) {
-        showToast(
-          "You are logged out, but this device may still receive notifications for your account.",
-          { title: "Notification token was not removed", variant: "error" },
-        );
-      }
-    });
+    if (localCleanupError) {
+      showToast(
+        "You are logged out, but some local session data could not be cleared.",
+        { title: "Logout cleanup incomplete", variant: "error" },
+      );
+    }
   };
 
   const handleAppearancePress = () => {
@@ -106,9 +105,7 @@ export function ProfileScreen() {
   if (isLoading) {
     return (
       <SafeAreaView edges={["top", "left", "right"]} style={styles.container}>
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.colors.text} />
-        </View>
+        <ProfileScreenSkeleton />
       </SafeAreaView>
     );
   }
@@ -140,9 +137,18 @@ export function ProfileScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <AppRefreshControl
+            refreshing={isRefreshing || pages.isRefetching}
+            onRefresh={() => {
+              void refetch();
+              void pages.refetch();
+            }}
+          />
+        }
       >
         <ProfileHeader
-          displayName={summary.displayName}
+          displayName={summary.displayName ?? "RouteBuddy member"}
           rating={summary.rating}
           photoUrl={summary.photoUrl}
         />
@@ -212,6 +218,13 @@ export function ProfileScreen() {
             onPress={() => setLogoutModalVisible(true)}
           />
         </ProfileSection>
+        <ProfilePagesSection
+          pages={pages.data}
+          isLoading={pages.isLoading}
+          isError={pages.isError}
+          onRetry={() => void pages.refetch()}
+        />
+
         <ProfileSection title="Security">
           <ProfileMenuItem
             isFirst
@@ -272,13 +285,13 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: 16,
     paddingBottom: 8,
   },
   title: {
     color: theme.colors.text,
-    fontSize: 24,
+    fontSize: theme.typography.screenTitle,
     fontWeight: "700",
   },
   errorText: {
@@ -289,10 +302,40 @@ const styles = StyleSheet.create((theme) => ({
   },
   retryText: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   scrollContent: {
     paddingBottom: 40,
+  },
+  skeletonProfileHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    marginTop: 16,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  skeletonProfileInfo: {
+    flex: 1,
+    gap: theme.spacing.xs,
+    marginLeft: 20,
+  },
+  skeletonRating: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+  },
+  skeletonMenuItem: {
+    alignItems: "center",
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  skeletonMenuItemDivider: {
+    borderTopColor: theme.colors.border,
+    borderTopWidth: 1,
+  },
+  skeletonMenuCopy: {
+    flex: 1,
+    gap: 4,
   },
 }));

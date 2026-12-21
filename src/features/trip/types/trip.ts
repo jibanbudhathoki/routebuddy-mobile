@@ -1,18 +1,22 @@
 import type { AddressLocation } from "../../../shared/address/types/address";
+import type { StoreLocation } from "../../../shared/store/types/store";
 
 export interface CreateTripRequest {
   originCityUid: string;
-  originCityName?: string;
   destinationCityUid: string;
-  destinationCityName?: string;
   stores: string[];
   departureAt: string;
   orderCutoffAt: string;
   deliveryLatestBy: string;
   capacity: number;
   price?: number;
-  notes: string | null;
+  notes?: string | null;
 }
+
+export type TripCreationFormData = Partial<CreateTripRequest> & {
+  originCityName?: string;
+  destinationCityName?: string;
+};
 
 export interface UpdateTripPayload {
   originCityUid?: string;
@@ -29,9 +33,12 @@ export interface UpdateTripPayload {
 export interface ListMyTripsResponse {
   uid: string;
   departureAt: string;
+  deliveryLatestBy: string;
+  stores: string[];
   availableSeats: number;
   capacity: number;
   price: string | null;
+  currency?: string | null;
   status: string;
   origin: string;
   destination: string;
@@ -42,8 +49,23 @@ export interface ListMyTripsResponse {
 }
 
 export interface ListAllTripsItem extends ListMyTripsResponse {
+  // communityUid: string;
   deliveryLatestBy: string;
   stores: string[];
+  isMine: boolean;
+}
+
+export interface ListAllTripsParams {
+  communityUid?: string;
+  search?: string;
+  excludeMine?: boolean;
+  originCityUid?: string;
+  destinationCityUid?: string;
+  store?: string;
+  departureAtStart?: string;
+  departureAtEnd?: string;
+  page?: number;
+  limit?: number;
 }
 
 export interface TripDetailsResponse {
@@ -54,6 +76,7 @@ export interface TripDetailsResponse {
   capacity: number;
   availableSeats: number;
   price: string | null;
+  currency?: string | null;
   notes: string;
   status: string;
   createdAt: string;
@@ -61,7 +84,7 @@ export interface TripDetailsResponse {
   stores: Array<{
     uid: string;
     name: string;
-    location: AddressLocation;
+    location: StoreLocation;
   }>;
   originAddress: AddressLocation;
   destinationAddress: AddressLocation;
@@ -74,11 +97,36 @@ export interface TripDetailsResponse {
   destination: string;
 }
 
+export interface SharedTripDetails {
+  uid: string;
+  status: string;
+  departureAt: string;
+  orderCutoffAt: string;
+  deliveryLatestBy: string;
+  availableSeats: number;
+  currency: string;
+  price: string | null;
+  origin: string;
+  destination: string;
+  originAddress: AddressLocation;
+  destinationAddress: AddressLocation;
+  stores: Array<{
+    uid: string;
+    name: string;
+    location: StoreLocation;
+  }>;
+  driver: {
+    name: string | null;
+    photoUrl: string | null;
+  } | null;
+}
+
 export interface TripOrder {
   uid: string;
   neededBy: string;
   latestDeliveryBy: string;
   status: string;
+  currency: string;
   totalCost: string;
   deliveryCity: string;
   origin: string;

@@ -4,24 +4,56 @@ import type {
   CreatePaymentIntentRequest,
   PaymentIntentResponse,
   PaymentHistoryItem,
+  CheckoutRequest,
   CheckoutResponse,
+  CheckoutSyncResponse,
   ConfirmDeliveryResponse,
   PaymentDetail,
 } from "../types/payment.types";
+import {
+  checkoutRequestSchema,
+  checkoutResponseSchema,
+} from "../validations/checkout";
+import {
+  checkoutSyncRequestSchema,
+  checkoutSyncResponseSchema,
+} from "../validations/checkoutSync";
+import {
+  confirmDeliveryRequestSchema,
+  confirmDeliveryResponseSchema,
+} from "../validations/confirmDelivery";
+import {
+  createPaymentIntentRequestSchema,
+  paymentIntentResponseSchema,
+} from "../validations/paymentIntent";
 
 export const paymentService = {
 
   createPaymentIntent: async (
     data: CreatePaymentIntentRequest,
   ): Promise<PaymentIntentResponse> => {
-    return apiRequest<PaymentIntentResponse>(apiEndpoints.payments.intent, {
+    const parsedRequest = createPaymentIntentRequestSchema.safeParse(data);
+    if (!parsedRequest.success) {
+      throw new Error(
+        parsedRequest.error.issues[0]?.message ??
+          "The payment intent request was invalid.",
+      );
+    }
+
+    const response = await apiRequest<unknown>(apiEndpoints.payments.intent, {
       method: "POST",
-      body: {
-        amount: data.amount,
-        currency: data.currency || "usd",
-        metadata: data.metadata,
-      },
+      body: parsedRequest.data,
     });
+
+    const parsedResponse = paymentIntentResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The payment intent response was invalid.",
+      );
+    }
+
+    return parsedResponse.data.data;
   },
 
   /**
@@ -29,48 +61,136 @@ export const paymentService = {
    * Get payment transaction history for authenticated user
    */
   getPaymentHistory: async (): Promise<PaymentHistoryItem[]> => {
-    const response = await apiRequest<any>(apiEndpoints.payments.history, {
-      method: "GET",
-    });
+    const response = await apiRequest<
+      | PaymentHistoryItem[]
+      | {
+          success?: boolean;
+          message?: string;
+          data: PaymentHistoryItem[];
+        }
+    >(apiEndpoints.payments.history, { method: "GET" });
 
-    if (Array.isArray(response)) {
-      return response;
-    }
-    if (response?.data && Array.isArray(response.data)) {
-      return response.data;
-    }
-    return [];
+    if (Array.isArray(response)) return response;
+    return response.data;
   },
 
   initiateCheckout: async (
-    requestSlug: string,
-    paymentMethodId?: string,
+    request: CheckoutRequest,
   ): Promise<CheckoutResponse> => {
-    const response = await apiRequest<CheckoutResponse>(
+    const parsedRequest = checkoutRequestSchema.safeParse(request);
+    if (!parsedRequest.success) {
+      throw new Error(
+        parsedRequest.error.issues[0]?.message ??
+          "The checkout request was invalid.",
+      );
+    }
+
+    const response = await apiRequest<unknown>(
       apiEndpoints.payments.checkout,
       {
         method: "POST",
-        body: paymentMethodId
-          ? { requestSlug, paymentMethodId }
-          : { requestSlug },
+        body: parsedRequest.data,
       },
     );
-    if (!response?.data?.clientSecret) {
-      throw new Error("The checkout response did not include payment details.");
+
+    if (
+      typeof response === "object" &&
+      response !== null &&
+      "success" in response &&
+      response.success === false
+    ) {
+      throw new Error(
+        "message" in response && typeof response.message === "string"
+          ? response.message
+          : "Unable to initialize checkout.",
+      );
     }
-    return response;
+
+    const parsedResponse = checkoutResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The checkout response was invalid.",
+      );
+    }
+
+    return parsedResponse.data;
+  },
+
+  syncCheckout: async (
+    requestSlug: string,
+  ): Promise<CheckoutSyncResponse> => {
+    const parsedRequest = checkoutSyncRequestSchema.safeParse({ requestSlug });
+    if (!parsedRequest.success) {
+      throw new Error(
+        parsedRequest.error.issues[0]?.message ??
+          "The checkout sync request was invalid.",
+      );
+    }
+
+    const response = await apiRequest<unknown>(
+      apiEndpoints.payments.checkoutSync,
+      {
+        method: "POST",
+        body: parsedRequest.data,
+      },
+    );
+
+    if (
+      typeof response === "object" &&
+      response !== null &&
+      "success" in response &&
+      response.success === false
+    ) {
+      throw new Error(
+        "message" in response && typeof response.message === "string"
+          ? response.message
+          : "Unable to synchronize checkout.",
+      );
+    }
+
+    const parsedResponse = checkoutSyncResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The checkout sync response was invalid.",
+      );
+    }
+
+    return parsedResponse.data;
   },
 
   confirmDelivery: async (
     requestSlug: string,
   ): Promise<ConfirmDeliveryResponse> => {
-    return apiRequest<ConfirmDeliveryResponse>(
+    const parsedRequest = confirmDeliveryRequestSchema.safeParse({
+      requestSlug,
+    });
+    if (!parsedRequest.success) {
+      throw new Error(
+        parsedRequest.error.issues[0]?.message ??
+          "The delivery confirmation request was invalid.",
+      );
+    }
+
+    const response = await apiRequest<unknown>(
       apiEndpoints.payments.confirmDelivery,
       {
         method: "POST",
-        body: { requestSlug },
+        body: parsedRequest.data,
       },
     );
+
+    const parsedResponse =
+      confirmDeliveryResponseSchema.safeParse(response);
+    if (!parsedResponse.success) {
+      throw new Error(
+        parsedResponse.error.issues[0]?.message ??
+          "The delivery confirmation response was invalid.",
+      );
+    }
+
+    return parsedResponse.data;
   },
 
 
@@ -79,9 +199,11 @@ export const paymentService = {
       ":id",
       encodeURIComponent(id),
     );
-    const response = await apiRequest<any>(endpoint, {
-      method: "GET",
-    });
-    return response?.data ?? response;
+    const response = await apiRequest<{
+      success?: boolean;
+      message?: string;
+      data: PaymentDetail;
+    }>(endpoint, { method: "GET" });
+    return response.data;
   },
 };

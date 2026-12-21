@@ -2,28 +2,45 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { RequestDetailsResponse } from "../types/request";
-import { formatRequestDate, formatRequestTime } from "../utils/requestFormatters";
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import {
+  formatUtcDate,
+  formatUtcTime,
+} from "../../../shared/utils/utcDateFormat";
+import type {
+  RequestDetailsResponse,
+  SharedRequestDetails,
+} from "../types/request";
+import { useRequestRouteLocations } from "../hooks/useRequestRouteLocations";
 
 export function RequestDetailsOverview({
   request,
+  storeImageMap,
 }: {
-  request: RequestDetailsResponse;
+  request: RequestDetailsResponse | SharedRequestDetails;
+  storeImageMap?: StoreImageMap;
 }) {
   const { theme } = useUnistyles();
   const store = request.stores?.[0];
   const requesterName =
-    request.requester?.name ?? request.requester?.fName ?? "Requester";
+    request.requester?.name ??
+    ("fName" in request.requester ? request.requester.fName : undefined) ??
+    "Requester";
+  const routeLocations = useRequestRouteLocations(request);
 
   return (
     <View style={styles.card}>
       <View style={styles.mainRow}>
-        <View style={styles.storeLogo}>
-          <Text style={styles.storeInitials}>
-            {getInitials(store?.name ?? "Store")}
-          </Text>
+        <View style={styles.storeIdentity}>
+          <StoreLogo
+            imageUrl={store ? storeImageMap?.byUid.get(store.uid) : null}
+            name={store?.name ?? "Store"}
+            size={46}
+            fallbackBackgroundColor={theme.colors.request}
+          />
           {store?.name ? (
-            <Text style={styles.logoLabel} numberOfLines={1}>
+            <Text style={styles.storeLabel} numberOfLines={2}>
               {store.name}
             </Text>
           ) : null}
@@ -35,15 +52,15 @@ export function RequestDetailsOverview({
           </Text>
           <View style={styles.routeRow}>
             <Text style={styles.routeText}>
-              {formatRouteLocation(request.origin, request)}
+              {routeLocations.origin}
             </Text>
             <MaterialCommunityIcons
               name="arrow-right"
               size={16}
-              color={theme.colors.text}
+              color={theme.colors.requestAccent}
             />
             <Text style={styles.routeText}>
-              {formatRouteLocation(request.destination, request)}
+              {routeLocations.destination}
             </Text>
           </View>
           <View style={styles.dateRows}>
@@ -82,10 +99,10 @@ function DateLine({ label, value }: { label: string; value: string }) {
       <MaterialCommunityIcons
         name="calendar-clock-outline"
         size={12}
-        color={theme.colors.muted}
+        color={theme.colors.requestAccent}
       />
       <Text style={styles.dateText}>
-        {label}: {formatRequestDate(value)} at {formatRequestTime(value)}
+        {label}: {formatUtcDate(value)} at {formatUtcTime(value)}
       </Text>
     </View>
   );
@@ -99,43 +116,13 @@ function MetaItem({ icon, label }: { icon: string; label: string }) {
       <MaterialCommunityIcons
         name={icon as keyof typeof MaterialCommunityIcons.glyphMap}
         size={13}
-        color={theme.colors.text}
+        color={theme.colors.requestAccent}
       />
       <Text style={styles.metaText} numberOfLines={1}>
         {label}
       </Text>
     </View>
   );
-}
-
-function formatRouteLocation(name: string, request: RequestDetailsResponse) {
-  const locations = [
-    request.deliveryLocation,
-    ...(request.stores ?? []).map((store) => store.location),
-  ];
-  const location = locations.find(
-    (candidate) =>
-      candidate?.city?.name?.toLowerCase() === name.trim().toLowerCase(),
-  );
-
-  if (!location) return name;
-
-  return [
-    location.country?.name,
-    location.province?.name,
-    location.city?.name,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
-function getInitials(value: string) {
-  return value
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -150,26 +137,18 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     gap: theme.spacing.sm,
-    minHeight: 62,
+    minHeight: 74,
   },
-  storeLogo: {
+  storeIdentity: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: 6,
-    height: 56,
-    justifyContent: "center",
-    padding: 3,
-    width: 50,
+    width: 64,
   },
-  storeInitials: {
-    color: theme.colors.onPrimary,
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  logoLabel: {
-    color: theme.colors.onPrimary,
-    fontSize: 10,
+  storeLabel: {
+    color: theme.colors.text,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
+    marginTop: 2,
+    textAlign: "center",
   },
   requestInfo: {
     flex: 1,
@@ -178,7 +157,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   requesterName: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   routeRow: {
@@ -190,7 +169,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
     flex: 1,
     flexShrink: 1,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
   dateRows: {
@@ -203,7 +182,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   dateText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   total: {
     alignItems: "flex-end",
@@ -211,11 +190,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   totalLabel: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   totalAmount: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.body,
     fontWeight: "800",
     marginTop: 3,
   },
@@ -239,7 +218,7 @@ const styles = StyleSheet.create((theme) => ({
   metaText: {
     color: theme.colors.text,
     flexShrink: 1,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   divider: {
     backgroundColor: theme.colors.border,

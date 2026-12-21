@@ -1,30 +1,35 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
+import { ChangeEmailHeader } from "../components/ChangeEmailHeader";
+import { ChangeEmailVerificationStep } from "../components/ChangeEmailVerificationStep";
 import { useProfile } from "../hooks/useProfile";
 import { useChangeEmail } from "../hooks/useSecurity";
 import { changeEmailSchema } from "../validations/security.schema";
 
-const CODE_LENGTH = 6;
-
 export function ChangeEmailScreen() {
   const router = useRouter();
   const { theme } = useUnistyles();
-  const { profile, refetch } = useProfile();
+  const {
+    profile,
+    isLoading: isProfileLoading,
+    error: profileError,
+    refetch,
+  } = useProfile();
   const {
     step,
     pendingEmail,
@@ -44,11 +49,7 @@ export function ChangeEmailScreen() {
   const [emailError, setEmailError] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
 
-  // Step 2 State
-  const [otpCode, setOtpCode] = useState("");
-  const otpInputRef = useRef<TextInput>(null);
-
-  const currentEmail = profile?.email || "";
+  const currentEmail = profile?.email ?? "";
 
   // Handle Step 1 Submit
   const handleRequestCode = async () => {
@@ -66,18 +67,7 @@ export function ChangeEmailScreen() {
     }
 
     setEmailError("");
-    const { success } = await requestEmailChange({ email: result.data.email });
-    if (success) {
-      setTimeout(() => {
-        otpInputRef.current?.focus();
-      }, 300);
-    }
-  };
-
-  // Handle Step 2 Submit
-  const handleVerifyCode = async () => {
-    if (otpCode.length !== CODE_LENGTH) return;
-    await verifyEmailChange({ code: otpCode });
+    await requestEmailChange({ email: result.data.email });
   };
 
   return (
@@ -86,41 +76,39 @@ export function ChangeEmailScreen() {
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            style={styles.backButton}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            onPress={() => {
-              if (step === "verify") {
-                editEmail();
-              } else {
-                router.back();
-              }
-            }}
-          >
-            <MaterialCommunityIcons
-              name="arrow-left"
-              size={24}
-              color={theme.colors.text}
-            />
-          </TouchableOpacity>
-          <View style={styles.headerTitleContainer}>
-            <Text style={styles.headerTitle}>
-              {step === "request" ? "Change Email" : "Verify New Email"}
-            </Text>
-          </View>
-          <View style={styles.headerPlaceholder} />
-        </View>
+        <ChangeEmailHeader
+          title={step === "request" ? "Change Email" : "Verify New Email"}
+          onBack={() => {
+            if (step === "verify") {
+              editEmail();
+            } else {
+              router.back();
+            }
+          }}
+        />
 
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {step === "request" ? (
+          {!profile ? (
+            isProfileLoading ? (
+              <SkeletonLoader variant="form" rows={3} />
+            ) : (
+              <View style={styles.profileState}>
+                <Text style={styles.profileStateText}>
+                  {profileError ?? "Profile information is unavailable."}
+                </Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => void refetch()}
+                >
+                  <Text style={styles.profileRetryText}>Try Again</Text>
+                </TouchableOpacity>
+              </View>
+            )
+          ) : step === "request" ? (
             /* STEP 1: REQUEST EMAIL CHANGE */
             <>
               {/* Compact Security Badge */}
@@ -129,7 +117,7 @@ export function ChangeEmailScreen() {
                   <MaterialCommunityIcons
                     name="email-sync-outline"
                     size={18}
-                    color={theme.colors.primary}
+                    color={theme.colors.primaryAccent}
                   />
                   <Text style={styles.introBadgeText}>Email Settings</Text>
                 </View>
@@ -214,7 +202,7 @@ export function ChangeEmailScreen() {
                 <MaterialCommunityIcons
                   name="shield-check-outline"
                   size={20}
-                  color={theme.colors.primary}
+                  color={theme.colors.primaryAccent}
                   style={styles.noticeIcon}
                 />
                 <Text style={styles.noticeText}>
@@ -234,101 +222,15 @@ export function ChangeEmailScreen() {
               </View>
             </>
           ) : (
-            /* STEP 2: VERIFY 6-DIGIT OTP */
-            <>
-              <View style={styles.introSection}>
-                <View style={styles.introBadge}>
-                  <MaterialCommunityIcons
-                    name="email-check-outline"
-                    size={18}
-                    color={theme.colors.primary}
-                  />
-                  <Text style={styles.introBadgeText}>Verification Required</Text>
-                </View>
-                <Text style={styles.introSubtitle}>
-                  Enter the 6-digit code sent to:
-                </Text>
-                <View style={styles.pendingEmailRow}>
-                  <Text style={styles.pendingEmailText}>{pendingEmail}</Text>
-                  <TouchableOpacity
-                    onPress={editEmail}
-                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                    accessibilityRole="button"
-                    accessibilityLabel="Edit email address"
-                  >
-                    <Text style={styles.editEmailLink}>Change</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* 6-Digit Code Entry */}
-              <Pressable
-                accessibilityLabel={`Verification code, ${otpCode.length} of ${CODE_LENGTH} digits entered`}
-                onPress={() => otpInputRef.current?.focus()}
-                style={styles.codeEntryContainer}
-              >
-                {Array.from({ length: CODE_LENGTH }, (_, index) => {
-                  const digit = otpCode[index] ?? "";
-                  const isActive = otpCode.length === index;
-                  return (
-                    <View
-                      key={index}
-                      style={[
-                        styles.codeCell,
-                        isActive && styles.activeCodeCell,
-                        digit ? styles.filledCodeCell : undefined,
-                      ]}
-                    >
-                      <Text style={styles.codeDigit}>{digit}</Text>
-                    </View>
-                  );
-                })}
-                <TextInput
-                  ref={otpInputRef}
-                  accessibilityLabel="Enter the 6-digit verification code"
-                  autoComplete="one-time-code"
-                  keyboardType="number-pad"
-                  maxLength={CODE_LENGTH}
-                  onChangeText={(val) =>
-                    setOtpCode(val.replace(/\D/g, "").slice(0, CODE_LENGTH))
-                  }
-                  style={styles.hiddenInput}
-                  textContentType="oneTimeCode"
-                  value={otpCode}
-                />
-              </Pressable>
-
-              {/* Resend Section */}
-              <View style={styles.resendSection}>
-                <Text style={styles.resendHint}>Didn't receive the email?</Text>
-                {countdown > 0 ? (
-                  <Text style={styles.countdownText}>
-                    Resend code in {countdown}s
-                  </Text>
-                ) : (
-                  <TouchableOpacity
-                    onPress={resendVerificationCode}
-                    disabled={isRequesting}
-                    accessibilityRole="button"
-                    accessibilityLabel="Resend code"
-                  >
-                    <Text style={styles.resendButtonText}>
-                      {isRequesting ? "Sending..." : "Resend Code"}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {/* Submit Button Step 2 */}
-              <View style={styles.buttonContainer}>
-                <PrimaryButton
-                  title="Verify & Update Email"
-                  onPress={handleVerifyCode}
-                  loading={isVerifying}
-                  disabled={otpCode.length !== CODE_LENGTH || isVerifying}
-                />
-              </View>
-            </>
+            <ChangeEmailVerificationStep
+              pendingEmail={pendingEmail}
+              countdown={countdown}
+              isRequesting={isRequesting}
+              isVerifying={isVerifying}
+              onEditEmail={editEmail}
+              onResend={resendVerificationCode}
+              onVerify={(code) => void verifyEmailChange({ code })}
+            />
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -348,7 +250,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
     borderBottomWidth: 1,
@@ -374,10 +276,25 @@ const styles = StyleSheet.create((theme) => ({
     width: 40,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     paddingBottom: 60,
     gap: theme.spacing.md,
+  },
+  profileState: {
+    alignItems: "center",
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.xl,
+  },
+  profileStateText: {
+    color: theme.colors.muted,
+    fontSize: 14,
+    textAlign: "center",
+  },
+  profileRetryText: {
+    color: theme.colors.text,
+    fontSize: 14,
+    fontWeight: "700",
   },
   introSection: {
     alignItems: "flex-start",
@@ -396,7 +313,7 @@ const styles = StyleSheet.create((theme) => ({
   introBadgeText: {
     fontSize: 12,
     fontWeight: "700",
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
   },
   introSubtitle: {
     fontSize: 13,
@@ -503,7 +420,7 @@ const styles = StyleSheet.create((theme) => ({
   editEmailLink: {
     fontSize: 13,
     fontWeight: "600",
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     textDecorationLine: "underline",
   },
   codeEntryContainer: {
@@ -526,11 +443,11 @@ const styles = StyleSheet.create((theme) => ({
     maxWidth: 50,
   },
   activeCodeCell: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderWidth: 2,
   },
   filledCodeCell: {
-    borderColor: theme.colors.primaryRaised,
+    borderColor: theme.colors.primaryAccent,
   },
   codeDigit: {
     color: theme.colors.text,
@@ -558,7 +475,7 @@ const styles = StyleSheet.create((theme) => ({
   resendButtonText: {
     fontSize: 14,
     fontWeight: "700",
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
   },
   buttonContainer: {
     marginTop: theme.spacing.sm,

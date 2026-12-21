@@ -1,6 +1,5 @@
-import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +12,7 @@ import { useRequestCreation } from "../context/RequestCreationContext";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { validateOpenRequest } from "../validations/openRequest";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
+import { normalizeItemQuantity } from "../../../shared/utils/pricing";
 
 export function PostRequestScreen() {
   const insets = useSafeAreaInsets();
@@ -32,6 +32,7 @@ export function PostRequestScreen() {
           item.estimatedPrice.trim()
           ? Number(item.estimatedPrice)
           : Number.NaN,
+        quantity: normalizeItemQuantity(item.quantity),
       })),
       deliveryAddress: requestData.deliveryAddress ?? "",
       deliveryCityUid: requestData.deliveryCityUid ?? "",
@@ -68,36 +69,57 @@ export function PostRequestScreen() {
       >
         <View style={styles.heroSection}>
           <View style={styles.heroIconContainer}>
-            <MaterialCommunityIcons name="cart-outline" size={40} color={theme.colors.text} />
-            <MaterialCommunityIcons name="tag-outline" size={16} color={theme.colors.text} style={styles.heroIconBadge1} />
-            <MaterialCommunityIcons name="shopping-outline" size={16} color={theme.colors.text} style={styles.heroIconBadge2} />
+            <MaterialCommunityIcons
+              name="cart-outline"
+              size={40}
+              color={theme.colors.onPrimary}
+            />
+            <MaterialCommunityIcons
+              name="tag-outline"
+              size={16}
+              color={theme.colors.onPrimary}
+              style={styles.heroIconBadge1}
+            />
+            <MaterialCommunityIcons
+              name="shopping-outline"
+              size={16}
+              color={theme.colors.onPrimary}
+              style={styles.heroIconBadge2}
+            />
           </View>
           <Text style={styles.heroTitle}>Need something delivered?</Text>
           <Text style={styles.heroSubtitle}>Fill in the details below to post your request.</Text>
         </View>
 
         <ListItem
+          containerStyle={styles.requestListItem}
+          icon="map-marker-outline"
+          title="Shopping From"
+          subtitle={
+            requestData.originCityName ||
+            "Select a city before choosing stores"
+          }
+          onPress={() =>
+            router.push("/(modals)/request/select-origin-city")
+          }
+        />
+
+        <ListItem
+          containerStyle={styles.requestListItem}
           icon="storefront-outline"
           title="Store(s)"
           subtitle={
             requestData.stores && requestData.stores.length > 0
               ? `${requestData.stores.length} store(s) selected`
-              : "Select the store(s) you want items from"
+              : requestData.originCityName
+                ? `Select stores in ${requestData.originCityName}`
+                : "Select a shopping city first"
           }
           onPress={() => router.push("/(modals)/request/select-store")}
         />
 
-        <FormInput
-          label="Special instructions (optional)"
-          placeholder="Add any details the driver should know"
-          value={requestData.itemsInstructions ?? ""}
-          onChangeText={(itemsInstructions) => updateRequestData({ itemsInstructions })}
-          maxLength={500}
-          multiline
-          accessibilityLabel="Special instructions"
-        />
-
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="clipboard-text-outline"
           title="Items / Instructions"
           subtitle={
@@ -115,6 +137,7 @@ export function PostRequestScreen() {
         />
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="map-marker-outline"
           title="Delivery Location"
           subtitle={
@@ -126,6 +149,7 @@ export function PostRequestScreen() {
         />
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="calendar-blank-outline"
           title="Day You Need It"
           subtitle="Select the day you need your items"
@@ -139,6 +163,7 @@ export function PostRequestScreen() {
         />
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="calendar-clock-outline"
           title="Needed By (Latest Delivery)"
           subtitle={requestData.latestDeliveryTime ? "Date selected" : "Select the latest delivery date"}
@@ -152,6 +177,7 @@ export function PostRequestScreen() {
         />
 
         <ListItem
+          containerStyle={styles.requestListItem}
           icon="information-outline"
           title="Service Fee"
           subtitle="A 15% service fee is added to the order total."
@@ -168,10 +194,24 @@ export function PostRequestScreen() {
             Drivers will review your request and send you an offer. You can choose the one that works best for you.
           </Text>
         </View>
+
+        <FormInput
+          label="Special instructions (optional)"
+          placeholder="Add any details the driver should know"
+          value={requestData.itemsInstructions ?? ""}
+          onChangeText={(itemsInstructions) => updateRequestData({ itemsInstructions })}
+          maxLength={500}
+          multiline
+          accessibilityLabel="Special instructions"
+        />
       </KeyboardAwareScrollView>
 
       <View style={styles.footer}>
-        <PrimaryButton title="Continue" onPress={handleContinue} />
+        <PrimaryButton
+          title="Continue"
+          onPress={handleContinue}
+          style={styles.primaryButton}
+        />
       </View>
     </View>
   );
@@ -186,7 +226,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -198,7 +238,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.xl,
   },
   heroSection: {
@@ -210,7 +250,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.request,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: theme.spacing.lg,
@@ -248,7 +288,7 @@ const styles = StyleSheet.create((theme) => ({
     marginRight: theme.spacing.sm,
   },
   badgeContainer: {
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -260,7 +300,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   infoBanner: {
     flexDirection: "row",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     padding: theme.spacing.md,
     borderRadius: theme.radius.md,
     marginTop: theme.spacing.sm,
@@ -278,9 +318,15 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "500",
   },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     paddingBottom: theme.spacing.md,
     backgroundColor: theme.colors.surface,
+  },
+  requestListItem: {
+    borderColor: theme.colors.requestSoft,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
   },
 }));

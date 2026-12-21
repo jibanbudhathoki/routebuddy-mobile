@@ -7,35 +7,57 @@ const WALLET_BALANCE_KEY = ["walletBalance"];
 const WALLET_ACTIVITIES_KEY = ["walletActivities"];
 const WALLET_WITHDRAWALS_KEY = ["walletWithdrawals"];
 
+export function useWalletBalance() {
+  const query = useQuery({
+    queryKey: WALLET_BALANCE_KEY,
+    queryFn: walletService.getBalance,
+  });
+
+  return {
+    ...query,
+    balance: query.data ?? {
+      currency: "",
+      totalBalance: 0,
+      withdrawableBalance: 0,
+      escrowBalance: 0,
+    },
+  };
+}
+
+export function useWalletActivities() {
+  const query = useQuery({
+    queryKey: WALLET_ACTIVITIES_KEY,
+    queryFn: walletService.getActivities,
+  });
+
+  return {
+    ...query,
+    activities: query.data ?? [],
+  };
+}
+
 export function useWallet() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
   const {
-    data: balance = {
-      totalBalance: 0,
-      withdrawableBalance: 0,
-      escrowBalance: 0,
-    },
+    balance,
     isLoading: isLoadingBalance,
+    isRefetching: isRefetchingBalance,
     refetch: refetchBalance,
-  } = useQuery({
-    queryKey: WALLET_BALANCE_KEY,
-    queryFn: walletService.getBalance,
-  });
+  } = useWalletBalance();
 
   const {
-    data: activities = [],
+    activities,
     isLoading: isLoadingActivities,
+    isRefetching: isRefetchingActivities,
     refetch: refetchActivities,
-  } = useQuery({
-    queryKey: WALLET_ACTIVITIES_KEY,
-    queryFn: walletService.getActivities,
-  });
+  } = useWalletActivities();
 
   const {
     data: withdrawalRequests = [],
     isLoading: isLoadingWithdrawals,
+    isRefetching: isRefetchingWithdrawals,
     refetch: refetchWithdrawals,
   } = useQuery({
     queryKey: WALLET_WITHDRAWALS_KEY,
@@ -93,10 +115,16 @@ export function useWallet() {
     withdrawalRequests,
     isLoading:
       isLoadingBalance || isLoadingActivities || isLoadingWithdrawals,
-    refetch: () => {
-      refetchBalance();
-      refetchActivities();
-      refetchWithdrawals();
+    isRefetching:
+      isRefetchingBalance ||
+      isRefetchingActivities ||
+      isRefetchingWithdrawals,
+    refetch: async () => {
+      await Promise.all([
+        refetchBalance(),
+        refetchActivities(),
+        refetchWithdrawals(),
+      ]);
     },
     withdraw,
     isWithdrawing: withdrawMutation.isPending,

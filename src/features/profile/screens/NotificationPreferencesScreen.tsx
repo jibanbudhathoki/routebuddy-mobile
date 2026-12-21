@@ -1,6 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Notifications from "expo-notifications";
+import { useCallback, useEffect, useState } from "react";
 import {
+  Alert,
+  AppState,
   ActivityIndicator,
+  Linking,
+  Platform,
   ScrollView,
   Switch,
   Text,
@@ -9,8 +15,10 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 import type { ProfileNotificationPreferences } from "../types/profile";
 import {
   useNotificationPreferences,
@@ -22,7 +30,7 @@ const notificationOptions: {
   title: string;
   description: string;
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
-  section: "push" | "email" | "sound";
+  section: "push" | "sound";
 }[] = [
   {
     key: "pushNewTripRequests",
@@ -60,13 +68,6 @@ const notificationOptions: {
     section: "push",
   },
   {
-    key: "emailNotifications",
-    title: "Email notifications",
-    description: "Receive important updates in your email inbox.",
-    icon: "email-outline",
-    section: "email",
-  },
-  {
     key: "notificationSound",
     title: "Notification sounds",
     description: "Play a sound when a notification arrives.",
@@ -77,7 +78,6 @@ const notificationOptions: {
 
 const sections = [
   { key: "push", title: "PUSH NOTIFICATIONS" },
-  { key: "email", title: "EMAIL" },
   { key: "sound", title: "SOUND" },
 ] as const;
 
@@ -87,6 +87,52 @@ export function NotificationPreferencesScreen() {
   const preferencesQuery = useNotificationPreferences();
   const updatePreferences = useUpdateNotificationPreferences();
   const preferences = preferencesQuery.data;
+  const [devicePermission, setDevicePermission] = useState<
+    "checking" | "enabled" | "disabled" | "error"
+  >("checking");
+  const [devicePermissionError, setDevicePermissionError] = useState<string | null>(
+    null,
+  );
+
+  const checkDevicePermission = useCallback(async () => {
+    setDevicePermission("checking");
+    setDevicePermissionError(null);
+    try {
+      const permission = await Notifications.getPermissionsAsync();
+      setDevicePermission(permission.granted ? "enabled" : "disabled");
+    } catch (error) {
+      setDevicePermission("error");
+      setDevicePermissionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to check device notification permission.",
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+
+    void checkDevicePermission();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void checkDevicePermission();
+    });
+
+    return () => subscription.remove();
+  }, [checkDevicePermission]);
+
+  const openDeviceSettings = async () => {
+    try {
+      await Linking.openSettings();
+    } catch (error) {
+      Alert.alert(
+        "Unable to open settings",
+        error instanceof Error
+          ? error.message
+          : "Open your device settings and enable notifications for RouteBuddy.",
+      );
+    }
+  };
 
   const togglePreference = (
     key: keyof ProfileNotificationPreferences,
@@ -118,10 +164,79 @@ export function NotificationPreferencesScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <AppRefreshControl
+            refreshing={
+              preferencesQuery.isRefetching && !updatePreferences.isPending
+            }
+            onRefresh={() => {
+              if (!updatePreferences.isPending) {
+                void preferencesQuery.refetch();
+              }
+            }}
+          />
+        }
       >
         <Text style={styles.intro}>
           Choose which RouteBuddy updates you’d like to receive.
         </Text>
+        {Platform.OS !== "web" ? (
+          <View style={styles.devicePermissionNotice}>
+            <View style={styles.devicePermissionCopy}>
+              {devicePermission === "checking" ? (
+                <ActivityIndicator
+                  size="small"
+                  color={theme.colors.text}
+                  accessibilityLabel="Checking device notification permission"
+                />
+              ) : (
+                <MaterialCommunityIcons
+                  name={
+                    devicePermission === "enabled"
+                      ? "bell-check-outline"
+                      : devicePermission === "disabled"
+                        ? "bell-off-outline"
+                        : "alert-circle-outline"
+                  }
+                  size={18}
+                  color={
+                    devicePermission === "disabled" || devicePermission === "error"
+                      ? theme.colors.error
+                      : theme.colors.text
+                  }
+                />
+              )}
+              <Text style={styles.previewText}>
+                {devicePermission === "checking"
+                  ? "Checking device notification access..."
+                  : devicePermission === "enabled"
+                    ? "Device notifications are enabled. This is separate from the preferences below."
+                    : devicePermission === "disabled"
+                      ? Platform.OS === "android"
+                        ? "Device notifications are off. Android may reset permissions for apps that have not been used for a while."
+                        : "Device notifications are off. Turn them on in your device settings."
+                      : devicePermissionError}
+              </Text>
+            </View>
+            {devicePermission === "disabled" ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => void openDeviceSettings()}
+                style={styles.deviceSettingsButton}
+              >
+                <Text style={styles.retryText}>Open Settings</Text>
+              </TouchableOpacity>
+            ) : devicePermission === "error" ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => void checkDevicePermission()}
+                style={styles.deviceSettingsButton}
+              >
+                <Text style={styles.retryText}>Retry</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
         <View style={styles.previewNotice}>
           {preferencesQuery.isLoading || updatePreferences.isPending ? (
             <ActivityIndicator
@@ -155,6 +270,8 @@ export function NotificationPreferencesScreen() {
                 ? preferencesQuery.error instanceof Error
                   ? preferencesQuery.error.message
                   : "Unable to load notification preferences."
+                : preferencesQuery.data === null
+                  ? "Notification preferences are unavailable for this profile."
                 : updatePreferences.isError
                   ? updatePreferences.error instanceof Error
                     ? updatePreferences.error.message
@@ -173,7 +290,9 @@ export function NotificationPreferencesScreen() {
           ) : null}
         </View>
 
-        {preferences
+        {preferencesQuery.isLoading ? (
+          <SkeletonLoader variant="list" rows={5} />
+        ) : preferences
           ? sections.map((section) => (
               <View key={section.key} style={styles.section}>
                 <Text style={styles.sectionTitle}>{section.title}</Text>
@@ -212,7 +331,7 @@ export function NotificationPreferencesScreen() {
                           disabled={updatePreferences.isPending}
                           trackColor={{
                             false: theme.colors.border,
-                            true: theme.colors.primary,
+                            true: theme.colors.controlActive,
                           }}
                           thumbColor={
                             preferences[option.key]
@@ -241,7 +360,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     justifyContent: "space-between",
     minHeight: 56,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
   },
   backButton: {
     alignItems: "center",
@@ -265,6 +384,21 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.muted,
     fontSize: 14,
     lineHeight: 20,
+  },
+  devicePermissionNotice: {
+    backgroundColor: theme.colors.primarySoft,
+    borderRadius: theme.radius.sm,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.sm,
+  },
+  devicePermissionCopy: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+  },
+  deviceSettingsButton: {
+    alignSelf: "flex-start",
+    paddingVertical: theme.spacing.xs,
   },
   previewNotice: {
     alignItems: "center",

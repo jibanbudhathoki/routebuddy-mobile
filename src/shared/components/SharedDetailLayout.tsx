@@ -4,21 +4,31 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import { AppScreen } from "./AppScreen";
+import { AppRefreshControl } from "./AppRefreshControl";
+import { SkeletonLoader } from "./SkeletonLoader";
 
 interface SharedDetailLayoutProps extends PropsWithChildren {
   title: string;
+  accentColor?: string;
   isLoading: boolean;
+  errorTitle?: string;
   errorMessage?: string;
   onBack: () => void;
   onRetry?: () => void;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
 export function SharedDetailLayout({
   title,
+  accentColor,
   isLoading,
+  errorTitle = "Could not load shared details",
   errorMessage,
   onBack,
   onRetry,
+  refreshing = false,
+  onRefresh,
   children,
 }: SharedDetailLayoutProps) {
   const { theme } = useUnistyles();
@@ -36,27 +46,38 @@ export function SharedDetailLayout({
             <MaterialCommunityIcons
               name="chevron-left"
               size={25}
-              color={theme.colors.text}
+              color={accentColor ?? theme.colors.text}
             />
           </Pressable>
-          <Text style={styles.headerTitle}>{title}</Text>
+          <Text accessibilityRole="header" style={styles.headerTitle}>{title}</Text>
           <View style={styles.headerAction} />
         </View>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            onRefresh ? (
+              <AppRefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+              />
+            ) : undefined
+          }
         >
           {isLoading ? (
-            <StateCard message="Loading shared details..." />
+            <SkeletonLoader variant="detail" rows={3} />
           ) : errorMessage ? (
             <View style={styles.stateCard}>
-              <Text style={styles.stateTitle}>Could not load shared details</Text>
+              <Text style={styles.stateTitle}>{errorTitle}</Text>
               <Text style={styles.stateText}>{errorMessage}</Text>
               {onRetry ? (
                 <Pressable
                   accessibilityRole="button"
                   onPress={onRetry}
-                  style={styles.retryButton}
+                  style={[
+                    styles.retryButton,
+                    accentColor ? { backgroundColor: accentColor } : null,
+                  ]}
                 >
                   <Text style={styles.retryButtonText}>Try Again</Text>
                 </Pressable>
@@ -71,14 +92,6 @@ export function SharedDetailLayout({
   );
 }
 
-function StateCard({ message }: { message: string }) {
-  return (
-    <View style={styles.stateCard}>
-      <Text style={styles.stateText}>{message}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create((theme) => ({
   screen: {
     flex: 1,
@@ -86,7 +99,7 @@ const styles = StyleSheet.create((theme) => ({
   header: {
     alignItems: "center",
     flexDirection: "row",
-    height: 48,
+    minHeight: 48,
     justifyContent: "space-between",
   },
   headerAction: {
@@ -96,8 +109,10 @@ const styles = StyleSheet.create((theme) => ({
     width: 40,
   },
   headerTitle: {
+    flexShrink: 1,
+    textAlign: "center",
     color: theme.colors.text,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   content: {
@@ -116,13 +131,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   stateTitle: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
     textAlign: "center",
   },
   stateText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   retryButton: {
@@ -134,7 +149,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   retryButtonText: {
     color: theme.colors.onPrimary,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
 }));

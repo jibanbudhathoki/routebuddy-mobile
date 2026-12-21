@@ -8,36 +8,18 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { z } from "zod";
-
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { AddressLocationSelectionModal } from "../../../shared/components/AddressLocationSelectionModal";
 import type { LocationOption } from "../../../shared/location/types/location";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { PersonalInformationFields } from "../components/PersonalInformationFields";
 import { useProfile } from "../hooks/useProfile";
 import { useProfilePhoto } from "../hooks/useProfilePhoto";
 import { useToast } from "../../../shared/components/ToastProvider";
-import { styles } from "./personalInformationScreen.styles";
-
-const personalInfoSchema = z.object({
-  displayName: z
-    .string()
-    .trim()
-    .min(1, "Full name is required.")
-    .max(100, "Full name must be 100 characters or fewer."),
-  phone: z
-    .string()
-    .trim()
-    .max(20, "Phone number must be 20 characters or fewer."),
-  cityUid: z.string(),
-  homeTown: z
-    .string()
-    .trim()
-    .max(100, "Hometown must be 100 characters or fewer."),
-});
+import { personalInfoSchema } from "../validations/profile";
 
 export function PersonalInformationScreen() {
   const router = useRouter();
@@ -52,8 +34,15 @@ export function PersonalInformationScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const saveInProgress = useRef(false);
-  const { profile, isLoading, isUpdating, error, updateProfile, refetch } =
-    useProfile();
+  const {
+    profile,
+    isLoading,
+    isRefreshing: isProfileRefreshing,
+    isUpdating,
+    error,
+    updateProfile,
+    refetch,
+  } = useProfile();
   const { photoProgress, photoOperationInProgress, handleChangePhoto } =
     useProfilePhoto({
       isUpdating,
@@ -64,10 +53,14 @@ export function PersonalInformationScreen() {
   const {
     cities,
     isLoading: isLoadingCities,
+    isFetching: isFetchingCities,
     error: citiesError,
+    refetch: refetchCities,
   } = useCities({ limit: 100 });
   const { showToast } = useToast();
   const { theme } = useUnistyles();
+  const isRefreshing =
+    isProfileRefreshing || (isFetchingCities && !isLoadingCities);
 
   const handleOpenCityPicker = () => {
     if (citiesError) {
@@ -84,10 +77,15 @@ export function PersonalInformationScreen() {
     setIsCityPickerVisible(true);
   };
 
+  const handleRefresh = () => {
+    if (isSaving || isUpdating || photoOperationInProgress.current) return;
+    void Promise.all([refetch(), refetchCities()]);
+  };
+
   useEffect(() => {
     if (!profile) return;
-    setDisplayName(profile.displayName);
-    setEmail(profile.email);
+    setDisplayName(profile.displayName ?? "");
+    setEmail(profile.email ?? "");
     setPhone(profile.phone ?? "");
     setHomeTown(profile.homeTown ?? "");
     const profileCityUid =
@@ -182,13 +180,23 @@ export function PersonalInformationScreen() {
         </View>
 
         {isLoading && !profile ? (
-          <View style={styles.statusCard} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={theme.colors.text} />
-            <Text style={styles.statusText}>Loading personal information...</Text>
-          </View>
+          <SkeletonLoader variant="form" rows={4} />
         ) : error && !profile ? (
           <View style={styles.statusCard}>
             <Text style={styles.errorText}>{error}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void refetch()}
+              style={styles.retryButton}
+            >
+              <Text style={styles.retryText}>Try Again</Text>
+            </Pressable>
+          </View>
+        ) : !profile ? (
+          <View style={styles.statusCard}>
+            <Text style={styles.errorText}>
+              Profile information is unavailable.
+            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => void refetch()}
@@ -211,6 +219,8 @@ export function PersonalInformationScreen() {
               </View>
             ) : null}
             <PersonalInformationFields
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
               photoUrl={profile.photoUrl}
               isPhotoBusy={photoProgress !== null}
               photoProgress={photoProgress}
@@ -280,3 +290,78 @@ export function PersonalInformationScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+  },
+  keyboardAvoid: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: 16,
+    paddingBottom: 24,
+  },
+  backButton: {},
+  headerTextContainer: {
+    alignItems: "center",
+    marginTop: -24,
+  },
+  title: {
+    color: theme.colors.text,
+    fontSize: 20,
+    fontWeight: "700",
+    marginBottom: 8,
+  },
+  footer: {
+    padding: 16,
+    paddingBottom: 24,
+  },
+  statusCard: {
+    alignItems: "center",
+    flex: 1,
+    gap: theme.spacing.sm,
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.sm,
+  },
+  statusText: {
+    color: theme.colors.muted,
+    fontSize: 13,
+    textAlign: "center",
+  },
+  errorText: {
+    color: theme.colors.error,
+    flex: 1,
+    fontSize: 12,
+  },
+  inlineError: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    marginHorizontal: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+  },
+  retryButton: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+  },
+  retryText: {
+    color: theme.colors.text,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  photoProgress: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    justifyContent: "center",
+    paddingBottom: theme.spacing.sm,
+  },
+  cityPickerError: {
+    color: theme.colors.error,
+    fontSize: 12,
+    marginHorizontal: theme.spacing.sm,
+  },
+}));

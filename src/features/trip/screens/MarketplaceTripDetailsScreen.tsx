@@ -1,31 +1,59 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect } from "react";
 import { Pressable, ScrollView, Share, Text, View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 
 import { AppScreen } from "../../../shared/components/AppScreen";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { MarketplaceTripDetailsActions } from "../components/MarketplaceTripDetailsActions";
 import { MarketplaceTripDetailsHeader } from "../components/MarketplaceTripDetailsHeader";
 import { MarketplaceTripInformation } from "../components/MarketplaceTripInformation";
-import { MarketplaceTripOverview } from "../components/MarketplaceTripOverview";
-import { MarketplaceTripRouteCard } from "../components/MarketplaceTripRouteCard";
+import { TripDetailsOverview } from "../components/TripDetailsOverview";
+import { TripStoresCard } from "../components/TripStoresCard";
 import { useCreateConversation } from "../../messages/hooks/useMessages";
 import { useTripDetails } from "../hooks/useTripDetails";
-import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
+import { useStoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
+import { useCurrentUserUid } from "../../auth/hooks/useCurrentUserUid";
+import { createTripSharePayload } from "../utils/createTripSharePayload";
 
 export function MarketplaceTripDetailsScreen() {
   const router = useRouter();
   const { uid } = useLocalSearchParams<{ uid?: string }>();
-  const { theme } = useUnistyles();
   const { showToast } = useToast();
+  const {
+    uid: currentUserUid,
+    isLoading: isLoadingCurrentUser,
+    error: currentUserError,
+  } = useCurrentUserUid();
   const unreadCount = useUnreadNotificationCount();
   const createConversation = useCreateConversation();
   const tripUid = typeof uid === "string" ? uid : "";
-  const { data: trip, error, isLoading, refetch } = useTripDetails(tripUid);
+  const {
+    data: trip,
+    error,
+    isLoading,
+    isRefetching,
+    refetch,
+  } = useTripDetails(tripUid);
+  const storeImageMap = useStoreImageMap();
+  const hasVerifiedCurrentUser = Boolean(
+    currentUserUid && !isLoadingCurrentUser && !currentUserError,
+  );
+  const isOwner = Boolean(
+    trip?.driver.uid && currentUserUid && trip.driver.uid === currentUserUid,
+  );
+
+  useEffect(() => {
+    if (currentUserError) {
+      showToast("Unable to verify ownership. Trip actions are disabled.");
+    }
+  }, [currentUserError, showToast]);
 
   return (
-    <AppScreen>
+    <AppScreen includeBottomSafeArea={false}>
       <View style={styles.screen}>
         <MarketplaceTripDetailsHeader
           unreadCount={unreadCount}
@@ -36,9 +64,15 @@ export function MarketplaceTripDetailsScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
+          refreshControl={tripUid ? (
+            <AppRefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => void refetch()}
+            />
+          ) : undefined}
         >
           {isLoading ? (
-            <TripDetailsState message="Loading trip details..." />
+            <SkeletonLoader variant="detail" rows={4} />
           ) : error || !trip ? (
             <TripDetailsState
               title="Could not load trip details"
@@ -52,14 +86,24 @@ export function MarketplaceTripDetailsScreen() {
             />
           ) : (
             <>
-              <MarketplaceTripOverview trip={trip} />
-              <MarketplaceTripRouteCard trip={trip} />
+              <TripDetailsOverview trip={trip} />
+              <TripStoresCard
+                trip={trip}
+                storeImageMap={storeImageMap}
+              />
               <MarketplaceTripInformation trip={trip} />
             </>
           )}
         </ScrollView>
-        {trip && !isLoading && !error ? (
+        {trip && !isLoading && !error && hasVerifiedCurrentUser ? (
           <MarketplaceTripDetailsActions
+            isOwner={isOwner}
+            onManageTrip={() =>
+              router.push({
+                pathname: "/trip-details",
+                params: { uid: trip.uid },
+              })
+            }
             onBuildShoppingList={() =>
               router.push({
                 pathname: "/(modals)/request/build-trip-order",
@@ -75,6 +119,10 @@ export function MarketplaceTripDetailsScreen() {
   );
 
   async function handleMessageDriver() {
+    if (!hasVerifiedCurrentUser || isOwner) {
+      showToast("Unable to start a conversation for this trip.");
+      return;
+    }
     if (createConversation.isPending) {
       return;
     }
@@ -107,11 +155,7 @@ export function MarketplaceTripDetailsScreen() {
   async function shareTrip() {
     if (!trip) return;
     try {
-      const link = createSharedDetailLink("trip", trip.uid);
-      await Share.share({
-        message: `Trip: ${trip.origin} to ${trip.destination}, departing ${new Date(trip.departureAt).toLocaleString()}.\n${link}`,
-        url: link,
-      });
+      await Share.share(createTripSharePayload(trip));
     } catch (failure) {
       showToast(
         failure instanceof Error ? failure.message : "Unable to share this trip.",
@@ -166,13 +210,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   stateTitle: {
     color: theme.colors.text,
-    fontSize: 15,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
     textAlign: "center",
   },
   stateText: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   retryButton: {
@@ -184,7 +228,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   retryButtonText: {
     color: theme.colors.onPrimary,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
   },
 }));

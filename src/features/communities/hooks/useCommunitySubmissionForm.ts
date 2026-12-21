@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
-import { cityService } from "../../../shared/city/services/city.service";
-import type { City } from "../../../shared/city/types/city";
+import { useCities } from "../../../shared/city/hooks/useCities";
+import { useCountries } from "../../../shared/location/hooks/useCountries";
 import { locationService } from "../../../shared/location/services/location.service";
-import type {
-  Country,
-  Province,
-} from "../../../shared/location/types/location";
+import type { Province } from "../../../shared/location/types/location";
 import { submitCommunityPayloadSchema } from "../validations/community";
 import type {
   CommunityType,
@@ -45,37 +42,34 @@ export function useCommunitySubmissionForm(
   const [provinceName, setProvinceName] = useState("");
   const [cityUid, setCityUid] = useState("");
   const [cityName, setCityName] = useState("");
-  const [countries, setCountries] = useState<Country[]>([]);
   const [provinces, setProvinces] = useState<Province[]>([]);
-  const [cities, setCities] = useState<City[]>([]);
   const [selection, setSelection] = useState<"country" | "province" | "city" | null>(null);
-  const [loadingCountry, setLoadingCountry] = useState(false);
   const [loadingProvince, setLoadingProvince] = useState(false);
-  const [loadingCity, setLoadingCity] = useState(false);
+  const [isRetryingCountry, setIsRetryingCountry] = useState(false);
+  const [isRetryingCity, setIsRetryingCity] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const countriesQuery = useCountries(visible);
+  const citiesQuery = useCities(
+    { provinceUid, page: 1, limit: 100 },
+    { enabled: visible && Boolean(provinceUid) },
+  );
+  const countries = countriesQuery.countries;
+  const cities = citiesQuery.cities;
+  const loadingCountry = countriesQuery.isLoading || isRetryingCountry;
+  const loadingCity = citiesQuery.isLoading || isRetryingCity;
 
   useEffect(() => {
     if (!visible) return;
-    let active = true;
-    setLoadingCountry(true);
     setLocationError(null);
-    locationService
-      .getCountries()
-      .then((items) => {
-        if (active) setCountries(items);
-      })
-      .catch((failure: unknown) => {
-        if (active) setLocationError(getErrorMessage(failure, "Unable to load countries."));
-      })
-      .finally(() => {
-        if (active) setLoadingCountry(false);
-      });
-    return () => {
-      active = false;
-    };
   }, [visible]);
+
+  useEffect(() => {
+    if (visible && countriesQuery.error) {
+      setLocationError(countriesQuery.error);
+    }
+  }, [countriesQuery.error, visible]);
 
   useEffect(() => {
     if (!visible || !countryUid) {
@@ -102,59 +96,30 @@ export function useCommunitySubmissionForm(
   }, [countryUid, visible]);
 
   useEffect(() => {
-    if (!visible || !provinceUid) {
-      setCities([]);
-      return;
-    }
-    let active = true;
-    setLoadingCity(true);
-    setLocationError(null);
-    cityService
-      .getCities({ provinceUid, page: 1, limit: 100 })
-      .then((response) => {
-        if (!Array.isArray(response.data)) {
-          throw new Error("The cities response did not include a valid list.");
-        }
-        if (active) setCities(response.data);
-      })
-      .catch((failure: unknown) => {
-        if (active) setLocationError(getErrorMessage(failure, "Unable to load cities."));
-      })
-      .finally(() => {
-        if (active) setLoadingCity(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [provinceUid, visible]);
+    if (visible && citiesQuery.error) setLocationError(citiesQuery.error);
+  }, [citiesQuery.error, visible]);
 
   const retryLocations = async () => {
     setLocationError(null);
     try {
       if (!countryUid) {
-        setLoadingCountry(true);
-        setCountries(await locationService.getCountries());
+        setIsRetryingCountry(true);
+        const result = await countriesQuery.refetch();
+        if (result.error) throw result.error;
       } else if (!provinceUid) {
         setLoadingProvince(true);
         setProvinces(await locationService.getProvinces(countryUid));
       } else {
-        setLoadingCity(true);
-        const response = await cityService.getCities({
-          provinceUid,
-          page: 1,
-          limit: 100,
-        });
-        if (!Array.isArray(response.data)) {
-          throw new Error("The cities response did not include a valid list.");
-        }
-        setCities(response.data);
+        setIsRetryingCity(true);
+        const result = await citiesQuery.refetch();
+        if (result.error) throw result.error;
       }
     } catch (failure) {
       setLocationError(getErrorMessage(failure, "Unable to load location options."));
     } finally {
-      setLoadingCountry(false);
+      setIsRetryingCountry(false);
       setLoadingProvince(false);
-      setLoadingCity(false);
+      setIsRetryingCity(false);
     }
   };
 

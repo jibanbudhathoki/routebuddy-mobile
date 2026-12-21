@@ -3,7 +3,7 @@ import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 interface PaymentSuccessHeaderProps {
-  total: number;
+  total: number | null;
   isRequestPublished?: boolean;
   conversationError: string;
   isCreatingConversation: boolean;
@@ -32,31 +32,31 @@ export function PaymentSuccessHeader({
         <MaterialCommunityIcons
           name="star-four-points"
           size={16}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleTopLeft]}
         />
         <MaterialCommunityIcons
           name="star-four-points"
           size={12}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleMidLeft]}
         />
         <MaterialCommunityIcons
           name="star-four-points"
           size={10}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleBottomLeft]}
         />
         <MaterialCommunityIcons
           name="star-four-points"
           size={20}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleTopRight]}
         />
         <MaterialCommunityIcons
           name="star-four-points"
           size={14}
-          color={theme.colors.primarySoft}
+          color={theme.colors.onPrimary}
           style={[styles.sparkle, styles.sparkleMidRight]}
         />
       </View>
@@ -66,7 +66,9 @@ export function PaymentSuccessHeader({
       <Text style={styles.subtitle}>
         {isRequestPublished
           ? "Your request is live. Drivers can now review it and send you offers."
-          : `Your payment of $${total.toFixed(2)} CAD has been received and is securely held in escrow.`}
+          : total === null
+            ? "Your payment has been received and is securely held in escrow."
+            : `Your payment of CAD ${total.toFixed(2)} has been received and is securely held in escrow.`}
       </Text>
       {!isRequestPublished && conversationError ? (
         <View style={styles.conversationError}>

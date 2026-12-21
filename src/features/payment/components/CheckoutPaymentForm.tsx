@@ -10,7 +10,7 @@ interface CheckoutPaymentFormProps {
   isFormValid: boolean;
   hasFailed: boolean;
   isInitializing: boolean;
-  total: number;
+  total: number | null;
   onPay: () => void;
   onReset: () => void;
   savedMethods: PaymentMethodItem[];

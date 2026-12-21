@@ -1,28 +1,32 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image, Text, View } from "react-native";
+import type { ReactNode } from "react";
+import { Text, View } from "react-native";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { getInitials } from "../../../shared/utils/getInitials";
 import type { TripDetailsResponse } from "../types/trip";
 import {
   formatApiTime,
   formatDate,
   formatTime,
 } from "./MarketplaceTripOverview";
+import { formatTripDepartureDate } from "../utils/tripDate";
 
 export function MarketplaceTripInformation({
   trip,
+  afterDriver,
 }: {
   trip: TripDetailsResponse;
+  afterDriver?: ReactNode;
 }) {
   const { theme } = useUnistyles();
-  const storeCount = trip.stores?.length ?? 0;
-  const storeName = trip.stores?.[0]?.name || "Store";
 
   return (
     <>
       <View style={styles.driverCard}>
         {trip.driver.photoUrl ? (
-          <Image
+          <CachedImage
             source={{ uri: trip.driver.photoUrl }}
             style={styles.driverAvatar}
             accessibilityLabel={`${trip.driver.name}'s profile photo`}
@@ -30,7 +34,7 @@ export function MarketplaceTripInformation({
         ) : (
           <View style={styles.driverAvatarFallback}>
             <Text style={styles.driverInitials}>
-              {getInitials(trip.driver.name)}
+              {getInitials(trip.driver.name, "")}
             </Text>
           </View>
         )}
@@ -47,28 +51,31 @@ export function MarketplaceTripInformation({
           color={theme.colors.text}
         />
       </View>
+      {afterDriver}
 
       <View style={styles.summaryCard}>
-        <SummaryColumn
-          icon="calendar-blank-outline"
-          title="Departing"
-          value={formatDate(trip.departureAt)}
-          detail={formatApiTime(trip.departureAt)}
-        />
-        <View style={styles.summaryDivider} />
-        <SummaryColumn
-          icon="clock-outline"
-          title="Will be delivered by (latest)"
-          value={formatDate(trip.deliveryLatestBy)}
-          detail={formatTime(trip.deliveryLatestBy)}
-        />
-        <View style={styles.summaryDivider} />
-        <SummaryColumn
-          icon="store-outline"
-          title="Store"
-          value={storeName}
-          detail={storeCount > 1 ? `+${storeCount - 1} more` : undefined}
-        />
+        <View style={styles.dateSummaryRow}>
+          <SummaryColumn
+            icon="clock-outline"
+            title="Order Cut-Off"
+            value={formatDate(trip.orderCutoffAt)}
+            detail={formatTime(trip.orderCutoffAt)}
+          />
+          <View style={styles.summaryDivider} />
+          <SummaryColumn
+            icon="calendar-blank-outline"
+            title="Departing"
+            value={formatTripDepartureDate(trip.departureAt)}
+            detail={formatApiTime(trip.departureAt)}
+          />
+          <View style={styles.summaryDivider} />
+          <SummaryColumn
+            icon="truck-outline"
+            title="Latest Delivery"
+            value={formatDate(trip.deliveryLatestBy)}
+            detail={formatTime(trip.deliveryLatestBy)}
+          />
+        </View>
       </View>
 
       <InfoCard
@@ -162,15 +169,6 @@ function InfoCard({
   );
 }
 
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
-
 const styles = StyleSheet.create((theme) => ({
   driverCard: {
     alignItems: "center",
@@ -207,34 +205,35 @@ const styles = StyleSheet.create((theme) => ({
   },
   cardEyebrow: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   driverName: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   driverAvailability: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   summaryCard: {
-    alignItems: "stretch",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
     borderRadius: theme.radius.md,
     borderWidth: 1,
+    padding: theme.spacing.sm,
+  },
+  dateSummaryRow: {
+    alignItems: "stretch",
     flexDirection: "row",
-    minHeight: 85,
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: theme.spacing.sm,
   },
   summaryColumn: {
     alignItems: "center",
     flex: 1,
     gap: 3,
     justifyContent: "center",
-    paddingHorizontal: 2,
+    minWidth: 0,
+    paddingHorizontal: theme.spacing.xs,
   },
   summaryDivider: {
     backgroundColor: theme.colors.border,
@@ -243,18 +242,18 @@ const styles = StyleSheet.create((theme) => ({
   },
   summaryTitle: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   summaryValue: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     textAlign: "center",
   },
   summaryDetail: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   infoCard: {
@@ -273,17 +272,17 @@ const styles = StyleSheet.create((theme) => ({
   sectionTitle: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 12,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   infoValue: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.body,
     fontWeight: "600",
   },
   infoText: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     lineHeight: 16,
   },
 }));

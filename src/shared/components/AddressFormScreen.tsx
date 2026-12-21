@@ -5,7 +5,6 @@ import {
   View,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { getTopSafeAreaInset } from "../utils/safeArea";
@@ -19,6 +18,7 @@ export type { AddressFormData } from "../address/types/addressForm";
 
 interface AddressFormScreenProps {
   onSave: (data: AddressFormData) => void;
+  onClose: () => void;
   isLoading?: boolean;
   initialData?: AddressFormData;
   title?: string;
@@ -120,12 +120,12 @@ function AddressFormFooter({
 
 export function AddressFormScreen({
   onSave,
+  onClose,
   isLoading = false,
   initialData,
   title = "Add New Address",
 }: AddressFormScreenProps) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const {
     formData,
     updateField,
@@ -134,7 +134,6 @@ export function AddressFormScreen({
     provinces,
     selectionType,
     setSelectionType,
-    isLoadingCountries,
     isLoadingProvinces,
     isLoadingCities,
     isLoadingOptions,
@@ -145,7 +144,7 @@ export function AddressFormScreen({
     <View style={styles.container}>
       <AddressFormHeader
         topInset={insets.top}
-        onClose={() => router.back()}
+        onClose={onClose}
         title={title}
       />
       <ScrollView
@@ -157,9 +156,6 @@ export function AddressFormScreen({
         <AddressFormFields
           formData={formData}
           updateField={updateField}
-          onSelectCountry={() =>
-            !isLoadingCountries && setSelectionType("country")
-          }
           onSelectProvince={() =>
             formData.countryUid &&
             !isLoadingProvinces &&
@@ -213,7 +209,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -225,7 +221,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.xl,
   },
   titleSection: {
@@ -245,7 +241,7 @@ const styles = StyleSheet.create((theme) => ({
     lineHeight: 22,
   },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
   },

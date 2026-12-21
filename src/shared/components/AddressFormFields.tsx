@@ -1,4 +1,3 @@
-import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -8,7 +7,6 @@ import { FormInput } from "./FormInput";
 interface AddressFormFieldsProps {
   formData: AddressFormData;
   updateField: (field: keyof AddressFormData, value: string | boolean) => void;
-  onSelectCountry: () => void;
   onSelectProvince: () => void;
   onSelectCity: () => void;
 }
@@ -16,7 +14,6 @@ interface AddressFormFieldsProps {
 export function AddressFormFields({
   formData,
   updateField,
-  onSelectCountry,
   onSelectProvince,
   onSelectCity,
 }: AddressFormFieldsProps) {
@@ -41,16 +38,10 @@ export function AddressFormFields({
         maxLength={100}
       />
       <LocationSelector
-        label="Country"
-        value={formData.countryName}
-        placeholder="Select country"
-        onPress={onSelectCountry}
-      />
-      <LocationSelector
         label="Province / State"
         value={formData.provinceName}
         placeholder={
-          formData.countryUid ? "Select province or state" : "Select a country first"
+          formData.countryUid ? "Select province or state" : "Loading provinces..."
         }
         disabled={!formData.countryUid}
         onPress={onSelectProvince}
@@ -198,7 +189,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
     height: 56,

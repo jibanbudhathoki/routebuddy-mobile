@@ -17,7 +17,6 @@ export function CommunityLocationFields({
   form,
   topInset,
 }: CommunityLocationFieldsProps) {
-  const { theme } = useUnistyles();
   const countryOptions = form.countries.map((country): LocationOption => ({
     uid: country.uid,
     name: country.name,

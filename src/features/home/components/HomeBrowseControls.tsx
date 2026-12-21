@@ -15,34 +15,58 @@ export type BrowseMode = "trips" | "requests";
 interface HomeBrowseControlsProps {
   mode: BrowseMode;
   search: string;
-  locationFilter: string;
-  dateFilter: string;
+  originFilter: string;
+  destinationFilter: string;
+  dateFromFilter: string;
+  dateToFilter: string;
   storeFilter: string;
+  hasSelectedCommunity: boolean;
   onModeChange: (mode: BrowseMode) => void;
   onSearchChange: (search: string) => void;
-  locationOptions: HomeFilterOption[];
+  originOptions: HomeFilterOption[];
+  destinationOptions: HomeFilterOption[];
   storeOptions: HomeFilterOption[];
-  onLocationFilterChange: (value: string) => void;
-  onDateFilterChange: (value: string) => void;
+  isLoadingFilterOptions: boolean;
+  filterOptionsError: string | null;
+  onRetryFilterOptions: () => void;
+  onOriginFilterChange: (value: string) => void;
+  onDestinationFilterChange: (value: string) => void;
+  onDateFromFilterChange: (value: string) => void;
+  onDateToFilterChange: (value: string) => void;
   onStoreFilterChange: (value: string) => void;
 }
 
 export function HomeBrowseControls({
   mode,
   search,
-  locationFilter,
-  dateFilter,
+  originFilter,
+  destinationFilter,
+  dateFromFilter,
+  dateToFilter,
   storeFilter,
-  locationOptions,
+  hasSelectedCommunity,
+  originOptions,
+  destinationOptions,
   storeOptions,
+  isLoadingFilterOptions,
+  filterOptionsError,
+  onRetryFilterOptions,
   onModeChange,
   onSearchChange,
-  onLocationFilterChange,
-  onDateFilterChange,
+  onOriginFilterChange,
+  onDestinationFilterChange,
+  onDateFromFilterChange,
+  onDateToFilterChange,
   onStoreFilterChange,
 }: HomeBrowseControlsProps) {
   const { theme } = useUnistyles();
   const [filtersVisible, setFiltersVisible] = useState(false);
+  const activeFilterCount = [
+    originFilter,
+    destinationFilter,
+    storeFilter,
+  ].filter(Boolean).length + (dateFromFilter || dateToFilter ? 1 : 0) +
+    (hasSelectedCommunity ? 1 : 0);
 
   return (
     <View style={styles.container}>
@@ -51,7 +75,7 @@ export function HomeBrowseControls({
           accessibilityRole="tab"
           accessibilityState={{ selected: mode === "trips" }}
           onPress={() => onModeChange("trips")}
-          style={[styles.tab, mode === "trips" && styles.selectedTab]}
+          style={[styles.tab, mode === "trips" && styles.selectedTripTab]}
         >
           <Text
             style={[
@@ -66,7 +90,7 @@ export function HomeBrowseControls({
           accessibilityRole="tab"
           accessibilityState={{ selected: mode === "requests" }}
           onPress={() => onModeChange("requests")}
-          style={[styles.tab, mode === "requests" && styles.selectedTab]}
+          style={[styles.tab, mode === "requests" && styles.selectedRequestTab]}
         >
           <Text
             style={[
@@ -89,13 +113,13 @@ export function HomeBrowseControls({
           <TextInput
             accessibilityLabel={
               mode === "trips"
-                ? "Search trips, locations, or stores"
-                : "Search requests, locations, or stores"
+                ? "Search trips, cities, or stores"
+                : "Search requests, delivery cities, stores, or items"
             }
             placeholder={
               mode === "trips"
                 ? "Search trips, locations or store"
-                : "Search requests, locations or store"
+                : "Search requests, locations, stores or items"
             }
             placeholderTextColor={theme.colors.muted}
             value={search}
@@ -106,7 +130,11 @@ export function HomeBrowseControls({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open filters"
+          accessibilityLabel={
+            activeFilterCount
+              ? `Open filters, ${activeFilterCount} active`
+              : "Open filters"
+          }
           onPress={() => setFiltersVisible(true)}
           style={styles.filterButton}
         >
@@ -115,23 +143,38 @@ export function HomeBrowseControls({
             size={16}
             color={theme.colors.text}
           />
-          <Text style={styles.filterButtonText}>Filters</Text>
+          <Text
+            style={[
+              styles.filterButtonText,
+              mode === "requests" && styles.requestFilterButtonText,
+            ]}
+          >
+            {activeFilterCount ? `Filters (${activeFilterCount})` : "Filters"}
+          </Text>
         </Pressable>
       </View>
 
       <HomeFiltersModal
         visible={filtersVisible}
-        locationOptions={locationOptions}
+        originOptions={originOptions}
+        destinationOptions={destinationOptions}
         storeOptions={storeOptions}
+        isLoadingOptions={isLoadingFilterOptions}
+        optionsError={filterOptionsError}
+        onRetryOptions={onRetryFilterOptions}
         values={{
-          location: locationFilter,
-          date: dateFilter,
+          origin: originFilter,
+          destination: destinationFilter,
           store: storeFilter,
+          dateFrom: dateFromFilter,
+          dateTo: dateToFilter,
         }}
         onApply={(values) => {
-          onLocationFilterChange(values.location);
-          onDateFilterChange(values.date);
+          onOriginFilterChange(values.origin);
+          onDestinationFilterChange(values.destination);
           onStoreFilterChange(values.store);
+          onDateFromFilterChange(values.dateFrom);
+          onDateToFilterChange(values.dateTo);
         }}
         onClose={() => setFiltersVisible(false)}
       />
@@ -157,12 +200,15 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
     minHeight: 32,
   },
-  selectedTab: {
+  selectedTripTab: {
     backgroundColor: theme.colors.primary,
+  },
+  selectedRequestTab: {
+    backgroundColor: theme.colors.request,
   },
   tabText: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "500",
   },
   selectedTabText: {
@@ -187,7 +233,7 @@ const styles = StyleSheet.create((theme) => ({
   input: {
     color: theme.colors.text,
     flex: 1,
-    fontSize: 13,
+    fontSize: theme.typography.bodySmall,
     paddingVertical: 0,
   },
   filterButton: {
@@ -198,7 +244,10 @@ const styles = StyleSheet.create((theme) => ({
   },
   filterButtonText: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
+  },
+  requestFilterButtonText: {
+    color: theme.colors.text,
   },
 }));

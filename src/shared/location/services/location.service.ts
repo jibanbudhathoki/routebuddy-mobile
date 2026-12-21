@@ -4,7 +4,6 @@ import type {
   CountriesResponse,
   Country,
   Province,
-  ProvincesResponse,
 } from "../types/location";
 
 export const locationService = {
@@ -13,9 +12,6 @@ export const locationService = {
       `${apiEndpoints.countries}?page=1&limit=100`,
       { method: "GET" },
     );
-    if (!Array.isArray(response?.data)) {
-      throw new Error("The countries response did not include a valid list.");
-    }
     return response.data;
   },
 
@@ -25,13 +21,22 @@ export const locationService = {
       page: "1",
       limit: "100",
     });
-    const response = await apiRequest<ProvincesResponse>(
+    const response = await apiRequest<{ data: Province[] }>(
       `${apiEndpoints.provinces}?${params.toString()}`,
       { method: "GET" },
     );
-    if (!Array.isArray(response?.data)) {
-      throw new Error("The provinces response did not include a valid list.");
-    }
+    return response.data;
+  },
+
+  async getProvince(uid: string): Promise<Province> {
+    const response = await apiRequest<{
+      success?: boolean;
+      message?: string;
+      data: Province;
+    }>(
+      `${apiEndpoints.provinces}/${encodeURIComponent(uid)}`,
+      { method: "GET" },
+    );
     return response.data;
   },
 };

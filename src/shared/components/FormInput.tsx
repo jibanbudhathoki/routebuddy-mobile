@@ -1,9 +1,15 @@
-import { View, Text, TextInput, TextInputProps, TouchableOpacity } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  type TextInputProps,
+  type StyleProp,
+  type ViewStyle,
+  type TextStyle,
+} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useState } from 'react';
-
-import { StyleProp, ViewStyle, TextStyle } from 'react-native';
 
 interface FormInputProps extends TextInputProps {
   label?: string;
@@ -61,7 +67,7 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: 16,
   },
   label: {
-    fontSize: 14,
+    fontSize: theme.typography.body,
     fontWeight: '600',
     color: theme.colors.text,
     marginBottom: 8,
@@ -71,7 +77,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     borderRadius: 12,
     minHeight: 56,
     paddingHorizontal: 16,
@@ -81,7 +87,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingVertical: 16,
   },
   inputContainerFocused: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   inputContainerError: {
     borderColor: theme.colors.error,
@@ -95,7 +101,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   input: {
     flex: 1,
-    fontSize: 16,
+    fontSize: theme.typography.sectionTitle,
     color: theme.colors.text,
   },
   inputMultiline: {
@@ -105,7 +111,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   errorText: {
     color: theme.colors.error,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     marginTop: 4,
   },
 }));

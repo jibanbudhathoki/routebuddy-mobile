@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Tabs, useRouter } from "expo-router";
+import { useState } from "react";
+import { Tabs, usePathname, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -12,7 +12,10 @@ export default function TabLayout() {
   const router = useRouter();
   const [isAddModalVisible, setAddModalVisible] = useState(false);
   const { theme } = useUnistyles();
-  const { data: conversations = [] } = useListMessages();
+  const pathname = usePathname();
+  const { data: conversations = [] } = useListMessages(
+    pathname === "/messages" ? 2_000 : 15_000,
+  );
   const unreadMessageCount = conversations.reduce(
     (total, conversation) => total + (conversation.unreadCount ?? 0),
     0,
@@ -182,7 +185,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingTop: 10,
   },
   tabBarLabel: {
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "500",
   },
   addButton: {

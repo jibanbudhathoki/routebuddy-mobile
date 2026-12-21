@@ -1,13 +1,11 @@
-import { Image } from "expo-image";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-
-import type { RequestDetailsResponse } from "../types/request";
 
 export function RequestAssignedDriver({
   driver,
 }: {
-  driver: NonNullable<RequestDetailsResponse["driver"]>;
+  driver: { name: string | null; photoUrl?: string | null };
 }) {
   const name = driver.name || "Driver";
   const initials = name
@@ -21,7 +19,7 @@ export function RequestAssignedDriver({
   return (
     <View style={styles.card}>
       {driver.photoUrl ? (
-        <Image
+        <CachedImage
           accessibilityLabel={`${name}'s profile photo`}
           contentFit="cover"
           source={{ uri: driver.photoUrl }}
@@ -55,7 +53,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   avatar: {
     alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+    backgroundColor: theme.colors.requestSoft,
     borderRadius: 24,
     height: 48,
     justifyContent: "center",
@@ -75,7 +73,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   eyebrow: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   name: {

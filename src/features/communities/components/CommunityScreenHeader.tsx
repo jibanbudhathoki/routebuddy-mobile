@@ -163,7 +163,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing.xs,
   },
   selectedTab: {
-    borderBottomColor: theme.colors.primary,
+    borderBottomColor: theme.colors.primaryAccent,
     borderBottomWidth: 2,
   },
   tabText: {

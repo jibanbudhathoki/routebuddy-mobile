@@ -18,11 +18,11 @@ export function ProfileSection({ title, children }: ProfileSectionProps) {
 const styles = StyleSheet.create((theme) => ({
   container: {
     marginTop: 24,
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
   },
   sectionTitle: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     textTransform: "uppercase",
     marginBottom: 12,

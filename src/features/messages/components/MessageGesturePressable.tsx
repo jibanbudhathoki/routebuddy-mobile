@@ -5,6 +5,7 @@ interface MessageGesturePressableProps {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   selectionMode: boolean;
+  disabled?: boolean;
   accessibilityLabel: string;
   onPress: () => void;
   onLongPress: () => void;
@@ -15,6 +16,7 @@ export function MessageGesturePressable({
   children,
   style,
   selectionMode,
+  disabled,
   accessibilityLabel,
   onPress,
   onLongPress,
@@ -26,6 +28,7 @@ export function MessageGesturePressable({
   return (
     <TouchableOpacity
       activeOpacity={1}
+      disabled={disabled}
       onPress={() => {
         if (longPressTriggered.current) {
           longPressTriggered.current = false;
@@ -48,7 +51,7 @@ export function MessageGesturePressable({
       }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint="Swipe to reply, double tap to react, or press and hold to select."
+      accessibilityHint="Swipe right to reply, double tap to react, or press and hold to select."
       style={style}
     >
       {children}

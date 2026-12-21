@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
 import type { Address } from "../../../shared/address/types/address";
+import { SkeletonBlock } from "../../../shared/components/SkeletonLoader";
 
 interface BuildTripOrderAddressSectionProps {
   isLoading: boolean;
@@ -27,10 +28,14 @@ export function BuildTripOrderAddressSection({
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>Delivery Address</Text>
       {isLoading ? (
-        <ActivityIndicator
-          color={theme.colors.text}
-          style={styles.addressLoading}
-        />
+        <View style={styles.addressSkeleton}>
+          <SkeletonBlock width={22} height={22} borderRadius={11} />
+          <View style={styles.addressSkeletonDetails}>
+            <SkeletonBlock width="45%" height={15} />
+            <SkeletonBlock width="82%" height={13} />
+          </View>
+          <SkeletonBlock width={22} height={22} borderRadius={11} />
+        </View>
       ) : error ? (
         <View style={styles.stateCard}>
           <Text style={styles.stateText}>{error}</Text>
@@ -98,8 +103,19 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "700",
     marginBottom: theme.spacing.sm,
   },
-  addressLoading: {
-    marginVertical: theme.spacing.md,
+  addressSkeleton: {
+    alignItems: "center",
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    marginVertical: theme.spacing.xs,
+    padding: theme.spacing.md,
+  },
+  addressSkeletonDetails: {
+    flex: 1,
+    gap: theme.spacing.xs,
   },
   stateCard: {
     alignItems: "center",

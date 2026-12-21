@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useRouter } from "expo-router";
 import {
   AddressFormScreen,
@@ -39,5 +39,11 @@ export default function AddAddressModal() {
     }
   };
 
-  return <AddressFormScreen onSave={handleSave} isLoading={isSaving} />;
+  return (
+    <AddressFormScreen
+      onSave={handleSave}
+      onClose={() => router.back()}
+      isLoading={isSaving}
+    />
+  );
 }

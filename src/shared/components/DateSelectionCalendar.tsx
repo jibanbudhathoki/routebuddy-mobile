@@ -1,4 +1,3 @@
-import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -24,6 +23,10 @@ type CalendarWeek = (Date | null)[];
 interface DateSelectionCalendarProps {
   currentDate: Date;
   selectedDate: Date | null;
+  minimumDate?: Date;
+  maximumDate?: Date;
+  accentColor?: string;
+  allowPastDates?: boolean;
   onSelectDate: (date: Date) => void;
   onChangeMonth: (amount: number) => void;
   onChangeYear: (amount: number) => void;
@@ -118,10 +121,18 @@ function MonthNavigation({
 function CalendarDay({
   date,
   selectedDate,
+  minimumDate,
+  maximumDate,
+  accentColor,
+  allowPastDates = false,
   onSelect,
 }: {
   date: Date | null;
   selectedDate: Date | null;
+  minimumDate?: Date;
+  maximumDate?: Date;
+  accentColor?: string;
+  allowPastDates?: boolean;
   onSelect: (date: Date) => void;
 }) {
   const isSelected =
@@ -133,20 +144,46 @@ function CalendarDay({
   const isPast = date
     ? date.getTime() < new Date().setHours(0, 0, 0, 0)
     : false;
+  const isAfterMaximumDate =
+    date !== null &&
+    maximumDate !== undefined &&
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() >
+      new Date(
+        maximumDate.getFullYear(),
+        maximumDate.getMonth(),
+        maximumDate.getDate(),
+      ).getTime();
+  const isBeforeMinimumDate =
+    date !== null &&
+    minimumDate !== undefined &&
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() <
+      new Date(
+        minimumDate.getFullYear(),
+        minimumDate.getMonth(),
+        minimumDate.getDate(),
+      ).getTime();
+  const isDisabled =
+    !date ||
+    (!allowPastDates && isPast) ||
+    isAfterMaximumDate ||
+    isBeforeMinimumDate;
 
   return (
     <TouchableOpacity
       style={[
         styles.dayCell,
         isSelected && styles.dayCellSelected,
-        isPast && { opacity: 0.3 },
+        isSelected && accentColor
+          ? { backgroundColor: accentColor }
+          : null,
+        isDisabled && { opacity: 0.3 },
       ]}
       onPress={() => {
-        if (date && !isPast) {
+        if (date && !isDisabled) {
           onSelect(date);
         }
       }}
-      disabled={!date || isPast}
+      disabled={isDisabled}
     >
       {date && (
         <Text style={[styles.dayText, isSelected && styles.dayTextSelected]}>
@@ -160,6 +197,10 @@ function CalendarDay({
 export function DateSelectionCalendar({
   currentDate,
   selectedDate,
+  minimumDate,
+  maximumDate,
+  accentColor,
+  allowPastDates = false,
   onSelectDate,
   onChangeMonth,
   onChangeYear,
@@ -192,6 +233,10 @@ export function DateSelectionCalendar({
                 key={dayIndex}
                 date={date}
                 selectedDate={selectedDate}
+                minimumDate={minimumDate}
+                maximumDate={maximumDate}
+                accentColor={accentColor}
+                allowPastDates={allowPastDates}
                 onSelect={onSelectDate}
               />
             ))}

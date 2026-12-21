@@ -1,4 +1,4 @@
-import { Image, ImageBackground, Text, View } from 'react-native';
+import { Image, Text, View, useWindowDimensions } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getTopSafeAreaInset } from '../../../shared/utils/safeArea';
@@ -7,104 +7,118 @@ type WelcomeHeroProps = {
   variant?: 'curved' | 'flat';
 };
 
+// Widen the circular clip into a shallow arc, keeping the artwork at screen width.
+const arcScale = 1.48;
+const brandNavy = '#062142';
+
 export function WelcomeHero({ variant = 'curved' }: WelcomeHeroProps) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const curved = variant === 'curved';
+  const top = getTopSafeAreaInset(insets.top);
+  const radius = width / 2;
 
   return (
-    <View style={styles.heroWrapper(variant)}>
-      <ImageBackground
-        source={require('../../../../assets/rural-road-bg.png')}
-        resizeMode="cover"
-        style={[
-          styles.hero(variant),
-          {
-            paddingTop: Math.max(
-              60,
-              getTopSafeAreaInset(insets.top) + 16,
-            ),
-          },
-        ]}
-      >
-        <View style={styles.heroShade} />
-        <Image source={require('../../../../assets/rb-logo.png')} style={styles.logo(variant)} />
-        <Text style={styles.brandName(variant)}>Route Buddy</Text>
-        <View style={styles.taglineRow(variant)}>
+    <View style={[styles.hero, { minHeight: top + 314 }]}>
+      {curved && <View style={[styles.arc(radius), styles.rim]} />}
+      <View style={curved ? [styles.arc(radius), styles.photoClip] : styles.flat}>
+        <Image
+          source={require('../../../../assets/welcome-road.jpg')}
+          resizeMode="stretch"
+          style={[styles.photo, curved && styles.curvedPhoto]}
+        />
+      </View>
+
+      <View style={[styles.branding, { paddingTop: top + 6 }]}>
+        <Image
+          source={require('../../../../assets/rb-logo-circle.png')}
+          resizeMode="contain"
+          style={[styles.logo, { maxHeight: Math.min(width * 0.41, 190) }]}
+        />
+        <Text style={styles.brandName(curved)} numberOfLines={1} adjustsFontSizeToFit>
+          Route Buddy
+        </Text>
+        <View style={styles.taglineRow}>
           <View style={styles.taglineLine} />
-          <Text style={styles.tagline}>ALREADY GOING. HAPPY TO HELP.</Text>
+          <Text style={styles.tagline} numberOfLines={1} adjustsFontSizeToFit>
+            ALREADY GOING. HAPPY TO HELP.
+          </Text>
           <View style={styles.taglineLine} />
         </View>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
-  heroWrapper: (variant: 'curved' | 'flat') => ({
-    flex: 1,
-    backgroundColor: variant === 'curved' ? theme.colors.primary : 'transparent',
+  hero: {
+    flexGrow: 1,
     overflow: 'hidden',
-  }),
-  hero: (variant: 'curved' | 'flat') => ({
-    flex: 1,
-    justifyContent: 'flex-start',
-    minHeight: 0,
-    overflow: 'hidden',
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: 60,
-    ...(variant === 'curved'
-      ? {
-          borderBottomLeftRadius: 300,
-          borderBottomRightRadius: 300,
-          borderLeftWidth: 40,
-          borderRightWidth: 40,
-          borderBottomWidth: 3,
-          borderColor: 'rgba(255, 255, 255, 0.6)',
-          transform: [{ scaleX: 1.25 }],
-        }
-      : {}),
-  }),
-  heroShade: {
-    backgroundColor: theme.colors.background,
-    bottom: 0,
-    left: 0,
-    opacity: 0.18,
-    position: 'absolute',
-    right: 0,
-    top: 0,
   },
-  logo: (variant: 'curved' | 'flat') => ({
-    alignSelf: 'center',
-    height: 150,
-    marginTop: theme.spacing.sm,
-    width: 150,
-    ...(variant === 'curved' ? { transform: [{ scaleX: 0.85 }] } : {}),
+  arc: (radius: number) => ({
+    position: 'absolute',
+    inset: 0,
+    borderBottomLeftRadius: radius,
+    borderBottomRightRadius: radius,
+    overflow: 'hidden',
   }),
-  brandName: (variant: 'curved' | 'flat') => ({
-    color: theme.colors.text,
-    fontSize: 34,
+  rim: {
+    backgroundColor: '#F7F7F6',
+    transform: [{ scaleX: 1.63 }],
+  },
+  photoClip: {
+    bottom: 5,
+    transform: [{ scaleX: arcScale }],
+  },
+  flat: {
+    position: 'absolute',
+    inset: 0,
+  },
+  photo: {
+    width: '100%',
+    height: '100%',
+  },
+  curvedPhoto: {
+    height: '105%',
+    transform: [{ scaleX: 1 / arcScale }],
+  },
+  branding: {
+    position: 'absolute',
+    top: 0,
+    bottom: '38%',
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.md,
+  },
+  logo: {
+    flex: 1,
+    width: '100%',
+  },
+  brandName: (curved: boolean) => ({
+    color: brandNavy,
+    fontSize: curved ? 40 : 32,
     fontStyle: 'italic',
     fontWeight: '800',
-    marginTop: theme.spacing.xs,
     textAlign: 'center',
-    ...(variant === 'curved' ? { transform: [{ scaleX: 0.833 }] } : {}),
   }),
-  taglineRow: (variant: 'curved' | 'flat') => ({
+  taglineRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: theme.spacing.xs,
+    gap: theme.spacing.sm,
     justifyContent: 'center',
-    marginTop: theme.spacing.xs,
-    ...(variant === 'curved' ? { transform: [{ scaleX: 0.833 }] } : {}),
-  }),
+    marginTop: theme.spacing.sm,
+  },
   taglineLine: {
-    backgroundColor: theme.colors.primary,
-    height: 2,
-    width: 24,
+    backgroundColor: brandNavy,
+    height: 1.5,
+    width: 20,
   },
   tagline: {
-    color: theme.colors.text,
-    fontSize: 9,
-    fontWeight: '700',
+    flexShrink: 1,
+    color: brandNavy,
+    fontSize: 10,
+    fontWeight: '800',
     letterSpacing: 1.1,
   },
 }));

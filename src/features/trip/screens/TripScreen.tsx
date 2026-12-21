@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useUnistyles } from 'react-native-unistyles';
+import { StyleSheet,useUnistyles } from 'react-native-unistyles';
 import { useRouter } from 'expo-router';
 import { AppScreen } from '../../../shared/components/AppScreen';
+import { AppRefreshControl } from '../../../shared/components/AppRefreshControl';
 import { NotificationBellButton } from '../../../shared/components/NotificationBellButton';
+import { SkeletonLoader } from '../../../shared/components/SkeletonLoader';
 import { useUnreadNotificationCount } from '../../notifications/hooks/useNotifications';
 import { MyRequestsScreen } from '../../request/screens/MyRequestsScreen';
 import { useListMyAssignedRequests } from '../../request/hooks/useListMyAssignedRequests';
@@ -15,7 +17,8 @@ import {
 } from '../components/RequestOrderModeDropdown';
 import { TripCard } from '../components/TripCard';
 import { useListMyTrip } from '../hooks/listMyTrip';
-import { styles } from './tripScreen.styles';
+import { useListMyRequests } from '../../request/hooks/useListMyRequests';
+import { useStoreImageMap } from '../../../shared/store/hooks/useStoreImageMap';
 
 type TripMode = 'driving' | 'ordering';
 
@@ -26,7 +29,12 @@ export function TripScreen() {
     useState<RequestOrderMode>('posted');
   const { theme } = useUnistyles();
   const unreadCount = useUnreadNotificationCount();
-  const { data: assignedRequests } = useListMyAssignedRequests();
+  const storeImageMap = useStoreImageMap();
+  const assignedRequestsQuery = useListMyAssignedRequests();
+  const { data: assignedRequests } = assignedRequestsQuery;
+  const myRequestsQuery = useListMyRequests(
+    tripMode === 'ordering' && requestOrderMode === 'posted',
+  );
   const activeAssignedRequestCount =
     assignedRequests?.filter((request) =>
       isActiveAssignedRequest(request.status),
@@ -35,14 +43,35 @@ export function TripScreen() {
     data: trips,
     error,
     isLoading,
+    isRefetching: isRefetchingTrips,
     refetch,
   } = useListMyTrip(tripMode === 'driving');
+  const isRefreshing =
+    assignedRequestsQuery.isRefetching ||
+    (tripMode === 'driving'
+      ? isRefetchingTrips
+      : requestOrderMode === 'posted' && myRequestsQuery.isRefetching);
+  const handleRefresh = () => {
+    const refetchers =
+      tripMode === 'driving'
+        ? [refetch, assignedRequestsQuery.refetch]
+        : requestOrderMode === 'posted'
+          ? [myRequestsQuery.refetch, assignedRequestsQuery.refetch]
+          : [assignedRequestsQuery.refetch];
+    void Promise.all(refetchers.map((refetchQuery) => refetchQuery()));
+  };
 
   return (
-    <AppScreen>
+    <AppScreen includeBottomSafeArea={false}>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <AppRefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+          />
+        }
       >
         <View style={styles.header}>
           <Text style={styles.title}>My Trips</Text>
@@ -52,14 +81,19 @@ export function TripScreen() {
           />
         </View>
 
-        <View style={styles.segmentControl}>
+        <View
+          style={[
+            styles.segmentControl,
+            tripMode === "ordering" && styles.requestSegmentControl,
+          ]}
+        >
           <Pressable
             accessibilityRole="tab"
             accessibilityState={{ selected: tripMode === 'driving' }}
             onPress={() => setTripMode('driving')}
             style={[
               styles.segment,
-              tripMode === 'driving' && styles.activeSegment,
+              tripMode === "driving" && styles.activeTripSegment,
             ]}
           >
             <MaterialCommunityIcons
@@ -87,7 +121,7 @@ export function TripScreen() {
             onPress={() => setTripMode('ordering')}
             style={[
               styles.segment,
-              tripMode === 'ordering' && styles.activeSegment,
+              tripMode === "ordering" && styles.activeRequestSegment,
             ]}
           >
             <MaterialCommunityIcons
@@ -138,9 +172,7 @@ export function TripScreen() {
               </View>
             </View>
             {isLoading ? (
-              <View style={styles.emptyState}>
-                <Text style={styles.emptyStateText}>Loading your trips...</Text>
-              </View>
+              <SkeletonLoader variant="list" rows={3} />
             ) : error ? (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyStateTitle}>Could not load trips</Text>
@@ -158,7 +190,11 @@ export function TripScreen() {
             ) : trips?.length ? (
               <View style={styles.tripList}>
                 {trips.map((trip) => (
-                  <TripCard key={trip.uid} trip={trip} />
+                  <TripCard
+                    key={trip.uid}
+                    trip={trip}
+                    storeImagesByName={storeImageMap.byName}
+                  />
                 ))}
               </View>
             ) : (
@@ -203,3 +239,124 @@ function isActiveAssignedRequest(status: string) {
 function formatCount(count: number) {
   return count > 99 ? '99+' : String(count);
 }
+
+const styles = StyleSheet.create((theme) => ({
+  content: {
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.lg,
+  },
+  header: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: theme.spacing.md,
+  },
+  title: {
+    color: theme.colors.text,
+    fontSize: theme.typography.screenTitle,
+    fontWeight: '700',
+  },
+  segmentControl: {
+    borderColor: theme.colors.primaryAccent,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flexDirection: 'row',
+    marginBottom: theme.spacing.lg,
+    overflow: 'hidden',
+  },
+  requestSegmentControl: {
+    borderColor: theme.colors.requestAccent,
+  },
+  segment: {
+    alignItems: 'center',
+    flex: 1,
+    flexDirection: 'row',
+    gap: theme.spacing.xs,
+    justifyContent: 'center',
+    minHeight: 42,
+    paddingHorizontal: theme.spacing.xs,
+  },
+  activeTripSegment: {
+    backgroundColor: theme.colors.primary,
+  },
+  activeRequestSegment: {
+    backgroundColor: theme.colors.request,
+  },
+  segmentLabel: {
+    color: theme.colors.text,
+    fontSize: theme.typography.caption,
+    fontWeight: '500',
+  },
+  activeSegmentLabel: {
+    color: theme.colors.onPrimary,
+  },
+  assignedCountBadge: {
+    alignItems: 'center',
+    backgroundColor: theme.colors.requestSoft,
+    borderRadius: theme.radius.sm,
+    minWidth: 22,
+    paddingHorizontal: theme.spacing.xs,
+    paddingVertical: 2,
+  },
+  assignedCountText: {
+    color: theme.colors.requestSoftText,
+    fontSize: theme.typography.compact,
+    fontWeight: '700',
+  },
+  activeAssignedCountBadge: {
+    backgroundColor: theme.colors.onPrimary,
+  },
+  activeAssignedCountText: {
+    color: theme.colors.requestAccent,
+  },
+  sectionHeading: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: theme.spacing.md,
+  },
+  sectionTitleGroup: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  sectionTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.sectionTitle,
+    fontWeight: '700',
+  },
+  tripList: {
+    gap: theme.spacing.sm,
+  },
+  emptyState: {
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.lg,
+  },
+  emptyStateTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.sectionTitle,
+    fontWeight: '700',
+  },
+  emptyStateText: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    textAlign: 'center',
+  },
+  retryButton: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.radius.sm,
+    marginTop: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+  },
+  retryButtonText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.typography.caption,
+    fontWeight: '600',
+  },
+}));

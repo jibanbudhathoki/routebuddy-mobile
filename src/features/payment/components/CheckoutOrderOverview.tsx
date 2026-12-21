@@ -2,146 +2,118 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import { PaymentSummaryRow } from "./PaymentSummaryRow";
+import {
+  formatCheckoutDate,
+  formatCheckoutDateTime,
+} from "../utils/checkoutDateFormatters";
+
 interface CheckoutOrderOverviewProps {
-  itemCount: number;
   storeName: string;
-  storeLogoText: string;
-  storeLogoSubText: string;
+  storeImage?: string | null;
   routeText: string;
   neededBy?: string;
-  subtotal: number;
-  serviceFee: number;
-  taxes: number;
-  total: number;
-  showEstimatedBreakdown?: boolean;
+  latestDeliveryBy?: string;
+  breakdownRows: Array<{
+    label: string;
+    value: number | null;
+    showInfo?: boolean;
+  }>;
+  total: number | null;
+  showBreakdown: boolean;
 }
 
 export function CheckoutOrderOverview({
-  itemCount,
   storeName,
-  storeLogoText,
-  storeLogoSubText,
+  storeImage,
   routeText,
   neededBy,
-  subtotal,
-  serviceFee,
-  taxes,
+  latestDeliveryBy,
+  breakdownRows,
   total,
-  showEstimatedBreakdown = true,
+  showBreakdown,
 }: CheckoutOrderOverviewProps) {
   const { theme } = useUnistyles();
 
   return (
     <>
       <View style={styles.tripCard}>
-        <View style={styles.storeLogoContainer}>
-          <Text style={styles.storeLogoText} numberOfLines={1}>
-            {storeLogoText}
+        <View style={styles.storeIdentity}>
+          <StoreLogo
+            imageUrl={storeImage}
+            name={storeName}
+            size={76}
+          />
+          <Text style={styles.tripCardTitle} numberOfLines={2}>
+            {storeName}
           </Text>
-          {!!storeLogoSubText && (
-            <Text style={styles.storeLogoSubText} numberOfLines={1}>
-              {storeLogoSubText}
-            </Text>
-          )}
         </View>
         <View style={styles.tripCardInfo}>
-          <Text style={styles.tripCardTitle}>{storeName} Run</Text>
-          <Text style={styles.tripCardRoute}>{routeText}</Text>
-          <View style={styles.tripCardDetails}>
-            <View style={styles.tripCardDetailItem}>
-              <MaterialCommunityIcons
-                name="calendar-outline"
-                size={14}
-                color={theme.colors.text}
-                style={styles.detailIcon}
-              />
-              <Text style={styles.tripCardDetailText}>
-                {formatDate(neededBy)}
-              </Text>
+          <Text style={styles.tripCardRoute} numberOfLines={2}>
+            {routeText}
+          </Text>
+          {neededBy || latestDeliveryBy ? (
+            <View style={styles.tripCardDetails}>
+              {neededBy ? (
+                <View style={styles.tripCardDetailItem}>
+                  <MaterialCommunityIcons
+                    name="calendar-outline"
+                    size={14}
+                    color={theme.colors.text}
+                    style={styles.detailIcon}
+                  />
+                  <Text style={styles.tripCardDetailText}>
+                    {formatCheckoutDate(neededBy)}
+                  </Text>
+                </View>
+              ) : null}
+              {latestDeliveryBy ? (
+                <View style={styles.tripCardDetailItem}>
+                  <MaterialCommunityIcons
+                    name="clock-outline"
+                    size={14}
+                    color={theme.colors.text}
+                    style={styles.detailIcon}
+                  />
+                  <Text style={styles.tripCardDetailText}>
+                    Delivery by {formatCheckoutDateTime(latestDeliveryBy)}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            <Text style={styles.tripCardDetailDivider}>|</Text>
-            <View style={styles.tripCardDetailItem}>
-              <MaterialCommunityIcons
-                name="clock-outline"
-                size={14}
-                color={theme.colors.text}
-                style={styles.detailIcon}
-              />
-              <Text style={styles.tripCardDetailText}>Delivery by 6:00 PM</Text>
-            </View>
-          </View>
+          ) : null}
         </View>
       </View>
 
       <View style={styles.summaryCard}>
         <Text style={styles.summaryTitle}>Order Summary</Text>
-        {showEstimatedBreakdown ? (
-          <>
-            <SummaryRow
-              label={`Items Subtotal (${itemCount} items)`}
-              value={subtotal}
+        {showBreakdown ? (
+          breakdownRows.map((row) => (
+            <PaymentSummaryRow
+              key={row.label}
+              label={row.label}
+              value={row.value}
+              showInfo={row.showInfo}
             />
-            <SummaryRow label="Service Fee (15%)" value={serviceFee} showInfo />
-            <SummaryRow label="Estimated Taxes (5%)" value={taxes} showInfo />
-          </>
+          ))
         ) : (
           <Text style={styles.summaryLabel}>
-            Final amount provided by the trip order
+            Final amount provided by the request
           </Text>
         )}
         <View style={styles.divider} />
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total to Pay</Text>
-          <View style={styles.totalValueContainer}>
-            <Text style={styles.totalSymbol}>$</Text>
-            <Text style={styles.totalValue}>{total.toFixed(2)}</Text>
-            <Text style={styles.totalCurrency}>CAD</Text>
-          </View>
+          {total === null ? (
+            <Text style={styles.totalValue}>Calculated at checkout</Text>
+          ) : (
+            <Text style={styles.totalValue}>CAD {total.toFixed(2)}</Text>
+          )}
         </View>
       </View>
     </>
   );
-}
-
-function SummaryRow({
-  label,
-  value,
-  showInfo = false,
-}: {
-  label: string;
-  value: number;
-  showInfo?: boolean;
-}) {
-  const { theme } = useUnistyles();
-
-  return (
-    <View style={styles.summaryRow}>
-      <View style={styles.summaryLabelWithIcon}>
-        <Text style={styles.summaryLabel}>{label}</Text>
-        {showInfo ? (
-          <MaterialCommunityIcons
-            name="information-outline"
-            size={14}
-            color={theme.colors.text}
-            style={styles.infoIcon}
-          />
-        ) : null}
-      </View>
-      <View style={styles.summaryValueContainer}>
-        <Text style={styles.summarySymbol}>$</Text>
-        <Text style={styles.summaryValue}>{value.toFixed(2)}</Text>
-      </View>
-    </View>
-  );
-}
-
-function formatDate(isoString?: string) {
-  if (!isoString) return "";
-  return new Date(isoString).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -150,49 +122,34 @@ const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.border,
     borderRadius: theme.radius.md,
     borderWidth: 1,
-    flexDirection: "row",
+    alignItems: "center",
     marginBottom: theme.spacing.md,
     padding: theme.spacing.md,
   },
-  storeLogoContainer: {
+  storeIdentity: {
     alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.sm,
-    height: 70,
-    justifyContent: "center",
-    marginRight: theme.spacing.md,
-    width: 70,
-  },
-  storeLogoText: {
-    color: theme.colors.surface,
-    fontSize: 14,
-    fontStyle: "italic",
-    fontWeight: "900",
-  },
-  storeLogoSubText: {
-    color: theme.colors.surface,
-    fontSize: 8,
-    fontWeight: "bold",
-    marginTop: 2,
+    marginBottom: theme.spacing.md,
   },
   tripCardInfo: {
-    flex: 1,
-    justifyContent: "center",
+    width: "100%",
   },
   tripCardTitle: {
     color: theme.colors.text,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "bold",
-    marginBottom: 4,
+    marginTop: theme.spacing.sm,
+    textAlign: "center",
   },
   tripCardRoute: {
     color: theme.colors.text,
     fontSize: 13,
-    marginBottom: 8,
+    lineHeight: 18,
+    marginBottom: theme.spacing.sm,
+    textAlign: "center",
   },
   tripCardDetails: {
-    alignItems: "center",
-    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: theme.spacing.xs,
   },
   tripCardDetailItem: {
     alignItems: "center",
@@ -206,11 +163,6 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 12,
     marginLeft: 4,
     opacity: 0.6,
-  },
-  tripCardDetailDivider: {
-    color: theme.colors.border,
-    fontSize: 12,
-    marginHorizontal: 8,
   },
   summaryCard: {
     backgroundColor: theme.colors.surface,
@@ -226,40 +178,10 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "bold",
     marginBottom: theme.spacing.lg,
   },
-  summaryRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: theme.spacing.md,
-  },
-  summaryLabelWithIcon: {
-    alignItems: "center",
-    flexDirection: "row",
-  },
   summaryLabel: {
     color: theme.colors.text,
     fontSize: 14,
     opacity: 0.8,
-  },
-  infoIcon: {
-    marginLeft: 6,
-    opacity: 0.6,
-  },
-  summaryValueContainer: {
-    alignItems: "center",
-    flexDirection: "row",
-  },
-  summarySymbol: {
-    color: theme.colors.text,
-    fontSize: 14,
-    marginRight: 6,
-    opacity: 0.8,
-  },
-  summaryValue: {
-    color: theme.colors.text,
-    fontSize: 14,
-    minWidth: 45,
-    textAlign: "right",
   },
   divider: {
     backgroundColor: theme.colors.border,
@@ -277,25 +199,9 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 16,
     fontWeight: "bold",
   },
-  totalValueContainer: {
-    alignItems: "baseline",
-    flexDirection: "row",
-  },
-  totalSymbol: {
-    color: theme.colors.text,
-    fontSize: 20,
-    fontWeight: "bold",
-    marginRight: 4,
-  },
   totalValue: {
     color: theme.colors.text,
     fontSize: 20,
     fontWeight: "bold",
-  },
-  totalCurrency: {
-    color: theme.colors.text,
-    fontSize: 12,
-    fontWeight: "bold",
-    marginLeft: 4,
   },
 }));

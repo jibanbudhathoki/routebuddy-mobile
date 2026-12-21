@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import {
   KeyboardStickyView,
@@ -14,54 +14,26 @@ import {
   useSendConversationMessage,
 } from "../hooks/useMessages";
 import { useChatMessageInteractions } from "../hooks/useChatMessageInteractions";
+import { useChatPreviews } from "../hooks/useChatPreviews";
 import { useChatMedia } from "../hooks/useChatMedia";
 import { useChatRequestActions } from "../hooks/useChatRequestActions";
 import { MessageDialog } from "../components/MessageDialog";
 import { ChatComposer } from "../components/ChatComposer";
 import { ChatMessagesPanel } from "../components/ChatMessagesPanel";
 import { ChatDetailHeader } from "../components/ChatDetailHeader";
-import { RequestStatusTimeline } from "../../request/components/RequestStatusTimeline";
-import type {
-  RequestAction,
-  RequestDetailsResponse,
-} from "../../request/types/request";
+import {
+  RequestStatusTimeline,
+} from "../../request/components/RequestStatusTimeline";
+import { RequestDeliveryProofSheet } from "../../request/components/RequestDeliveryProofSheet";
 import { SelectedMessageReactions } from "../components/SelectedMessageReactions";
-import type {
-  ChatRequestOffer,
-  ChatTripOrder,
-  InboxMessage,
-} from "../types/message.types";
+import type { InboxMessage } from "../types/message.types";
 import { formatContextTitle } from "../utils/formatContextTitle";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { resolveAvatarUrl } from "../utils/resolveAvatarUrl";
-import { styles } from "../components/chatDetailScreen.styles";
-
-interface RespondingItem {
-  uid: string;
-  action: RequestAction;
-}
-
-interface ChatDetailScreenProps {
-  requestUid?: string;
-  request?: RequestDetailsResponse;
-  requesterUid?: string;
-  requestOffers?: ChatRequestOffer[];
-  tripOrder?: ChatTripOrder;
-  orderDriverUid?: string;
-  respondingOffer?: RespondingItem;
-  respondingOrder?: RespondingItem;
-  isConfirmingDelivery?: boolean;
-  onOfferAction?: (
-    offerUid: string,
-    action: RequestAction,
-  ) => Promise<void>;
-  onOrderAction?: (
-    orderUid: string,
-    action: RequestAction,
-  ) => Promise<void>;
-  onConfirmDelivery?: (requestUid: string) => Promise<void>;
-  onDeliveryConfirmed?: () => void;
-}
+import type { ChatDetailScreenProps } from "../types/chatDetailScreen.types";
+import { getRequestStatusTimestamps } from "../utils/getRequestStatusTimestamps";
+import { useToast } from "../../../shared/components/ToastProvider";
+import { StyleSheet } from "react-native-unistyles";
 
 export function ChatDetailScreen({
   requestUid,
@@ -77,10 +49,14 @@ export function ChatDetailScreen({
   onOrderAction,
   onConfirmDelivery,
   onDeliveryConfirmed,
+  deliveryProofAction,
 }: ChatDetailScreenProps = {}) {
   const insets = useSafeAreaInsets();
   const isKeyboardVisible = useKeyboardState((state) => state.isVisible);
+  const keyboardHeight = useKeyboardState((state) => state.height);
+  const isKeyboardActive = isKeyboardVisible && Math.abs(keyboardHeight) > 0;
   const router = useRouter();
+  const { showToast } = useToast();
   const { id: routeId, recipientName: routeRecipientName } =
     useLocalSearchParams<{ id?: string; recipientName?: string }>();
   const conversationId = typeof routeId === "string" ? routeId : "";
@@ -94,17 +70,23 @@ export function ChatDetailScreen({
   const { data: inbox = [] } = useListMessages();
   const sendMessage = useSendConversationMessage(conversationId);
   const interactions = useChatMessageInteractions(conversationId);
+  const { visibleMessages, startPreview } = useChatPreviews(conversationId, messages);
   const media = useChatMedia({
+    startPreview,
     conversationId,
     replyToUid: interactions.replyTo?.id,
     onSent: () => {
       interactions.setError("");
-      interactions.setReplyTo(null);
+      interactions.setReplyTo((current) => current === interactions.replyTo ? null : current);
     },
     onError: (failure) => interactions.setError(failure.message),
   });
   const [messageText, setMessageText] = useState("");
   const [currentUserUid, setCurrentUserUid] = useState("");
+  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+  const [isDeliveryProofSheetVisible, setDeliveryProofSheetVisible] =
+    useState(false);
+  const isPullRefreshInProgress = useRef(false);
   const {
     replyTo,
     setReplyTo,
@@ -135,20 +117,37 @@ export function ChatDetailScreen({
     };
   }, [interactions.setError]);
 
-  const conversation = inbox.find(
-    (item) => item.msgId === conversationId,
-  ) as InboxMessage | undefined;
-  const otherParticipantMessage = messages.find(
-    (message) =>
-      message.senderId &&
-      message.senderId !== "me" &&
-      message.senderId !== currentUserUid,
-  );
+  const conversation = inbox.find((item) => item.msgId === conversationId) as
+    | InboxMessage
+    | undefined;
+  const recipientUid = conversation?.recipientUid;
+  const otherParticipantMessage =
+    messages.find(
+      (message) => {
+        const senderUid =
+          message.senderId === "me"
+            ? null
+            : (message.sender?.uid ?? message.senderId);
+        return Boolean(recipientUid && senderUid === recipientUid);
+      },
+    ) ??
+    messages.find((message) => {
+      const senderUid =
+        message.senderId === "me"
+          ? null
+          : (message.sender?.uid ?? message.senderId);
+      return Boolean(
+        senderUid && (!currentUserUid || senderUid !== currentUserUid),
+      );
+    });
   const otherParticipant = otherParticipantMessage?.sender;
-  const currentParticipant = messages.find(
-    (message) =>
-      message.senderId === "me" || message.senderId === currentUserUid,
-  )?.sender;
+  const participantUid = otherParticipantMessage
+    ? otherParticipantMessage.senderId === "me"
+      ? undefined
+      : (otherParticipantMessage.sender?.uid ??
+        otherParticipantMessage.senderId ??
+        undefined)
+    : recipientUid;
   const participantName =
     otherParticipant?.displayName ??
     conversation?.recipientName ??
@@ -156,15 +155,24 @@ export function ChatDetailScreen({
     "Conversation";
   const contextTitle = formatContextTitle(conversation?.contextType);
   const requestParticipantAvatar =
-    currentUserUid && currentUserUid === request?.requester.uid
-      ? request?.driver?.photoUrl
-      : request?.requester.photoUrl;
+    participantUid && participantUid === request?.requester.uid
+      ? request.driver?.photoUrl
+      : participantUid && participantUid === request?.driver?.uid
+        ? request.requester.photoUrl
+        : null;
   const participantAvatar = resolveAvatarUrl(
     otherParticipant?.photoUrl ??
       requestParticipantAvatar ??
       conversation?.avatarUrl,
   );
   const effectiveRequestUid = requestUid || conversation?.requestId || "";
+  const canSubmitDeliveryProof = Boolean(
+    deliveryProofAction &&
+      request &&
+      currentUserUid &&
+      request.driver?.uid === currentUserUid &&
+      request.status.trim().toLowerCase() === "delivering",
+  );
   const requestActions = useChatRequestActions({
     requestUid: effectiveRequestUid,
     onOfferAction,
@@ -174,21 +182,55 @@ export function ChatDetailScreen({
     setDialog,
     setError: interactions.setError,
   });
+  const requestStatusTimestamps = getRequestStatusTimestamps(
+    request,
+    messages,
+  );
+
+  const handlePullRefresh = async () => {
+    if (isPullRefreshInProgress.current || !conversationId) return;
+
+    isPullRefreshInProgress.current = true;
+    setIsPullRefreshing(true);
+    try {
+      const result = await refetch();
+      if (result.isError) {
+        interactions.setError(
+          result.error instanceof Error
+            ? result.error.message
+            : "Unable to refresh this conversation.",
+        );
+      }
+    } finally {
+      isPullRefreshInProgress.current = false;
+      setIsPullRefreshing(false);
+    }
+  };
 
   const handleSendMessage = async () => {
     const content = messageText.trim();
-    if (!content || !conversationId || sendMessage.isPending) return;
+    if (!content || !conversationId) return;
 
     interactions.setError("");
+    const finish = startPreview({
+      type: "text",
+      text: content,
+      replyToUid: replyTo?.id ?? null,
+      mediaUrl: null,
+    });
+    setMessageText("");
+    setReplyTo(null);
     try {
-      await sendMessage.mutateAsync({
+      const sent = await sendMessage.mutateAsync({
         content,
         type: "text",
         replyToUid: replyTo?.id,
       });
-      setMessageText("");
-      setReplyTo(null);
+      finish(sent);
     } catch (failure) {
+      finish();
+      setMessageText((draft) => draft ? messageText + "\n" + draft : messageText);
+      setReplyTo((current) => current ?? replyTo);
       interactions.setError(
         failure instanceof Error
           ? failure.message
@@ -199,10 +241,7 @@ export function ChatDetailScreen({
 
   return (
     <View
-      style={[
-        styles.screen,
-        { paddingTop: getTopSafeAreaInset(insets.top) },
-      ]}
+      style={[styles.screen, { paddingTop: getTopSafeAreaInset(insets.top) }]}
     >
       <ChatDetailHeader
         participantName={participantName}
@@ -217,7 +256,10 @@ export function ChatDetailScreen({
       />
       {request ? (
         <View style={styles.requestStatus}>
-          <RequestStatusTimeline request={request} />
+          <RequestStatusTimeline
+            request={request}
+            statusTimestamps={requestStatusTimestamps}
+          />
         </View>
       ) : null}
       {showReactionPicker ? (
@@ -228,7 +270,7 @@ export function ChatDetailScreen({
       ) : null}
 
       <ChatMessagesPanel
-        messages={messages}
+        messages={visibleMessages}
         conversationId={conversation?.msgId ?? conversationId}
         contextTitle={contextTitle}
         currentUserUid={currentUserUid}
@@ -250,6 +292,8 @@ export function ChatDetailScreen({
         selectedMessageIds={selectedMessageIds}
         selectionMode={selectedMessageIds.length > 0}
         isLoading={isLoading}
+        refreshing={isPullRefreshing}
+        onRefresh={() => void handlePullRefresh()}
         isError={isError}
         error={error}
         onRetry={() => refetch()}
@@ -273,10 +317,15 @@ export function ChatDetailScreen({
           error={interactions.error}
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
-          bottomPadding={isKeyboardVisible ? 8 : Math.max(insets.bottom, 8)}
+          bottomPadding={isKeyboardActive ? 8 : Math.max(insets.bottom, 8)}
           onPickImage={media.pickImage}
           onTakePhoto={media.takePhoto}
           onPickAudioFile={media.pickAudioFile}
+          onSubmitDeliveryProof={
+            canSubmitDeliveryProof
+              ? () => setDeliveryProofSheetVisible(true)
+              : undefined
+          }
           onVoiceMessage={media.stopAndSendVoiceRecording}
           isRecording={media.isRecording}
           isMediaBusy={media.isUploading}
@@ -290,6 +339,38 @@ export function ChatDetailScreen({
         actions={dialog?.actions ?? []}
         onDismiss={interactions.dismissDialog}
       />
+      <RequestDeliveryProofSheet
+        visible={isDeliveryProofSheetVisible}
+        submissionState={deliveryProofAction?.submissionState ?? "idle"}
+        preparedPhotoCount={deliveryProofAction?.preparedPhotoCount ?? 0}
+        isSubmitting={deliveryProofAction?.isSubmitting ?? false}
+        onClose={() => setDeliveryProofSheetVisible(false)}
+        onSubmit={async (payload) => {
+          if (!deliveryProofAction) {
+            throw new Error("Delivery proof is unavailable in this conversation.");
+          }
+          await deliveryProofAction.onSubmit(payload);
+          setDeliveryProofSheetVisible(false);
+          showToast("Delivery proof was sent in the conversation.", {
+            variant: "success",
+          });
+        }}
+      />
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  composerSticky: {
+    zIndex: 1,
+  },
+  screen: {
+    backgroundColor: theme.colors.background,
+    flex: 1,
+  },
+  requestStatus: {
+    backgroundColor: theme.colors.background,
+    paddingHorizontal: theme.spacing.sm,
+    paddingTop: theme.spacing.xs,
+  },
+}));

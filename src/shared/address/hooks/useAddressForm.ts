@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { cityService } from "../../city/services/city.service";
+import { useCities } from "../../city/hooks/useCities";
+import { useCountries } from "../../location/hooks/useCountries";
 import type { LocationOption } from "../../location/types/location";
 import { locationService } from "../../location/services/location.service";
 import type { AddressFormData } from "../types/addressForm";
@@ -30,54 +31,71 @@ export function useAddressForm(initialData?: AddressFormData) {
   const [selectionType, setSelectionType] = useState<
     "country" | "province" | "city" | null
   >(null);
-  const [countries, setCountries] = useState<LocationOption[]>([]);
   const [provinces, setProvinces] = useState<LocationOption[]>([]);
-  const [cities, setCities] = useState<LocationOption[]>([]);
-  const [isLoadingCountries, setIsLoadingCountries] = useState(true);
   const [isLoadingProvinces, setIsLoadingProvinces] = useState(false);
-  const [isLoadingCities, setIsLoadingCities] = useState(false);
   const { showToast } = useToast();
+  const countriesQuery = useCountries();
+  const countries = useMemo<LocationOption[]>(
+    () =>
+      countriesQuery.countries.map(({ uid, name, code }) => ({
+        uid,
+        name,
+        subtitle: code,
+      })),
+    [countriesQuery.countries],
+  );
+  const citiesQuery = useCities(
+    { provinceUid: formData.provinceUid, page: 1, limit: 100 },
+    { enabled: Boolean(formData.provinceUid) },
+  );
+  const cities = useMemo<LocationOption[]>(
+    () => citiesQuery.cities.map(({ uid, name }) => ({ uid, name })),
+    [citiesQuery.cities],
+  );
 
   useEffect(() => {
-    let isActive = true;
-    locationService
-      .getCountries()
-      .then((items) => {
-        if (isActive) {
-          const options = items.map(({ uid, name, code }) => ({
-            uid,
-            name,
-            subtitle: code,
-          }));
-          setCountries(options);
-          const selectedCountry = options.find(
-            (option) => option.uid === formData.countryUid,
-          );
-          if (initialData && selectedCountry) {
-            setFormData((previous) => ({
-              ...previous,
-              countryName: selectedCountry.name,
-            }));
-          }
-        }
-      })
-      .catch((error: unknown) => {
-        if (isActive) {
-          showToast(
-            error instanceof Error
-              ? error.message
-              : "Unable to load countries.",
-          );
-        }
-      })
-      .finally(() => {
-        if (isActive) setIsLoadingCountries(false);
-      });
+    if (countriesQuery.error) showToast(countriesQuery.error);
+  }, [countriesQuery.error, showToast]);
 
-    return () => {
-      isActive = false;
-    };
-  }, [showToast]);
+  // Addresses are Canada-only: the country picker is hidden, so preselect
+  // Canada once the country list loads.
+  useEffect(() => {
+    if (formData.countryUid || countriesQuery.isLoading) return;
+    const canada = countriesQuery.countries.find(
+      ({ code, name }) =>
+        ["CA", "CAN"].includes(code?.trim().toUpperCase()) ||
+        name.trim().toLowerCase() === "canada",
+    );
+    if (!canada) {
+      if (countriesQuery.countries.length > 0) {
+        showToast("Canada is not available as a delivery country.");
+      }
+      return;
+    }
+    setFormData((previous) => ({
+      ...previous,
+      countryUid: canada.uid,
+      countryName: canada.name,
+    }));
+  }, [
+    countriesQuery.countries,
+    countriesQuery.isLoading,
+    formData.countryUid,
+    showToast,
+  ]);
+
+  useEffect(() => {
+    if (!initialData) return;
+    const selectedCountry = countries.find(
+      (option) => option.uid === formData.countryUid,
+    );
+    if (!selectedCountry) return;
+    setFormData((previous) =>
+      previous.countryName === selectedCountry.name
+        ? previous
+        : { ...previous, countryName: selectedCountry.name },
+    );
+  }, [countries, formData.countryUid, initialData]);
 
   useEffect(() => {
     if (!formData.countryUid) {
@@ -127,48 +145,21 @@ export function useAddressForm(initialData?: AddressFormData) {
   }, [formData.countryUid, showToast]);
 
   useEffect(() => {
-    if (!formData.provinceUid) {
-      setCities([]);
-      return;
-    }
+    if (citiesQuery.error) showToast(citiesQuery.error);
+  }, [citiesQuery.error, showToast]);
 
-    let isActive = true;
-    setIsLoadingCities(true);
-    cityService
-      .getCities({ provinceUid: formData.provinceUid, page: 1, limit: 100 })
-      .then((response) => {
-        if (!Array.isArray(response.data)) {
-          throw new Error("The cities response did not include a valid list.");
-        }
-        if (isActive) {
-          const options = response.data.map(({ uid, name }) => ({ uid, name }));
-          setCities(options);
-          const selectedCity = options.find(
-            (option) => option.uid === formData.cityUid,
-          );
-          if (initialData && selectedCity) {
-            setFormData((previous) => ({
-              ...previous,
-              cityName: selectedCity.name,
-            }));
-          }
-        }
-      })
-      .catch((error: unknown) => {
-        if (isActive) {
-          showToast(
-            error instanceof Error ? error.message : "Unable to load cities.",
-          );
-        }
-      })
-      .finally(() => {
-        if (isActive) setIsLoadingCities(false);
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [formData.provinceUid, showToast]);
+  useEffect(() => {
+    if (!initialData) return;
+    const selectedCity = cities.find(
+      (option) => option.uid === formData.cityUid,
+    );
+    if (!selectedCity) return;
+    setFormData((previous) =>
+      previous.cityName === selectedCity.name
+        ? previous
+        : { ...previous, cityName: selectedCity.name },
+    );
+  }, [cities, formData.cityUid, initialData]);
 
   const updateField = (
     field: keyof AddressFormData,
@@ -214,15 +205,15 @@ export function useAddressForm(initialData?: AddressFormData) {
     provinces,
     selectionType,
     setSelectionType,
-    isLoadingCountries,
+    isLoadingCountries: countriesQuery.isLoading,
     isLoadingProvinces,
-    isLoadingCities,
+    isLoadingCities: citiesQuery.isLoading,
     isLoadingOptions:
       selectionType === "country"
-        ? isLoadingCountries
+        ? countriesQuery.isLoading
         : selectionType === "province"
           ? isLoadingProvinces
-          : isLoadingCities,
+          : citiesQuery.isLoading,
     selectLocation,
   };
 }

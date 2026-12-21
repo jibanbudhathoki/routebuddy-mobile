@@ -1,12 +1,13 @@
+import { useIsFocused } from "expo-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { messageService } from "../services/messageService";
 import { chatMediaService } from "../services/chatMediaService";
 import type {
   CreateConversationData,
+  InboxMessage,
   SendMessageData,
 } from "../types/message.types";
 import type { ChatMediaFile } from "../types/chatMedia.types";
-import type { InboxMessage } from "../types/message.types";
 import { formatMessagePreview } from "../utils/messagePreview";
 
 export const messageKeys = {
@@ -16,10 +17,13 @@ export const messageKeys = {
     [...messageKeys.all, "conversation", conversationId] as const,
 };
 
-export const useListMessages = () => {
+export const useListMessages = (interval: number | false = false) => {
+  const focused = useIsFocused();
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: messageKeys.conversations(),
+    refetchInterval: focused ? interval : false,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       const fetchedConversations = await messageService.listMessages();
       const cachedConversations = queryClient.getQueryData<InboxMessage[]>(
@@ -35,7 +39,7 @@ export const useListMessages = () => {
       );
       return fetchedConversations.map((conversation) => {
         const cached = cachedById.get(conversation.msgId);
-        if (!cached?.latestMsgIsOwn || conversation.latestMsgIsOwn) {
+        if (!cached?.latestMsgIsOwn) {
           return conversation;
         }
 
@@ -53,6 +57,8 @@ export const useListMessages = () => {
           ...conversation,
           latestMsg: cached.latestMsg,
           latestMsgIsOwn: true,
+          latestMessageUid: cached.latestMessageUid,
+          isRead: cached.isRead,
           timestamp: cached.timestamp ?? conversation.timestamp,
         };
       });
@@ -74,12 +80,13 @@ export const useCreateConversation = () => {
   });
 };
 
-export const useConversationMessages = (conversationId: string) => {
+export const useConversationMessages = (conversationId: string, poll = true) => {
+  const focused = useIsFocused();
   return useQuery({
     queryKey: messageKeys.messages(conversationId),
     queryFn: () => messageService.getConversationMessages(conversationId),
-    enabled: Boolean(conversationId),
-    refetchInterval: 10_000,
+    enabled: Boolean(conversationId) && focused,
+    refetchInterval: poll && focused ? 1_000 : false,
     refetchIntervalInBackground: false,
   });
 };
@@ -126,9 +133,16 @@ export const useSendConversationMessage = (conversationId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    scope: { id: `send-message-${conversationId}` },
+    mutationKey: ["send-message", conversationId],
     mutationFn: (data: SendMessageData) =>
       messageService.sendMessage(conversationId, data),
-    onSuccess: async (message) => {
+    onSuccess: (message) => {
+      // A poll started before the POST must not overwrite the confirmed message.
+      const key = messageKeys.messages(conversationId);
+      if (queryClient.getQueryData(key)) {
+        void queryClient.cancelQueries({ queryKey: key });
+      }
       queryClient.setQueryData(
         messageKeys.messages(conversationId),
         (currentMessages: typeof message[] | undefined) => {
@@ -156,12 +170,14 @@ export const useSendConversationMessage = (conversationId: string) => {
                     true,
                   ),
                   latestMsgIsOwn: true,
+                  latestMessageUid: message.id,
+                  isRead: message.isRead ?? false,
                   timestamp: message.createdAt,
                 }
               : conversation,
           ),
       );
-      await queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: messageKeys.conversations(),
       });
     },

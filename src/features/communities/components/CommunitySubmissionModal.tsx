@@ -245,7 +245,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   typeOptionSelected: {
     backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   typeOptionText: {
     color: theme.colors.text,

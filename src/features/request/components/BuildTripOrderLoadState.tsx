@@ -1,5 +1,6 @@
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 
 interface BuildTripOrderLoadStateProps {
   isLoading: boolean;
@@ -14,16 +15,8 @@ export function BuildTripOrderLoadState({
   hasTripUid,
   onRetry,
 }: BuildTripOrderLoadStateProps) {
-  const { theme } = useUnistyles();
-
   if (isLoading) {
-    return (
-      <ActivityIndicator
-        color={theme.colors.text}
-        size="large"
-        style={styles.loading}
-      />
-    );
+    return <SkeletonLoader variant="detail" rows={3} style={styles.loading} />;
   }
 
   return (

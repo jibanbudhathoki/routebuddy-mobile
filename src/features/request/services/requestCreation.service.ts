@@ -5,9 +5,11 @@ import type {
   CreateTripOrderResponse,
   CreateOpenRequestApiPayload,
   CreateOpenRequestResponse,
+} from "../types/request";
+import type {
   SubmitRequestOfferPayload,
   SubmitRequestOfferResponse,
-} from "../types/request";
+} from "../types/requestOffer";
 import { createTripOrderResponseSchema } from "../validations/createTripOrder";
 
 export const createTripOrder = async (

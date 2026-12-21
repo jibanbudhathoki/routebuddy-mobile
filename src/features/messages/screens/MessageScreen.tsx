@@ -1,17 +1,16 @@
 import {
-  ActivityIndicator,
   TextInput,
   View,
   Text,
   TouchableOpacity,
 } from "react-native";
-import { useState } from "react";
+import { useMutationState } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 import { FlatList } from "react-native-gesture-handler";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback } from "react";
 import { MessageListItem } from "../components/MessageListItem";
 import { MessageDialog, type MessageDialogAction } from "../components/MessageDialog";
 import {
@@ -20,7 +19,12 @@ import {
 } from "../hooks/useMessages";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { NotificationBellButton } from "../../../shared/components/NotificationBellButton";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
+import type { SendMessageData } from "../types/message.types";
+import { formatMessagePreview } from "../utils/messagePreview";
+import { formatInboxTime } from "../utils/formatInboxTime";
 
 export function MessageScreen() {
   const { theme } = useUnistyles();
@@ -28,8 +32,25 @@ export function MessageScreen() {
   const router = useRouter();
   const unreadCount = useUnreadNotificationCount();
 
-  const { data: conversations, isLoading, isError, error, refetch } =
-    useListMessages();
+  const {
+    data: conversations,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useListMessages();
+  const [refreshing, setRefreshing] = useState(false);
+  const pending = useMutationState({
+    filters: { mutationKey: ["send-message"], status: "pending" },
+    select: ({ options, state }) => {
+      const data = state.variables as SendMessageData;
+      return {
+        id: options.mutationKey?.[1],
+        latestMsg: formatMessagePreview(data.content, data.type, true),
+        timestamp: new Date(state.submittedAt).toISOString(),
+      };
+    },
+  });
   const deleteConversation = useDeleteConversation();
   const [searchQuery, setSearchQuery] = useState("");
   const [conversationFilter, setConversationFilter] = useState<"all" | "unread">("all");
@@ -67,99 +88,101 @@ export function MessageScreen() {
     });
   };
 
-  const renderContent = () => {
-    if (isLoading) {
-      return (
-        <View
-          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
-        >
-          <ActivityIndicator size="large" color={theme.colors.text} />
-        </View>
-      );
-    }
+  const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
+  const pendingById = new Map(pending.map((preview) => [preview.id, preview]));
+  const visibleConversations = (conversations ?? []).map((conversation) => {
+    const preview = pendingById.get(conversation.msgId);
+    return preview ? {
+      ...conversation,
+      latestMsg: preview.latestMsg,
+      latestMsgIsOwn: true,
+      isRead: false,
+      timestamp: preview.timestamp,
+    } : conversation;
+  }).sort((a, b) =>
+    (Date.parse(b.timestamp ?? "") || 0) - (Date.parse(a.timestamp ?? "") || 0)
+  ).filter((conversation) => {
+    const matchesFilter =
+      conversationFilter === "all" || (conversation.unreadCount ?? 0) > 0;
+    const matchesSearch =
+      !normalizedSearch ||
+      `${conversation.recipientName} ${conversation.latestMsg}`
+        .toLocaleLowerCase()
+        .includes(normalizedSearch);
+    return matchesFilter && matchesSearch;
+  });
+  const emptyContent = isLoading ? (
+    <SkeletonLoader variant="conversations" rows={5} style={{ flex: 1 }} />
+  ) : isError ? (
+    <View style={styles.emptyState}>
+      <Text style={{ color: theme.colors.error }}>
+        {error instanceof Error
+          ? error.message
+          : "Failed to load conversations"}
+      </Text>
+      <TouchableOpacity accessibilityRole="button" onPress={() => void refetch()}>
+        <Text style={{ color: theme.colors.text, marginTop: theme.spacing.sm }}>
+          Try again
+        </Text>
+      </TouchableOpacity>
+    </View>
+  ) : !conversations?.length ? (
+    <View style={styles.emptyState}>
+      <Text style={{ color: theme.colors.muted }}>No messages yet</Text>
+    </View>
+  ) : (
+    <Text style={styles.noResults}>
+      {conversationFilter === "unread"
+        ? "No unread conversations"
+        : "No conversations found"}
+    </Text>
+  );
 
-    if (isError) {
-      return (
-        <View
-          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
-        >
-          <Text style={{ color: theme.colors.error }}>
-            {error instanceof Error
-              ? error.message
-              : "Failed to load conversations"}
-          </Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => refetch()}>
-            <Text style={{ color: theme.colors.text, marginTop: theme.spacing.sm }}>
-              Try again
-            </Text>
-          </TouchableOpacity>
-        </View>
-      );
-    }
-
-    if (!conversations || conversations.length === 0) {
-      return (
-        <View
-          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
-        >
-          <Text style={{ color: theme.colors.muted }}>No messages yet</Text>
-        </View>
-      );
-    }
-
-    const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
-    const visibleConversations = conversations.filter((conversation) => {
-      const matchesFilter =
-        conversationFilter === "all" || (conversation.unreadCount ?? 0) > 0;
-      const matchesSearch =
-        !normalizedSearch ||
-        `${conversation.recipientName} ${conversation.latestMsg}`
-          .toLocaleLowerCase()
-          .includes(normalizedSearch);
-      return matchesFilter && matchesSearch;
-    });
-
-    return (
-      <FlatList
-        data={visibleConversations}
-        keyExtractor={(item) => item.msgId}
-        renderItem={({ item }) => (
-          <MessageListItem
-            id={item.msgId}
-            avatarUrl={item.avatarUrl ?? ""}
-            name={item.recipientName}
-            messagePreview={item.latestMsg || "No messages yet"}
-            timestamp={formatInboxTime(item.timestamp)}
-            unreadCount={item.unreadCount}
-            latestMessageIsOwn={item.latestMsgIsOwn}
-            latestMessageIsRead={item.isRead}
-            onPress={() =>
-              router.push({
-                pathname: "/chat/[id]",
-                params: {
-                  id: item.msgId,
-                  ...(item.requestId ? { requestUid: item.requestId } : {}),
-                },
-              })
-            }
-            onDelete={() => handleDeleteConversation(item.msgId)}
-          />
-        )}
-        contentContainerStyle={[
-          styles.listContent,
-          visibleConversations.length === 0 && styles.emptyList,
-        ]}
-        ListEmptyComponent={
-          <Text style={styles.noResults}>
-            {conversationFilter === "unread"
-              ? "No unread conversations"
-              : "No conversations found"}
-          </Text>
-        }
-        showsVerticalScrollIndicator={false}
-      />
-    );
-  };
+  const renderContent = () => (
+    <FlatList
+      style={styles.list}
+      data={visibleConversations}
+      keyExtractor={(item) => item.msgId}
+      renderItem={({ item }) => (
+        <MessageListItem
+          id={item.msgId}
+          avatarUrl={item.avatarUrl ?? ""}
+          name={item.recipientName}
+          messagePreview={item.latestMsg || "No messages yet"}
+          timestamp={formatInboxTime(item.timestamp)}
+          unreadCount={item.unreadCount}
+          latestMessageIsOwn={item.latestMsgIsOwn}
+          latestMessageIsRead={item.isRead}
+          onPress={() =>
+            router.push({
+              pathname: "/chat/[id]",
+              params: {
+                id: item.msgId,
+                ...(item.requestId ? { requestUid: item.requestId } : {}),
+              },
+            })
+          }
+          onDelete={() => handleDeleteConversation(item.msgId)}
+        />
+      )}
+      contentContainerStyle={[
+        styles.listContent,
+        visibleConversations.length === 0 &&
+          styles.emptyList,
+      ]}
+      refreshControl={
+        <AppRefreshControl
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true);
+            void refetch().finally(() => setRefreshing(false));
+          }}
+        />
+      }
+      ListEmptyComponent={emptyContent}
+      showsVerticalScrollIndicator={false}
+    />
+  );
 
   return (
     <View style={[styles.container, { paddingTop: getTopSafeAreaInset(insets.top) }]}>
@@ -229,16 +252,6 @@ export function MessageScreen() {
   );
 }
 
-function formatInboxTime(value?: string) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const now = new Date();
-  return date.toDateString() === now.toDateString()
-    ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-    : date.toLocaleDateString([], { month: "short", day: "numeric" });
-}
-
 const styles = StyleSheet.create((theme) => ({
   container: {
     flex: 1,
@@ -248,7 +261,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: 0,
     paddingBottom: theme.spacing.sm,
   },
@@ -262,7 +275,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.surface,
     borderRadius: 28,
     flexDirection: "row",
-    marginHorizontal: theme.spacing.md,
+    marginHorizontal: theme.spacing.sm,
     marginVertical: theme.spacing.sm,
     minHeight: 48,
     paddingHorizontal: theme.spacing.md,
@@ -277,7 +290,7 @@ const styles = StyleSheet.create((theme) => ({
   filterRow: {
     flexDirection: "row",
     gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.sm,
   },
   filterChip: {
@@ -289,21 +302,29 @@ const styles = StyleSheet.create((theme) => ({
   },
   selectedFilterChip: {
     backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
   },
   filterLabel: {
     color: theme.colors.muted,
     fontSize: 13,
   },
   selectedFilterLabel: {
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
     fontWeight: "700",
   },
   listContent: {
     paddingBottom: theme.spacing.md,
   },
+  list: {
+    flex: 1,
+  },
   emptyList: {
     flexGrow: 1,
+    justifyContent: "center",
+  },
+  emptyState: {
+    alignItems: "center",
+    flex: 1,
     justifyContent: "center",
   },
   noResults: {

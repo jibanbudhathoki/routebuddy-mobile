@@ -1,13 +1,21 @@
+import type { ReactNode } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Text, View } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
+import {
+  formatItemNameWithQuantity,
+  getItemLineTotal,
+} from "../../../shared/utils/pricing";
 import type { RequestDetailsResponse } from "../types/request";
 
 export function MarketplaceRequestItems({
   request,
+  showSubtotal = true,
 }: {
   request: RequestDetailsResponse;
+  showSubtotal?: boolean;
 }) {
   const { theme } = useUnistyles();
   const stores = request.stores ?? [];
@@ -19,206 +27,124 @@ export function MarketplaceRequestItems({
 
   return (
     <>
-      <View style={styles.storeCard}>
-        <View style={styles.storeTopRow}>
-          <View style={styles.storeIdentity}>
-            <View style={styles.storeIcon}>
-              <MaterialCommunityIcons
-                name="storefront-outline"
-                size={26}
-                color={theme.colors.onPrimary}
-              />
-            </View>
-            <View style={styles.storeDetails}>
-              <Text style={styles.storeName} numberOfLines={1}>
-                {storeTitle}
-              </Text>
-              <Text style={styles.itemCount}>{items.length} items</Text>
-            </View>
-          </View>
-          <View style={styles.estimatedTotal}>
-            <Text style={styles.totalAmount}>{request.total ?? "-"}</Text>
-            <Text style={styles.totalCaption}>Estimated Total</Text>
-          </View>
-        </View>
-
-        <View style={styles.noteRow}>
-          <View style={styles.cartIcon}>
-            <MaterialCommunityIcons
-              name="cart-outline"
-              size={20}
-              color={theme.colors.text}
-            />
-          </View>
-          <Text style={styles.note}>
-            Please shop for these items and deliver together
-            {stores.length > 1 ? " with items from other stores." : "."}
-          </Text>
-        </View>
-      </View>
-
       <View style={styles.itemsSection}>
         <Text style={styles.sectionHeading}>Items to Buy ({items.length})</Text>
-        <View style={styles.table}>
-          <View style={styles.tableHeader}>
-            <Text style={[styles.headerText, styles.numberColumn]}>#</Text>
-            <Text style={[styles.headerText, styles.itemColumn]}>Item</Text>
-            <Text style={[styles.headerText, styles.descriptionColumn]}>
-              Description
-            </Text>
-            <Text style={[styles.headerText, styles.priceColumn]}>
-              Est. Price{"\n"}(CAD)
-            </Text>
-          </View>
-          {items.length ? (
-            items.map((item, index) => (
+        {items.length ? (
+          <View style={styles.table}>
+            <View style={[styles.tableRow, styles.tableHeaderRow]}>
+              <TableCell style={styles.numberColumn}>
+                <Text style={styles.headerText}>#</Text>
+              </TableCell>
+              <TableCell style={styles.itemColumn}>
+                <Text style={styles.headerText}>Item</Text>
+              </TableCell>
+              <TableCell style={styles.descriptionColumn}>
+                <Text style={styles.headerText}>Description</Text>
+              </TableCell>
+              <TableCell style={[styles.priceColumn, styles.lastColumn]}>
+                <Text style={styles.headerText}>
+                  Est. Total{"\n"}(CAD)
+                </Text>
+              </TableCell>
+            </View>
+            {items.map((item, index) => (
               <View
                 key={`${item.item}-${index}`}
                 style={[
-                  styles.itemRow,
-                  index < items.length - 1 && styles.itemDivider,
+                  styles.tableRow,
+                  index < items.length - 1 && styles.rowDivider,
                 ]}
               >
-                <Text style={[styles.number, styles.numberColumn]}>
-                  {index + 1}
-                </Text>
-                <Text style={[styles.itemName, styles.itemColumn]}>
-                  {item.item || "Item"}
-                </Text>
-                <Text style={[styles.description, styles.descriptionColumn]}>
-                  {item.description || "-"}
-                </Text>
-                <Text style={[styles.price, styles.priceColumn]}>
-                  {formatEstimatedPrice(item.estimatePrice)}
-                </Text>
+                <TableCell style={styles.numberColumn}>
+                  <Text style={styles.numberText}>{index + 1}</Text>
+                </TableCell>
+                <TableCell style={styles.itemColumn}>
+                  <Text style={styles.itemName} numberOfLines={2}>
+                    {formatItemNameWithQuantity(
+                      item.item?.trim() || `Item ${index + 1}`,
+                      item.quantity,
+                    )}
+                  </Text>
+                </TableCell>
+                <TableCell style={styles.descriptionColumn}>
+                  <Text style={styles.description}>
+                    {item.description?.trim() || "-"}
+                  </Text>
+                </TableCell>
+                <TableCell style={[styles.priceColumn, styles.lastColumn]}>
+                  <Text style={styles.price}>
+                    {formatEstimatedPrice(item.estimatePrice, item.quantity)}
+                  </Text>
+                </TableCell>
               </View>
-            ))
-          ) : (
+            ))}
+          </View>
+        ) : (
+          <View style={styles.emptyItemsCard}>
             <Text style={styles.emptyItems}>
               No items were added to this request.
             </Text>
-          )}
-        </View>
+          </View>
+        )}
       </View>
 
-      <View style={styles.subtotalCard}>
-        <View style={styles.tagIcon}>
-          <MaterialCommunityIcons
-            name="tag"
-            size={17}
-            color={theme.colors.text}
-          />
-        </View>
-        <View style={styles.subtotalDetails}>
-          <Text style={styles.subtotalLabel}>
-            {stores.length > 1 ? "Shopping subtotal" : `${storeTitle} Subtotal`}{" "}
-            <Text style={styles.subtotalCount}>({items.length} items)</Text>
+      {showSubtotal ? (
+        <View style={styles.subtotalCard}>
+          <View style={styles.tagIcon}>
+            <MaterialCommunityIcons
+              name="tag"
+              size={17}
+              color={theme.colors.text}
+            />
+          </View>
+          <View style={styles.subtotalDetails}>
+            <Text style={styles.subtotalLabel}>
+              {stores.length > 1 ? "Shopping subtotal" : `${storeTitle} Subtotal`}{" "}
+              <Text style={styles.subtotalCount}>({items.length} items)</Text>
+            </Text>
+            <Text style={styles.estimateNote}>
+              This is an estimated total. Actual total may vary.
+            </Text>
+          </View>
+          <Text style={styles.subtotalAmount}>
+            {formatCurrencyAmount(request.itemSubtotal) ?? "-"}
           </Text>
-          <Text style={styles.estimateNote}>
-            This is an estimated total. Actual total may vary.
-          </Text>
         </View>
-        <Text style={styles.subtotalAmount}>{request.itemSubtotal ?? "-"}</Text>
-      </View>
+      ) : null}
     </>
   );
 }
 
-function formatEstimatedPrice(value: string | null | undefined) {
+function TableCell({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style: StyleProp<ViewStyle>;
+}) {
+  return <View style={[styles.cell, style]}>{children}</View>;
+}
+
+/** The line total (unit price × quantity) for an item. */
+function formatEstimatedPrice(
+  value: string | null | undefined,
+  quantity: number | undefined,
+) {
   if (!value) return "-";
-  return /^CAD\b/i.test(value) ? value : `CAD ${value}`;
+  const lineTotal = getItemLineTotal(value, quantity);
+
+  return lineTotal !== null
+    ? formatCurrencyAmount(lineTotal.toFixed(2)) ?? "-"
+    : formatCurrencyAmount(value) ?? "-";
 }
 
 const styles = StyleSheet.create((theme) => ({
-  storeCard: {
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  storeTopRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 76,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm,
-  },
-  storeIdentity: {
-    alignItems: "center",
-    flex: 1,
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    minWidth: 0,
-  },
-  storeIcon: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primary,
-    borderRadius: 6,
-    height: 56,
-    justifyContent: "center",
-    width: 50,
-  },
-  storeDetails: {
-    flex: 1,
-    gap: 5,
-    minWidth: 0,
-  },
-  storeName: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  itemCount: {
-    color: theme.colors.muted,
-    fontSize: 11,
-  },
-  estimatedTotal: {
-    alignItems: "flex-end",
-    marginLeft: theme.spacing.xs,
-    maxWidth: "38%",
-  },
-  totalAmount: {
-    color: theme.colors.text,
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  totalCaption: {
-    color: theme.colors.muted,
-    fontSize: 11,
-    marginTop: 5,
-  },
-  noteRow: {
-    alignItems: "center",
-    borderTopColor: theme.colors.border,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    minHeight: 58,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-  },
-  cartIcon: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  note: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 18,
-  },
   itemsSection: {
     gap: theme.spacing.xs,
   },
   sectionHeading: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   table: {
@@ -228,67 +154,84 @@ const styles = StyleSheet.create((theme) => ({
     borderWidth: 1,
     overflow: "hidden",
   },
-  tableHeader: {
-    alignItems: "center",
-    backgroundColor: theme.colors.primarySoft,
+  tableRow: {
+    alignItems: "stretch",
     flexDirection: "row",
-    minHeight: 38,
+    minHeight: 48,
+  },
+  tableHeaderRow: {
+    backgroundColor: theme.colors.primarySoft,
+    minHeight: 42,
+  },
+  cell: {
+    alignItems: "center",
+    borderRightColor: theme.colors.border,
+    borderRightWidth: 1,
+    justifyContent: "center",
     paddingHorizontal: theme.spacing.xs,
+    paddingVertical: theme.spacing.xs,
+  },
+  numberColumn: {
+    width: "10%",
+  },
+  itemColumn: {
+    width: "25%",
+  },
+  descriptionColumn: {
+    width: "41%",
+  },
+  priceColumn: {
+    width: "24%",
+  },
+  lastColumn: {
+    borderRightWidth: 0,
   },
   headerText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
     textAlign: "center",
   },
-  numberColumn: {
-    width: 26,
-  },
-  itemColumn: {
-    flex: 0.85,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  descriptionColumn: {
-    flex: 1.35,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  priceColumn: {
-    width: 66,
-  },
-  itemRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    minHeight: 50,
-    paddingHorizontal: theme.spacing.xs,
-  },
-  itemDivider: {
-    borderBottomColor: theme.colors.border,
-    borderBottomWidth: 1,
-  },
-  number: {
+  numberText: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     textAlign: "center",
   },
   itemName: {
     color: theme.colors.text,
-    fontSize: 11,
-    fontWeight: "600",
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
+    textAlign: "center",
+    width: "100%",
   },
   description: {
     color: theme.colors.text,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: theme.typography.compact,
+    lineHeight: 16,
+    textAlign: "center",
+    width: "100%",
   },
   price: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
     fontWeight: "700",
-    textAlign: "right",
+    textAlign: "center",
+    width: "100%",
+  },
+  rowDivider: {
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+  },
+  emptyItemsCard: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    padding: theme.spacing.md,
   },
   emptyItems: {
     color: theme.colors.muted,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     padding: theme.spacing.md,
     textAlign: "center",
   },
@@ -296,7 +239,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     flexDirection: "row",
     gap: theme.spacing.xs,
@@ -318,7 +261,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   subtotalLabel: {
     color: theme.colors.text,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
     fontWeight: "700",
   },
   subtotalCount: {
@@ -327,11 +270,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   estimateNote: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.compact,
   },
   subtotalAmount: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.body,
     fontWeight: "800",
   },
 }));

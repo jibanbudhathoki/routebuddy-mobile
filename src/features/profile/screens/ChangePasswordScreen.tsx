@@ -10,40 +10,49 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { changePasswordSchema } from "../validations/security.schema";
 import { useChangePassword } from "../hooks/useSecurity";
+import { PasswordCriteriaChecklist } from "../components/PasswordCriteriaChecklist";
 
 export function ChangePasswordScreen() {
   const router = useRouter();
   const { theme } = useUnistyles();
   const { changePassword, isLoading } = useChangePassword();
 
+  const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
-  // Real-time criteria checks
   const hasMinLength = password.length >= 8;
   const hasNumber = /\d/.test(password);
   const hasSymbol = /[^A-Za-z0-9]/.test(password);
-  const isMatch =
-    password.length > 0 &&
-    confirmPassword.length > 0 &&
-    password === confirmPassword;
+  const isMatch = password.length > 0 && password === confirmPassword;
 
-  const isFormValid = hasMinLength && hasNumber && hasSymbol && isMatch;
+  const isFormValid =
+    currentPassword.length > 0 &&
+    hasMinLength &&
+    hasNumber &&
+    hasSymbol &&
+    isMatch;
 
   const handleSubmit = async () => {
-    setTouched({ password: true, confirmPassword: true });
+    setTouched({
+      currentPassword: true,
+      password: true,
+      confirmPassword: true,
+    });
 
     const result = changePasswordSchema.safeParse({
+      currentPassword,
       password,
       confirmPassword,
     });
@@ -62,6 +71,7 @@ export function ChangePasswordScreen() {
 
     setErrors({});
     await changePassword({
+      currentPassword: result.data.currentPassword,
       password: result.data.password,
       confirmPassword: result.data.confirmPassword,
     });
@@ -105,13 +115,68 @@ export function ChangePasswordScreen() {
               <MaterialCommunityIcons
                 name="shield-lock-outline"
                 size={18}
-                color={theme.colors.primary}
+                color={theme.colors.primaryAccent}
               />
               <Text style={styles.introBadgeText}>Account Security</Text>
             </View>
             <Text style={styles.introSubtitle}>
               Set a strong password to protect your RouteBuddy account.
             </Text>
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>CURRENT PASSWORD</Text>
+            <View
+              style={[
+                styles.inputWrapper,
+                touched.currentPassword && errors.currentPassword
+                  ? styles.inputWrapperError
+                  : undefined,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="lock-outline"
+                size={20}
+                color={theme.colors.muted}
+                style={styles.leftIcon}
+              />
+              <TextInput
+                value={currentPassword}
+                onChangeText={(val) => {
+                  setCurrentPassword(val);
+                  if (touched.currentPassword) {
+                    setErrors((prev) => ({ ...prev, currentPassword: "" }));
+                  }
+                }}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, currentPassword: true }))
+                }
+                placeholder="Enter current password"
+                placeholderTextColor={theme.colors.muted}
+                secureTextEntry={!showCurrentPassword}
+                autoCapitalize="none"
+                style={styles.textInput}
+              />
+              <TouchableOpacity
+                onPress={() => setShowCurrentPassword((prev) => !prev)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  showCurrentPassword ? "Hide password" : "Show password"
+                }
+              >
+                <MaterialCommunityIcons
+                  name={
+                    showCurrentPassword ? "eye-off-outline" : "eye-outline"
+                  }
+                  size={20}
+                  color={theme.colors.muted}
+                />
+              </TouchableOpacity>
+            </View>
+            {touched.currentPassword && errors.currentPassword ? (
+              <Text style={styles.errorText}>{errors.currentPassword}</Text>
+            ) : null}
           </View>
 
           {/* New Password Input */}
@@ -139,7 +204,9 @@ export function ChangePasswordScreen() {
                     setErrors((prev) => ({ ...prev, password: "" }));
                   }
                 }}
-                onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
+                onBlur={() =>
+                  setTouched((prev) => ({ ...prev, password: true }))
+                }
                 placeholder="Enter new password"
                 placeholderTextColor={theme.colors.muted}
                 secureTextEntry={!showPassword}
@@ -163,54 +230,11 @@ export function ChangePasswordScreen() {
               <Text style={styles.errorText}>{errors.password}</Text>
             ) : null}
 
-            {/* Criteria Checklist */}
-            <View style={styles.criteriaContainer}>
-              <View style={styles.criteriaRow}>
-                <MaterialCommunityIcons
-                  name={hasMinLength ? "check-circle" : "checkbox-blank-circle-outline"}
-                  size={16}
-                  color={hasMinLength ? theme.colors.success : theme.colors.muted}
-                />
-                <Text
-                  style={[
-                    styles.criteriaText,
-                    hasMinLength && styles.criteriaTextActive,
-                  ]}
-                >
-                  At least 8 characters
-                </Text>
-              </View>
-              <View style={styles.criteriaRow}>
-                <MaterialCommunityIcons
-                  name={hasNumber ? "check-circle" : "checkbox-blank-circle-outline"}
-                  size={16}
-                  color={hasNumber ? theme.colors.success : theme.colors.muted}
-                />
-                <Text
-                  style={[
-                    styles.criteriaText,
-                    hasNumber && styles.criteriaTextActive,
-                  ]}
-                >
-                  Contains at least one number
-                </Text>
-              </View>
-              <View style={styles.criteriaRow}>
-                <MaterialCommunityIcons
-                  name={hasSymbol ? "check-circle" : "checkbox-blank-circle-outline"}
-                  size={16}
-                  color={hasSymbol ? theme.colors.success : theme.colors.muted}
-                />
-                <Text
-                  style={[
-                    styles.criteriaText,
-                    hasSymbol && styles.criteriaTextActive,
-                  ]}
-                >
-                  Contains at least one symbol (!@#$%^&*)
-                </Text>
-              </View>
-            </View>
+            <PasswordCriteriaChecklist
+              hasMinLength={hasMinLength}
+              hasNumber={hasNumber}
+              hasSymbol={hasSymbol}
+            />
           </View>
 
           {/* Confirm Password Input */}
@@ -292,7 +316,7 @@ export function ChangePasswordScreen() {
             <MaterialCommunityIcons
               name="information-outline"
               size={20}
-              color={theme.colors.primary}
+              color={theme.colors.primaryAccent}
               style={styles.noticeIcon}
             />
             <Text style={styles.noticeText}>
@@ -328,7 +352,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
     borderBottomWidth: 1,
@@ -354,7 +378,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 40,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     paddingBottom: 60,
     gap: theme.spacing.md,
@@ -376,7 +400,7 @@ const styles = StyleSheet.create((theme) => ({
   introBadgeText: {
     fontSize: 12,
     fontWeight: "700",
-    color: theme.colors.primary,
+    color: theme.colors.primaryAccent,
   },
   introSubtitle: {
     fontSize: 13,

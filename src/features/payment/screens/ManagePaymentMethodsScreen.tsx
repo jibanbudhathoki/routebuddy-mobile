@@ -1,15 +1,14 @@
-import React, { useEffect } from "react";
+import { useCallback } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   BackHandler,
 } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePaymentMethods } from "../hooks/usePaymentMethods";
 import { DefaultPaymentMethodCard } from "../components/DefaultPaymentMethodCard";
@@ -17,7 +16,8 @@ import { SavedPaymentMethodItem } from "../components/SavedPaymentMethodItem";
 import { AddPaymentMethodCard } from "../components/AddPaymentMethodCard";
 import { StripeSecurityBanner } from "../components/StripeSecurityBanner";
 import { PaymentMethodActionModal } from "../components/PaymentMethodActionModal";
-import { AddPaymentMethodModal } from "../components/AddPaymentMethodModal";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 
 export function ManagePaymentMethodsScreen() {
   const router = useRouter();
@@ -27,35 +27,41 @@ export function ManagePaymentMethodsScreen() {
     router.replace("/(tabs)/profile");
   };
 
-  useEffect(() => {
-    const onBackPress = () => {
-      handleBack();
-      return true;
-    };
+  // Only intercept the hardware back button while this tab is focused;
+  // tab screens stay mounted, so a plain effect would hijack back everywhere.
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        handleBack();
+        return true;
+      };
 
-    const subscription = BackHandler.addEventListener(
-      "hardwareBackPress",
-      onBackPress
-    );
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        onBackPress
+      );
 
-    return () => subscription.remove();
-  }, []);
+      return () => subscription.remove();
+    }, [])
+  );
 
   const {
     defaultPaymentMethod,
     savedPaymentMethods,
     isLoading,
+    isRefetching,
+    error,
+    refetch,
     selectedMethodForMenu,
     openMenu,
     closeMenu,
-    isAddModalOpen,
-    openAddModal,
-    closeAddModal,
     setDefault,
     deletePaymentMethod,
-    addPaymentMethod,
-    isSubmitting,
   } = usePaymentMethods();
+
+  const handleAddNew = () => {
+    router.push("/payment/add-card");
+  };
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.container}>
@@ -76,42 +82,45 @@ export function ManagePaymentMethodsScreen() {
         </TouchableOpacity>
 
         <View style={styles.headerTitles}>
-          <Text style={styles.title}>Manage Payment Methods</Text>
+          <Text style={styles.title}>Payment Methods</Text>
           <Text style={styles.subtitle}>
-            Add, edit, or remove payment methods from your account.
+            Add or remove payment methods from your account.
           </Text>
         </View>
-
-        <TouchableOpacity
-          onPress={openAddModal}
-          style={styles.addNewButton}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityRole="button"
-          accessibilityLabel="Add New Payment Method"
-        >
-          <MaterialCommunityIcons
-            name="plus-circle-outline"
-            size={26}
-            color={theme.colors.text}
-          />
-          <Text style={styles.addNewText}>Add New</Text>
-        </TouchableOpacity>
+        <View style={styles.headerActionSpacer} />
       </View>
 
       {/* Main Content */}
       {isLoading ? (
+        <SkeletonLoader variant="list" rows={3} style={styles.scrollContent} />
+      ) : error ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => void refetch()}
+          >
+            <Text style={styles.retryText}>Try again</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <AppRefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => void refetch()}
+            />
+          }
         >
           {/* Default Payment Method Section */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Default Payment Method</Text>
-            <DefaultPaymentMethodCard paymentMethod={defaultPaymentMethod} />
+            <DefaultPaymentMethodCard
+              paymentMethod={defaultPaymentMethod}
+              onOptionsPress={openMenu}
+            />
           </View>
 
           {/* Saved Payment Methods Section */}
@@ -133,7 +142,7 @@ export function ManagePaymentMethodsScreen() {
           {/* Add Payment Method Section */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Add Payment Method</Text>
-            <AddPaymentMethodCard onPress={openAddModal} />
+            <AddPaymentMethodCard onPress={handleAddNew} />
           </View>
 
           {/* Footer Security Banner */}
@@ -152,13 +161,6 @@ export function ManagePaymentMethodsScreen() {
         onDelete={deletePaymentMethod}
       />
 
-      {/* Add New Card Modal */}
-      <AddPaymentMethodModal
-        visible={isAddModalOpen}
-        onClose={closeAddModal}
-        onSubmit={addPaymentMethod}
-        isLoading={isSubmitting}
-      />
     </SafeAreaView>
   );
 }
@@ -173,11 +175,20 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
     alignItems: "center",
   },
+  errorText: {
+    color: theme.colors.error,
+    marginBottom: theme.spacing.md,
+    textAlign: "center",
+  },
+  retryText: {
+    color: theme.colors.primaryAccent,
+    fontWeight: "600",
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.md,
   },
@@ -205,19 +216,11 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: 4,
     lineHeight: 16,
   },
-  addNewButton: {
+  headerActionSpacer: {
     width: 52,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  addNewText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: theme.colors.text,
-    marginTop: 2,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xl + 20,
     gap: theme.spacing.lg,

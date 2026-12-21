@@ -9,6 +9,7 @@ interface ChatAttachmentMenuProps {
   onPickImage: () => void;
   onTakePhoto: () => void;
   onPickAudio: () => void;
+  onSubmitDeliveryProof?: () => void;
 }
 
 export function ChatAttachmentMenu({
@@ -17,6 +18,7 @@ export function ChatAttachmentMenu({
   onPickImage,
   onTakePhoto,
   onPickAudio,
+  onSubmitDeliveryProof,
 }: ChatAttachmentMenuProps) {
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
@@ -36,6 +38,15 @@ export function ChatAttachmentMenu({
       icon: "music-note-outline" as const,
       onPress: onPickAudio,
     },
+    ...(onSubmitDeliveryProof
+      ? [
+          {
+            label: "Submit delivery proof",
+            icon: "camera-outline" as const,
+            onPress: onSubmitDeliveryProof,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -126,6 +137,7 @@ const styles = StyleSheet.create((theme) => ({
   option: {
     alignItems: "center",
     borderRadius: theme.radius.sm,
+    flex: 1,
     gap: theme.spacing.xs,
     padding: theme.spacing.xs,
   },
@@ -143,5 +155,6 @@ const styles = StyleSheet.create((theme) => ({
   optionText: {
     color: theme.colors.text,
     fontSize: 12,
+    textAlign: "center",
   },
 }));

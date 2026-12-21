@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { Button } from '../../../shared/components/Button';
@@ -10,6 +11,8 @@ type WelcomeScreenProps = {
   onGetStarted: () => void;
   onLogIn: () => void;
 };
+
+const welcomeNavy = '#052342';
 
 const benefits: Array<{
   icon: ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -22,11 +25,18 @@ const benefits: Array<{
 ];
 
 export function WelcomeScreen({ onGetStarted, onLogIn }: WelcomeScreenProps) {
+  const { bottom } = useSafeAreaInsets();
+
   return (
     <View style={styles.screen}>
-      <WelcomeHero />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+      >
+        <WelcomeHero />
 
-      <View style={styles.bottomSection}>
         <View style={styles.benefits}>
           {benefits.map((benefit, index) => (
             <View key={benefit.title} style={[styles.benefit, index > 0 && styles.divider]}>
@@ -37,90 +47,96 @@ export function WelcomeScreen({ onGetStarted, onLogIn }: WelcomeScreenProps) {
             </View>
           ))}
         </View>
+      </ScrollView>
 
-        <View style={styles.actions}>
-          <Button title="Get Started" onPress={onGetStarted} style={styles.primaryButton} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Log in to your account"
-            onPress={onLogIn}
-            style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}
-          >
-            <MaterialCommunityIcons name="account-outline" size={28} color={styles.loginIcon.color} />
-            <Text style={styles.loginLabel}>Log In to Your Account</Text>
-          </Pressable>
-        </View>
+      <View style={[styles.actions, { paddingBottom: bottom + 16 }]}>
+        <Button title="Get Started" onPress={onGetStarted} style={styles.primaryButton} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Log in to your account"
+          onPress={onLogIn}
+          style={({ pressed }) => [styles.loginButton, pressed && styles.pressed]}
+        >
+          <MaterialCommunityIcons name="account-outline" size={28} color={styles.loginIcon.color} />
+          <Text style={styles.loginLabel}>Log In to Your Account</Text>
+        </Pressable>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create((theme) => ({
+const styles = StyleSheet.create((theme, runtime) => ({
   screen: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: welcomeNavy,
     flex: 1,
   },
-  bottomSection: {
-    backgroundColor: theme.colors.primary,
+  content: {
+    flexGrow: 1,
+  },
+  scroll: {
+    flex: 1,
   },
   benefits: {
     flexDirection: 'row',
     flexShrink: 0,
     paddingHorizontal: theme.spacing.xs,
-    paddingTop: theme.spacing.xl,
-    paddingBottom: theme.spacing.xl + 24,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.md,
   },
   benefit: {
     alignItems: 'center',
     flex: 1,
     minHeight: 0,
-    paddingHorizontal: 2,
+    paddingHorizontal: 1,
   },
   divider: {
-    borderLeftColor: theme.colors.primarySoft,
+    borderLeftColor: 'rgba(255, 255, 255, 0.16)',
     borderLeftWidth: 1,
   },
   benefitIcon: {
     alignItems: 'center',
-    backgroundColor: theme.colors.primaryRaised,
-    borderRadius: 24,
-    height: 48,
+    backgroundColor: 'rgba(36, 106, 166, 0.14)',
+    borderRadius: 22,
+    height: 44,
     justifyContent: 'center',
     marginBottom: theme.spacing.xs,
-    width: 48,
+    width: 44,
   },
   icon: {
     color: theme.colors.onPrimary,
   },
   benefitText: {
     color: theme.colors.onPrimary,
-    fontSize: 8,
-    fontWeight: '600',
-    lineHeight: 12,
+    fontSize: 10,
+    fontWeight: '500',
+    letterSpacing: -0.25,
+    lineHeight: 14,
     textAlign: 'center',
   },
   actions: {
     backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: theme.radius.md,
+    borderTopRightRadius: theme.radius.md,
     flexShrink: 0,
-    gap: theme.spacing.md,
+    gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.xl,
-    paddingBottom: theme.spacing.xl + 16,
-    marginTop: -32,
+    paddingTop: theme.spacing.md,
   },
   loginButton: {
     alignItems: 'center',
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'center',
-    minHeight: 56,
+    minHeight: theme.sizes.actionButtonHeight,
   },
   primaryButton: {
-    minHeight: 56,
+    backgroundColor: welcomeNavy,
+    borderColor: theme.colors.primaryAccent,
+    borderWidth: runtime.themeName === 'dark' ? 1 : 0,
+    height: 'auto',
+    minHeight: theme.sizes.actionButtonHeight,
   },
   pressed: {
     backgroundColor: theme.colors.primarySoft,
@@ -131,6 +147,8 @@ const styles = StyleSheet.create((theme) => ({
     marginRight: theme.spacing.sm,
   },
   loginLabel: {
+    flexShrink: 1,
+    textAlign: 'center',
     color: theme.colors.text,
     fontSize: 17,
     fontWeight: '600',

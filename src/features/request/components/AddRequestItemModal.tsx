@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -10,54 +10,87 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
+import {
+  DEFAULT_PRICING_CURRENCY,
+  normalizeItemQuantity,
+} from "../../../shared/utils/pricing";
+import type { RequestItem } from "../types/request";
+import { QuantityStepper } from "./QuantityStepper";
 
 interface AddRequestItemModalProps {
   visible: boolean;
+  currency?: string;
   onClose: () => void;
-  onAddItem: (item: {
+  onAddItem?: (item: {
     name: string;
     description: string;
     estimatedPrice: string;
+    quantity: number;
   }) => void;
+  initialItem?: RequestItem;
+  onEditItem?: (item: RequestItem) => void;
 }
 
 export function AddRequestItemModal({
   visible,
+  currency = DEFAULT_PRICING_CURRENCY,
   onClose,
   onAddItem,
+  initialItem,
+  onEditItem,
 }: AddRequestItemModalProps) {
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [quantity, setQuantity] = useState(1);
+
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+
+    setName(initialItem?.name ?? "");
+    setDescription(initialItem?.description ?? "");
+    setPrice(initialItem?.estimatedPrice ?? "");
+    setQuantity(normalizeItemQuantity(initialItem?.quantity));
+  }, [visible, initialItem]);
 
   const numericPrice = Number(price);
   const isPriceValid =
     price.trim() !== "" &&
     Number.isFinite(numericPrice) &&
-    numericPrice >= 0;
-  const canAdd = Boolean(name.trim() && isPriceValid);
+    numericPrice >= 0 &&
+    /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(price.trim());
+  const canSave = Boolean(
+    name.trim() && isPriceValid && (initialItem ? onEditItem : onAddItem),
+  );
 
-  const handleAddItem = () => {
-    if (!canAdd) return;
+  const handleSaveItem = () => {
+    if (!canSave) return;
 
-    onAddItem({
+    const item = {
       name: name.trim(),
       description: description.trim(),
-      estimatedPrice: String(numericPrice),
-    });
-    setName("");
-    setDescription("");
-    setPrice("");
+      estimatedPrice: numericPrice.toFixed(2),
+      quantity: normalizeItemQuantity(quantity),
+    };
+
+    if (initialItem) {
+      onEditItem?.({ ...initialItem, ...item });
+      return;
+    }
+
+    onAddItem?.(item);
   };
 
   const handlePriceChange = (value: string) => {
-    if (/^\d*(\.\d*)?$/.test(value)) {
+    if (/^\d*(\.\d{0,2})?$/.test(value)) {
       setPrice(value);
     }
   };
@@ -68,6 +101,7 @@ export function AddRequestItemModal({
       transparent
       animationType="slide"
       onRequestClose={onClose}
+      statusBarTranslucent
     >
       <KeyboardAvoidingView
         style={styles.overlay}
@@ -81,7 +115,9 @@ export function AddRequestItemModal({
         >
           <View style={styles.dragHandle} />
           <View style={styles.header}>
-            <Text style={styles.title}>Add New Item</Text>
+            <Text style={styles.title}>
+              {initialItem ? "Edit Item" : "Add New Item"}
+            </Text>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Close add item form"
@@ -146,28 +182,49 @@ export function AddRequestItemModal({
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>
-                Estimated Price (CAD) <Text style={styles.required}>*</Text>
-              </Text>
-              <View style={styles.priceInputContainer}>
-                <Text style={styles.currencySymbol}>$</Text>
-                <TextInput
-                  accessibilityLabel="Estimated item price"
-                  style={styles.input}
-                  placeholder="0.00"
-                  placeholderTextColor={theme.colors.muted}
-                  keyboardType="decimal-pad"
-                  value={price}
-                  onChangeText={handlePriceChange}
-                />
+              <View style={styles.priceQuantityRow}>
+                <View style={styles.priceColumn}>
+                  <Text style={styles.label} numberOfLines={1}>
+                    Price per Item ({currency}){" "}
+                    <Text style={styles.required}>*</Text>
+                  </Text>
+                  <View style={styles.priceInputContainer}>
+                    <Text style={styles.currencyCode}>{currency}</Text>
+                    <TextInput
+                      accessibilityLabel="Estimated price per item"
+                      style={styles.input}
+                      placeholder="0.00"
+                      placeholderTextColor={theme.colors.muted}
+                      keyboardType="decimal-pad"
+                      value={price}
+                      onChangeText={handlePriceChange}
+                    />
+                  </View>
+                </View>
+                <View>
+                  <Text style={styles.label}>Quantity</Text>
+                  <QuantityStepper
+                    value={quantity}
+                    onChange={setQuantity}
+                    itemName={name.trim() || undefined}
+                  />
+                </View>
               </View>
+              {isPriceValid && quantity > 1 ? (
+                <Text style={styles.lineTotal}>
+                  Estimated total: {quantity} × {currency}{" "}
+                  {numericPrice.toFixed(2)} = {currency}{" "}
+                  {(numericPrice * quantity).toFixed(2)}
+                </Text>
+              ) : null}
             </View>
 
             <View style={styles.footer}>
               <PrimaryButton
-                title="Add Item"
-                onPress={handleAddItem}
-                disabled={!canAdd}
+                title={initialItem ? "Save Changes" : "Add Item"}
+                onPress={handleSaveItem}
+                disabled={!canSave}
+                style={styles.primaryButton}
               />
             </View>
           </ScrollView>
@@ -246,13 +303,20 @@ const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
     height: 50,
-    width: "50%",
-    minWidth: 160,
+  },
+  priceQuantityRow: {
+    alignItems: "flex-end",
+    flexDirection: "row",
+    gap: theme.spacing.md,
+  },
+  priceColumn: {
+    flex: 1,
+    minWidth: 0,
   },
   inputIcon: {
     marginRight: theme.spacing.sm,
   },
-  currencySymbol: {
+  currencyCode: {
     fontSize: 16,
     fontWeight: "bold",
     color: theme.colors.text,
@@ -263,7 +327,15 @@ const styles = StyleSheet.create((theme) => ({
     fontSize: 16,
     color: theme.colors.text,
   },
+  lineTotal: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.caption,
+    marginTop: theme.spacing.xs,
+  },
   footer: {
     marginTop: theme.spacing.lg,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
   },
 }));

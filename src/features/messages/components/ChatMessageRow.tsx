@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { parseSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
 import { MessageGesturePressable } from "./MessageGesturePressable";
@@ -17,10 +17,15 @@ import { TripOrderMessageCard } from "./TripOrderMessageCard";
 import { DeliveryProofMessageCard } from "./DeliveryProofMessageCard";
 import { SwipeToReplyMessage } from "./SwipeToReplyMessage";
 import { ChatMessageMedia } from "./ChatMessageMedia";
-import { styles } from "./chatMessageRow.styles";
+import {
+  capitalizeMessageType,
+  formatMessageTime,
+  getReactionCounts,
+} from "../utils/messagePresentation";
 
 interface ChatMessageRowProps {
   message: Message;
+  imageMessages?: readonly Message[];
   replyMessage?: Message;
   currentUserUid: string;
   selected: boolean;
@@ -47,6 +52,7 @@ interface ChatMessageRowProps {
 
 export function ChatMessageRow({
   message,
+  imageMessages,
   replyMessage,
   currentUserUid,
   selected,
@@ -87,13 +93,19 @@ export function ChatMessageRow({
         ? "Photo"
         : message.type === "voice"
           ? "Voice message"
-          : `${capitalize(message.type)} message`;
+          : `${capitalizeMessageType(message.type)} message`;
+  const latestImageMessage =
+    imageMessages?.[imageMessages.length - 1] ?? message;
+  const groupedImageUris = imageMessages
+    ?.map((imageMessage) => imageMessage.mediaUrl)
+    .filter((uri): uri is string => Boolean(uri));
   const sharedTarget =
     message.type === "text" ? parseSharedDetailLink(message.text) : null;
   const reactions = getReactionCounts(message.reactions);
   return (
-    <SwipeToReplyMessage enabled={!selectionMode} onReply={onSwipeReply}>
+    <SwipeToReplyMessage enabled={!selectionMode && !message.isSending} onReply={onSwipeReply}>
       <View
+        pointerEvents={message.isSending && message.type !== "voice" ? "none" : "auto"}
         style={[
           styles.messageRow,
           isMine ? styles.messageRowMine : styles.messageRowOther,
@@ -156,6 +168,7 @@ export function ChatMessageRow({
             />
           ) : (
             <MessageGesturePressable
+              disabled={message.isSending}
               selectionMode={selectionMode}
               accessibilityLabel={
                 selected ? "Deselect message" : "Select message"
@@ -184,6 +197,7 @@ export function ChatMessageRow({
                   <ChatMessageMedia
                     type={message.type}
                     uri={message.mediaUrl}
+                    imageUris={groupedImageUris}
                   />
                 ) : (
                   <Text style={styles.messageText}>
@@ -195,16 +209,22 @@ export function ChatMessageRow({
               )}
               <View style={styles.messageMeta}>
                 <Text style={styles.messageTime}>
-                  {formatTime(message.createdAt)}
+                  {formatMessageTime(latestImageMessage.createdAt)}
                 </Text>
-                {isMine ? (
+                {message.isSending ? (
+                  <Text style={styles.messageTime}>Sending…</Text>
+                ) : isMine ? (
                   <MaterialCommunityIcons
-                    name={message.isRead ? "check-all" : "check"}
+                    name={latestImageMessage.isRead ? "check-all" : "check"}
                     size={12}
                     color={
-                      message.isRead ? theme.colors.primary : theme.colors.muted
+                      latestImageMessage.isRead
+                        ? theme.colors.primaryAccent
+                        : theme.colors.muted
                     }
-                    accessibilityLabel={message.isRead ? "Read" : "Sent"}
+                    accessibilityLabel={
+                      latestImageMessage.isRead ? "Read" : "Sent"
+                    }
                   />
                 ) : null}
               </View>
@@ -220,6 +240,7 @@ export function ChatMessageRow({
           )}
           {sharedTarget ? (
             <MessageGesturePressable
+              disabled={message.isSending}
               selectionMode={selectionMode}
               accessibilityLabel={`Open shared ${sharedTarget.type}`}
               onPress={() => {
@@ -263,7 +284,7 @@ export function ChatMessageRow({
           {message.deliveryProof || tripOrder || requestOffer ? (
             <View style={styles.messageMeta}>
               <Text style={styles.messageTime}>
-                {formatTime(message.createdAt)}
+                {formatMessageTime(message.createdAt)}
               </Text>
             </View>
           ) : null}
@@ -273,29 +294,125 @@ export function ChatMessageRow({
   );
 }
 
-function getReactionCounts(reactions: Message["reactions"]) {
-  const counts = new Map<string, number>();
-  if (Array.isArray(reactions)) {
-    reactions.forEach((reaction) => {
-      if (reaction.emoji) {
-        counts.set(reaction.emoji, (counts.get(reaction.emoji) ?? 0) + 1);
-      }
-    });
-  } else if (reactions) {
-    Object.values(reactions).forEach((emoji) => {
-      counts.set(emoji, (counts.get(emoji) ?? 0) + 1);
-    });
-  }
-  return Array.from(counts, ([emoji, count]) => ({ emoji, count }));
-}
-
-function formatTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-function capitalize(value: string) {
-  return value ? `${value[0].toUpperCase()}${value.slice(1)}` : value;
-}
+const styles = StyleSheet.create((theme) => ({
+  messageRow: {
+    alignItems: "flex-end",
+    flexDirection: "row",
+    marginBottom: theme.spacing.xs,
+  },
+  messageRowOther: {
+    justifyContent: "flex-start",
+  },
+  messageRowMine: {
+    justifyContent: "flex-end",
+  },
+  messageColumn: {
+    maxWidth: "84%",
+  },
+  messageColumnOffer: {
+    flexGrow: 1,
+  },
+  messageColumnOther: {
+    alignItems: "flex-start",
+  },
+  messageColumnMine: {
+    alignItems: "flex-end",
+  },
+  bubble: {
+    borderRadius: 18,
+    borderWidth: 0,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.xs,
+    paddingBottom: theme.spacing.xs,
+  },
+  incomingBubble: {
+    backgroundColor: theme.colors.surface,
+    borderBottomLeftRadius: 4,
+    marginLeft: theme.spacing.xs,
+  },
+  outgoingBubble: {
+    backgroundColor: theme.colors.primarySoft,
+    borderBottomRightRadius: 4,
+    marginRight: theme.spacing.xs,
+  },
+  selectedBubble: {
+    borderColor: theme.colors.primaryAccent,
+    borderWidth: 2,
+    paddingRight: theme.spacing.lg,
+  },
+  selectedMark: {
+    position: "absolute",
+    right: 4,
+    top: 4,
+  },
+  messageText: {
+    color: theme.colors.text,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  sharedLinkButton: {
+    alignItems: "center",
+    alignSelf: "flex-start",
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+  },
+  sharedLinkText: {
+    color: theme.colors.text,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  messageReplyQuote: {
+    borderLeftColor: theme.colors.primaryAccent,
+    borderLeftWidth: 2,
+    marginBottom: theme.spacing.xs,
+    paddingLeft: theme.spacing.xs,
+  },
+  messageReplyName: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+    fontWeight: "700",
+  },
+  messageReplyText: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+    marginTop: 2,
+  },
+  messageMeta: {
+    alignItems: "center",
+    alignSelf: "flex-end",
+    flexDirection: "row",
+    gap: 4,
+    marginLeft: theme.spacing.md,
+    marginTop: 1,
+    minHeight: 14,
+  },
+  reactionsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing.xs,
+    marginTop: 3,
+  },
+  reactionBadge: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    paddingHorizontal: theme.spacing.xs,
+    paddingVertical: 2,
+  },
+  reactionText: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+  },
+  messageTime: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+  },
+}));

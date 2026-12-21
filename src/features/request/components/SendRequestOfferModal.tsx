@@ -11,11 +11,11 @@ import {
   Text,
   View,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TextField } from "../../../shared/components/TextField";
-import type { SubmitRequestOfferPayload } from "../types/request";
+import type { SubmitRequestOfferPayload } from "../types/requestOffer";
 import { OfferDeliveryDateTimePicker } from "./OfferDeliveryDateTimePicker";
 import { validateRequestOffer } from "../validations/requestOffer";
 
@@ -285,7 +285,7 @@ const styles = StyleSheet.create((theme) => ({
   characterCount: {
     alignSelf: "flex-end",
     color: theme.colors.muted,
-    fontSize: 10,
+    fontSize: theme.typography.compact,
     marginTop: -theme.spacing.xs,
   },
   errorText: {

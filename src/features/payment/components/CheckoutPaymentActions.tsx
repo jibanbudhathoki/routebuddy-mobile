@@ -10,7 +10,7 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 interface CheckoutPaymentActionsProps {
   hasFailed: boolean;
   isInitializing: boolean;
-  total: number;
+  total: number | null;
   onPay: () => void;
   onReset: () => void;
 }
@@ -31,7 +31,7 @@ export function CheckoutPaymentActions({
           <MaterialCommunityIcons
             name="lock-outline"
             size={18}
-            color={theme.colors.surface}
+            color={theme.colors.onPrimary}
           />
         </View>
         <Text style={styles.securityText}>
@@ -48,13 +48,13 @@ export function CheckoutPaymentActions({
             disabled={isInitializing}
           >
             {isInitializing ? (
-              <ActivityIndicator color={theme.colors.surface} />
+              <ActivityIndicator color={theme.colors.onPrimary} />
             ) : (
               <>
                 <MaterialCommunityIcons
                   name="lock-outline"
                   size={20}
-                  color={theme.colors.surface}
+                  color={theme.colors.onPrimary}
                   style={styles.payIcon}
                 />
                 <Text style={styles.payButtonText}>Try Again</Text>
@@ -72,17 +72,17 @@ export function CheckoutPaymentActions({
           disabled={isInitializing}
         >
           {isInitializing ? (
-            <ActivityIndicator color={theme.colors.surface} />
+            <ActivityIndicator color={theme.colors.onPrimary} />
           ) : (
             <>
               <MaterialCommunityIcons
                 name="lock-outline"
                 size={20}
-                color={theme.colors.surface}
+                color={theme.colors.onPrimary}
                 style={styles.payIcon}
               />
               <Text style={styles.payButtonText}>
-                Pay ${total.toFixed(2)} CAD
+                {total === null ? "Pay now" : `Pay CAD ${total.toFixed(2)}`}
               </Text>
             </>
           )}
@@ -138,7 +138,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.sm,
     flexDirection: "row",
-    height: 54,
+    height: theme.sizes.actionButtonHeight,
     justifyContent: "center",
     marginBottom: theme.spacing.lg,
   },
@@ -149,17 +149,17 @@ const styles = StyleSheet.create((theme) => ({
     marginRight: theme.spacing.sm,
   },
   payButtonText: {
-    color: theme.colors.surface,
+    color: theme.colors.onPrimary,
     fontSize: 18,
     fontWeight: "bold",
   },
   secondaryButton: {
     alignItems: "center",
     backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
-    height: 54,
+    height: theme.sizes.actionButtonHeight,
     justifyContent: "center",
     marginBottom: theme.spacing.lg,
   },

@@ -1,5 +1,7 @@
+import { usePaymentSuccessNavigation } from "../../payment/hooks/usePaymentSuccessNavigation";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -7,47 +9,72 @@ import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { OrderSummaryEstimateCard } from "../components/OrderSummaryEstimateCard";
 import { OrderSummaryItemsList } from "../components/OrderSummaryItemsList";
 import { OrderSummaryTripCard } from "../components/OrderSummaryTripCard";
+import { AddRequestItemModal } from "../components/AddRequestItemModal";
 import { useRequestCreation } from "../context/RequestCreationContext";
+import type { RequestItem } from "../types/request";
 import { useCreateRequest } from "../hooks/useRequests";
 import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { useCities } from "../../../shared/city/hooks/useCities";
 import { useStores } from "../../../shared/store/hooks/useStores";
-import { calculateEstimate } from "../../../shared/utils/pricing";
+import { useProvince } from "../../../shared/location/hooks/useProvince";
+import {
+  calculateEstimate,
+  DEFAULT_PRICING_CURRENCY,
+  normalizeItemQuantity,
+} from "../../../shared/utils/pricing";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useToast } from "../../../shared/components/ToastProvider";
 import { validateOpenRequest } from "../validations/openRequest";
 import { NotificationBellButton } from "../../../shared/components/NotificationBellButton";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
-import { requestService } from "../services/request.service";
 import { useQueryClient } from "@tanstack/react-query";
 
 export function OrderSummaryScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const showPaymentSuccess = usePaymentSuccessNavigation();
   const { theme } = useUnistyles();
   const unreadCount = useUnreadNotificationCount();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
-  const {
-    requestData,
-    updateRequestData,
-    setCheckoutPayment,
-  } = useRequestCreation();
+  const { requestData, updateRequestData, setCheckoutPayment } =
+    useRequestCreation();
   const { createRequest, isLoading: isCreatingRequest } = useCreateRequest();
+  const submitLock = useRef(false);
+  const [hasCreatedRequest, setHasCreatedRequest] = useState(false);
   const items = requestData.items || [];
-  const estimate = calculateEstimate(items);
+  const [editingItem, setEditingItem] = useState<RequestItem | null>(null);
+  const { stores } = useStores({ limit: 100 });
+  const { cities } = useCities();
+  const selectedStore = stores.find((store) =>
+    requestData.stores?.includes(store.uid),
+  );
+  const destinationCity = cities.find(
+    (city) => city.uid === requestData.deliveryCityUid,
+  );
+  const destinationProvinceUid =
+    typeof destinationCity?.province === "object"
+      ? destinationCity.province.uid
+      : "";
+  const {
+    province: destinationProvince,
+    error: taxRateError,
+  } = useProvince(destinationProvinceUid);
+  const estimate = calculateEstimate(items, destinationProvince?.taxRate ?? null);
 
   const handleContinue = async () => {
+    if (submitLock.current) return;
+
     const validation = validateOpenRequest({
       stores: requestData.stores ?? [],
       items: (requestData.items ?? []).map((item) => ({
         item: item.name,
         description: item.description ?? "",
         estimatePrice:
-          typeof item.estimatedPrice === "string" &&
-          item.estimatedPrice.trim()
-          ? Number(item.estimatedPrice)
-          : Number.NaN,
+          typeof item.estimatedPrice === "string" && item.estimatedPrice.trim()
+            ? Number(item.estimatedPrice)
+            : Number.NaN,
+        quantity: normalizeItemQuantity(item.quantity),
       })),
       deliveryAddress: requestData.deliveryAddress ?? "",
       deliveryCityUid: requestData.deliveryCityUid ?? "",
@@ -60,10 +87,14 @@ export function OrderSummaryScreen() {
       return;
     }
 
+    submitLock.current = true;
+    let requestCreated = false;
     try {
       const response = await createRequest(validation.data);
 
       if (response?.data?.status === "pending") {
+        requestCreated = true;
+        setHasCreatedRequest(true);
         setCheckoutPayment(
           response.data.payment
             ? {
@@ -75,25 +106,23 @@ export function OrderSummaryScreen() {
         await queryClient.invalidateQueries({ queryKey: ["requests"] });
         router.push({
           pathname: "/(modals)/request/checkout",
-          params: { postId: response.data.postId, clearRequestDraft: "true" },
+          params: {
+            postId: response.data.postId,
+            totalCost: response.data.totalCost,
+            clearRequestDraft: "true",
+          },
         });
-      } else if (response.data.status === "open") {
-        try {
-          await requestService.cancelRequest(response.data.postId);
-          await queryClient.invalidateQueries({ queryKey: ["requests"] });
-          showToast(
-            "Payment is required before your request can be published. The unpaid request was cancelled. Please try again.",
-            { title: "Payment required", variant: "error" },
-          );
-        } catch (cancelError) {
-          throw new Error(
-            `The API published this request without payment, and cancellation failed: ${
-              cancelError instanceof Error
-                ? cancelError.message
-                : "Please contact support."
-            }`,
-          );
-        }
+      } else if (response?.data?.status === "open") {
+        requestCreated = true;
+        setHasCreatedRequest(true);
+        setCheckoutPayment(null);
+        await queryClient.invalidateQueries({ queryKey: ["requests"] });
+        showPaymentSuccess({
+          resultType: "request-published",
+          requestUid: response.data.postId,
+          totalCost: response.data.totalCost,
+          clearRequestDraft: "true",
+        });
       } else {
         showToast(response.message || "Failed to create request.");
       }
@@ -102,6 +131,10 @@ export function OrderSummaryScreen() {
         error instanceof Error ? error.message : "Failed to create request.",
         { title: "Unable to publish request", variant: "error" },
       );
+    } finally {
+      if (!requestCreated) {
+        submitLock.current = false;
+      }
     }
   };
 
@@ -111,22 +144,24 @@ export function OrderSummaryScreen() {
     });
   };
 
-  const { stores } = useStores({ limit: 100 });
-  const { cities } = useCities();
-  const selectedStore = stores.find((store) =>
-    requestData.stores?.includes(store.uid),
-  );
+  const handleEditItem = (updatedItem: RequestItem) => {
+    updateRequestData({
+      items: items.map((item) =>
+        item.id === updatedItem.id ? updatedItem : item,
+      ),
+    });
+    setEditingItem(null);
+  };
+
+  const handleCloseEditor = () => setEditingItem(null);
+
   const storeName = selectedStore?.name || "Unknown Store";
-  const storeNameParts = storeName.split(" ");
-  const storeLogoText = storeNameParts[0]?.toUpperCase() || "STORE";
-  const storeLogoSubText = storeNameParts.slice(1).join(" ").toUpperCase();
-  const originCity = selectedStore?.city;
-  const destinationCity = cities.find(
-    (city) => city.uid === requestData.deliveryCityUid,
-  );
-  const originProv = typeof selectedStore?.province === "string" ? selectedStore.province : selectedStore?.province?.name;
-  const destProv = typeof destinationCity?.province === "string" ? destinationCity.province : destinationCity?.province?.name;
-  const routeText = `${originCity?.name || "Origin"}${originProv ? `, ${originProv}` : ""}  →  ${destinationCity?.name || "Destination"}${destProv ? `, ${destProv}` : ""}`;
+  const originCity = selectedStore?.cities?.[0]?.name;
+  const destProv =
+    typeof destinationCity?.province === "string"
+      ? destinationCity.province
+      : destinationCity?.province?.name;
+  const routeText = `${originCity || "Origin"}  →  ${destinationCity?.name || "Destination"}${destProv ? `, ${destProv}` : ""}`;
 
   return (
     <View
@@ -165,15 +200,16 @@ export function OrderSummaryScreen() {
         </Text>
         <OrderSummaryTripCard
           storeName={storeName}
-          storeLogoText={storeLogoText}
-          storeLogoSubText={storeLogoSubText}
+          storeImage={selectedStore?.image}
           routeText={routeText}
           neededBy={requestData.dayNeeded}
           latestDeliveryTime={requestData.latestDeliveryTime}
         />
         <OrderSummaryItemsList
           items={items}
+          currency={DEFAULT_PRICING_CURRENCY}
           onRemoveItem={handleRemoveItem}
+          onEditItem={setEditingItem}
           onAddAnother={() =>
             router.push("/(modals)/request/build-shopping-list")
           }
@@ -181,17 +217,29 @@ export function OrderSummaryScreen() {
         <OrderSummaryEstimateCard
           estimate={estimate}
           itemCount={items.length}
+          currency={DEFAULT_PRICING_CURRENCY}
+          taxRateError={taxRateError}
         />
       </ScrollView>
 
       <View style={styles.footer}>
         <PrimaryButton
-          title="Publish Request"
+          title={hasCreatedRequest ? "Request Created" : "Publish Request"}
           onPress={handleContinue}
           loading={isCreatingRequest}
-          disabled={isCreatingRequest}
+          disabled={
+            isCreatingRequest || hasCreatedRequest || items.length === 0
+          }
+          style={styles.primaryButton}
         />
       </View>
+      <AddRequestItemModal
+        visible={editingItem !== null}
+        currency={DEFAULT_PRICING_CURRENCY}
+        initialItem={editingItem ?? undefined}
+        onClose={handleCloseEditor}
+        onEditItem={handleEditItem}
+      />
     </View>
   );
 }
@@ -205,7 +253,7 @@ const styles = StyleSheet.create((theme) => ({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -218,7 +266,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   scrollContent: {
     paddingBottom: theme.spacing.xl,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
   },
   subtitle: {
     color: theme.colors.text,
@@ -230,8 +278,10 @@ const styles = StyleSheet.create((theme) => ({
   footer: {
     backgroundColor: theme.colors.surface,
     borderTopColor: theme.colors.border,
+  },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
     borderTopWidth: 1,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
   },
 }));

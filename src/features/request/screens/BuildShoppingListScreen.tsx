@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   ScrollView,
   Text,
@@ -14,13 +14,19 @@ import { PrimaryButton } from "../../../shared/components/PrimaryButton";
 import { NotificationBellButton } from "../../../shared/components/NotificationBellButton";
 import { getTopSafeAreaInset } from "../../../shared/utils/safeArea";
 import { useCities } from "../../../shared/city/hooks/useCities";
+import { useProvince } from "../../../shared/location/hooks/useProvince";
 import { useStores } from "../../../shared/store/hooks/useStores";
 import { AddRequestItemModal } from "../components/AddRequestItemModal";
+import { OrderSummaryEstimateCard } from "../components/OrderSummaryEstimateCard";
 import { RequestItemsEditor } from "../components/RequestItemsEditor";
 import { RequestTripPreviewCard } from "../components/RequestTripPreviewCard";
 import { useRequestCreation } from "../context/RequestCreationContext";
 import type { RequestItem } from "../types/request";
 import { useUnreadNotificationCount } from "../../notifications/hooks/useNotifications";
+import {
+  calculateEstimate,
+  DEFAULT_PRICING_CURRENCY,
+} from "../../../shared/utils/pricing";
 
 export function BuildShoppingListScreen() {
   const insets = useSafeAreaInsets();
@@ -31,8 +37,10 @@ export function BuildShoppingListScreen() {
   const { stores } = useStores({ limit: 100 });
   const { cities } = useCities();
 
-  const [items, setItems] = useState<RequestItem[]>(requestData.items || []);
+  const items = requestData.items ?? [];
+  const currency = DEFAULT_PRICING_CURRENCY;
   const [isAddingItem, setIsAddingItem] = useState(false);
+  const [editingItem, setEditingItem] = useState<RequestItem | null>(null);
 
   const selectedStores = stores.filter((store) =>
     requestData.stores?.includes(store.uid),
@@ -46,14 +54,24 @@ export function BuildShoppingListScreen() {
   const destinationCity = cities.find(
     (city) => city.uid === requestData.deliveryCityUid,
   );
-  const destinationProvince =
+  const destinationProvinceUid =
+    typeof destinationCity?.province === "object"
+      ? destinationCity.province.uid
+      : "";
+  const { province: destinationProvinceDetails, error: taxRateError } =
+    useProvince(destinationProvinceUid);
+  const estimate = calculateEstimate(
+    items,
+    destinationProvinceDetails?.taxRate ?? null,
+  );
+  const destinationProvinceName =
     typeof destinationCity?.province === "string"
       ? destinationCity.province
       : destinationCity?.province?.name;
   const routeText = [
-    selectedStore?.city?.name || "Origin",
+    requestData.originCityName || selectedStore?.cities?.[0]?.name || "Origin",
     destinationCity?.name
-      ? `${destinationCity.name}${destinationProvince ? `, ${destinationProvince}` : ""}`
+      ? `${destinationCity.name}${destinationProvinceName ? `, ${destinationProvinceName}` : ""}`
       : "Destination",
   ].join(" → ");
 
@@ -62,19 +80,32 @@ export function BuildShoppingListScreen() {
       ...newItem,
       id: `${Date.now()}-${Math.random()}`,
     };
-    setItems((currentItems) => [...currentItems, item]);
+    updateRequestData({ items: [...items, item] });
+    setEditingItem(null);
+    setIsAddingItem(false);
+  };
+
+  const handleEditItem = (updatedItem: RequestItem) => {
+    updateRequestData({
+      items: items.map((item) =>
+        item.id === updatedItem.id ? updatedItem : item,
+      ),
+    });
+    setEditingItem(null);
     setIsAddingItem(false);
   };
 
   const handleRemoveItem = (id: string) => {
-    setItems((currentItems) =>
-      currentItems.filter((item) => item.id !== id),
-    );
+    updateRequestData({ items: items.filter((item) => item.id !== id) });
   };
 
   const handleContinue = () => {
-    updateRequestData({ items });
     router.back();
+  };
+
+  const closeItemModal = () => {
+    setIsAddingItem(false);
+    setEditingItem(null);
   };
 
   return (
@@ -113,13 +144,7 @@ export function BuildShoppingListScreen() {
       >
         <RequestTripPreviewCard
           storeName={storeName}
-          storeLogoText={
-            selectedStore?.name.split(/\s+/)[0]?.toUpperCase() || "STORE"
-          }
-          storeLogoSubText={
-            selectedStore?.name.split(/\s+/).slice(1).join(" ").toUpperCase() ||
-            ""
-          }
+          storeImage={selectedStore?.image}
           routeText={routeText}
           neededBy={requestData.dayNeeded}
           latestDeliveryTime={requestData.latestDeliveryTime}
@@ -127,21 +152,52 @@ export function BuildShoppingListScreen() {
 
         <RequestItemsEditor
           items={items}
+          currency={currency}
           onRemoveItem={handleRemoveItem}
-          onAddItem={() => setIsAddingItem(true)}
+          onChangeItem={(changedItem) =>
+            updateRequestData({
+              items: items.map((item) =>
+                item.id === changedItem.id ? changedItem : item,
+              ),
+            })
+          }
+          onEditItem={(item) => {
+            setEditingItem(item);
+            setIsAddingItem(true);
+          }}
+          onAddItem={() => {
+            setEditingItem(null);
+            setIsAddingItem(true);
+          }}
         />
+        {items.length > 0 ? (
+          <OrderSummaryEstimateCard
+            estimate={estimate}
+            itemCount={items.length}
+            currency={currency}
+            taxRateError={taxRateError}
+          />
+        ) : null}
       </ScrollView>
 
       {!isAddingItem && (
         <View style={styles.footer}>
-          <PrimaryButton title="Continue" onPress={handleContinue} />
+          <PrimaryButton
+            title="Continue"
+            onPress={handleContinue}
+            disabled={items.length === 0}
+            style={styles.primaryButton}
+          />
         </View>
       )}
 
       <AddRequestItemModal
         visible={isAddingItem}
-        onClose={() => setIsAddingItem(false)}
+        currency={currency}
+        onClose={closeItemModal}
         onAddItem={handleAddItem}
+        initialItem={editingItem ?? undefined}
+        onEditItem={handleEditItem}
       />
     </View>
   );
@@ -152,11 +208,14 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     backgroundColor: theme.colors.surface,
   },
+  primaryButton: {
+    backgroundColor: theme.colors.request,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.sm,
   },
   headerButton: {
@@ -169,11 +228,11 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.colors.text,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: theme.spacing.xl,
   },
   footer: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.sm,
     paddingTop: theme.spacing.md,
     backgroundColor: theme.colors.surface,
     borderTopWidth: 1,

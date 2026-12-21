@@ -8,8 +8,9 @@ export interface Country {
 export interface Province {
   uid: string;
   name: string;
-  code: string;
+  code: string | null;
   isActive: boolean;
+  taxRate?: number | null;
   country: {
     uid: string;
     name: string;
@@ -19,7 +20,7 @@ export interface Province {
 export interface LocationOption {
   uid: string;
   name: string;
-  subtitle?: string;
+  subtitle?: string | null;
 }
 
 interface LocationListResponse<T> {

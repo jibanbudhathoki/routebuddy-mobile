@@ -1,14 +1,18 @@
-import React from "react";
 import { View, Text } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { WalletActivity } from "../types/wallet.types";
+import { formatCurrencyAmount } from "../../../shared/utils/formatCurrencyAmount";
 
 interface WalletActivityItemProps {
   activity: WalletActivity;
+  currency: string;
 }
 
-export function WalletActivityItem({ activity }: WalletActivityItemProps) {
+export function WalletActivityItem({
+  activity,
+  currency,
+}: WalletActivityItemProps) {
   const { theme } = useUnistyles();
 
   const isWithdrawal = activity.type === "withdrawal";
@@ -26,7 +30,7 @@ export function WalletActivityItem({ activity }: WalletActivityItemProps) {
           <MaterialCommunityIcons
             name="clock-outline"
             size={22}
-            color={theme.colors.secondary}
+            color={theme.colors.warningText}
           />
         </View>
       );
@@ -43,7 +47,7 @@ export function WalletActivityItem({ activity }: WalletActivityItemProps) {
           <MaterialCommunityIcons
             name="bank-outline"
             size={22}
-            color={theme.colors.primary}
+            color={theme.colors.primaryAccent}
           />
         </View>
       );
@@ -66,7 +70,10 @@ export function WalletActivityItem({ activity }: WalletActivityItemProps) {
     );
   };
 
-  const formattedAmount = `${activity.isPositive ? "+" : "-"}$${activity.amount.toFixed(2)}`;
+  const formattedAmount = `${activity.isPositive ? "+" : "-"}${
+    formatCurrencyAmount(activity.amount.toFixed(2), currency) ??
+    activity.amount.toFixed(2)
+  }`;
 
   return (
     <View style={styles.cardContainer}>
@@ -151,6 +158,6 @@ const styles = StyleSheet.create((theme) => ({
   pendingBadgeText: {
     fontSize: 11,
     fontWeight: "700",
-    color: theme.colors.secondary,
+    color: theme.colors.warningText,
   },
 }));

@@ -1,53 +1,65 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
-import type { TripDetailsResponse } from "../types/trip";
+import { getInitials } from "../../../shared/utils/getInitials";
+import type { SharedTripDetails, TripDetailsResponse } from "../types/trip";
 
 export function TripDetailsDriverSections({
   trip,
+  showDriver = true,
+  showInstructions = true,
 }: {
-  trip: TripDetailsResponse;
+  trip: TripDetailsResponse | SharedTripDetails;
+  showDriver?: boolean;
+  showInstructions?: boolean;
 }) {
   const { theme } = useUnistyles();
 
   return (
     <>
-      <View style={styles.section}>
-        <SectionTitle title="Driver" />
-        <View style={styles.customerRow}>
-          {trip.driver.photoUrl ? (
-            <Image
-              source={{ uri: trip.driver.photoUrl }}
-              style={styles.avatarImage}
-              accessibilityLabel={`${trip.driver.name}'s profile photo`}
-            />
-          ) : (
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {getInitials(trip.driver.name)}
+      {showDriver && trip.driver ? (
+        <View style={styles.section}>
+          <SectionTitle title="Driver" />
+          <View style={styles.customerRow}>
+            {trip.driver.photoUrl ? (
+              <CachedImage
+                source={{ uri: trip.driver.photoUrl }}
+                style={styles.avatarImage}
+                accessibilityLabel={`${trip.driver.name ?? "Driver"}'s profile photo`}
+              />
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {getInitials(trip.driver.name)}
+                </Text>
+              </View>
+            )}
+            <View style={styles.customerInfo}>
+              <Text style={styles.customerName}>
+                {trip.driver.name ?? "Driver"}
               </Text>
             </View>
-          )}
-          <View style={styles.customerInfo}>
-            <Text style={styles.customerName}>{trip.driver.name}</Text>
           </View>
         </View>
-      </View>
+      ) : null}
 
-      <View style={styles.section}>
-        <SectionTitle title="Delivery Instructions" />
-        <View style={[styles.card, styles.instructions]}>
-          <MaterialCommunityIcons
-            name="message-outline"
-            size={15}
-            color={theme.colors.muted}
-          />
-          <Text style={styles.instructionsText}>
-            {trip.notes || "No delivery instructions were provided."}
-          </Text>
+      {showInstructions && "notes" in trip ? (
+        <View style={styles.section}>
+          <SectionTitle title="Delivery Instructions" />
+          <View style={[styles.card, styles.instructions]}>
+            <MaterialCommunityIcons
+              name="message-outline"
+              size={15}
+              color={theme.colors.muted}
+            />
+            <Text style={styles.instructionsText}>
+              {trip.notes || "No delivery instructions were provided."}
+            </Text>
+          </View>
         </View>
-      </View>
+      ) : null}
 
       <View style={styles.section}>
         <SectionTitle title="Trip Details" />
@@ -62,11 +74,13 @@ export function TripDetailsDriverSections({
             label="Available"
             value={String(trip.availableSeats)}
           />
-          <DetailMetric
-            icon="seatbelt"
-            label="Capacity"
-            value={String(trip.capacity)}
-          />
+          {"capacity" in trip ? (
+            <DetailMetric
+              icon="seatbelt"
+              label="Capacity"
+              value={String(trip.capacity)}
+            />
+          ) : null}
           <MaterialCommunityIcons
             name="chevron-right"
             size={17}
@@ -108,26 +122,13 @@ function DetailMetric({
   );
 }
 
-function getInitials(name: string | null | undefined) {
-  const safeName = typeof name === "string" ? name.trim() : "";
-  const initials = safeName
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  return initials || "?";
-}
-
 const styles = StyleSheet.create((theme) => ({
   section: {
     gap: 5,
   },
   sectionTitle: {
     color: theme.colors.text,
-    fontSize: 14,
+    fontSize: theme.typography.sectionTitle,
     fontWeight: "700",
   },
   customerRow: {
@@ -159,13 +160,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   customerName: {
     color: theme.colors.text,
-    fontSize: 13,
+    fontSize: theme.typography.body,
     fontWeight: "700",
   },
   card: {
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.sm,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
     overflow: "hidden",
     paddingHorizontal: theme.spacing.sm,
@@ -202,11 +203,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   metricTitle: {
     color: theme.colors.muted,
-    fontSize: 11,
+    fontSize: theme.typography.caption,
   },
   metricValue: {
     color: theme.colors.text,
-    fontSize: 12,
+    fontSize: theme.typography.caption,
     fontWeight: "600",
     paddingLeft: 18,
   },

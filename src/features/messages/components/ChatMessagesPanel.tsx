@@ -1,13 +1,11 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMemo } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { StyleSheet } from "react-native-unistyles";
 
 import type {
   ChatRequestOffer,
@@ -16,12 +14,22 @@ import type {
 } from "../types/message.types";
 import type { RequestAction } from "../../request/types/request";
 import { useChatMessageListScroll } from "../hooks/useChatMessageListScroll";
+import { findRequestOffer } from "../utils/findRequestOffer";
 import { ChatMessageRow } from "./ChatMessageRow";
 import { ConversationSummaryCard } from "./ConversationSummaryCard";
+import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 
 type ChatListItem =
   | { kind: "date"; id: string; label: string }
-  | { kind: "message"; id: string; message: Message };
+  | {
+      kind: "message";
+      id: string;
+      message: Message;
+      imageMessages?: Message[];
+    };
+
+const maximumImageGroupGapMs = 2 * 60 * 1000;
 
 interface ChatMessagesPanelProps {
   messages: Message[];
@@ -44,6 +52,8 @@ interface ChatMessagesPanelProps {
   selectedMessageIds: string[];
   selectionMode: boolean;
   isLoading: boolean;
+  refreshing: boolean;
+  onRefresh: () => void;
   isError: boolean;
   error?: Error | null;
   onRetry: () => void;
@@ -75,6 +85,8 @@ export function ChatMessagesPanel({
   selectedMessageIds,
   selectionMode,
   isLoading,
+  refreshing,
+  onRefresh,
   isError,
   error,
   onRetry,
@@ -84,8 +96,10 @@ export function ChatMessagesPanel({
   onMessageSwipeReply,
   onInteractionAreaTouch,
 }: ChatMessagesPanelProps) {
-  const { theme } = useUnistyles();
-  const items = useMemo(() => buildChatItems(messages), [messages]);
+  const items = useMemo(
+    () => buildChatItems(messages, selectionMode),
+    [messages, selectionMode],
+  );
   const { listRef, onScroll, onLayout, onContentSizeChange } =
     useChatMessageListScroll<ChatListItem>();
 
@@ -117,6 +131,7 @@ export function ChatMessagesPanel({
     return (
       <ChatMessageRow
         message={message}
+        imageMessages={item.imageMessages}
         replyMessage={replyMessage}
         currentUserUid={currentUserUid}
         selected={selectedMessageIds.includes(message.id)}
@@ -160,8 +175,12 @@ export function ChatMessagesPanel({
       ref={listRef}
       style={styles.messageList}
       data={items}
+      keyboardShouldPersistTaps="handled"
       keyExtractor={(item) => item.id}
       renderItem={renderItem}
+      initialNumToRender={6}
+      maxToRenderPerBatch={4}
+      windowSize={7}
       ListHeaderComponent={
         <ConversationSummaryCard
           contextTitle={contextTitle}
@@ -170,7 +189,7 @@ export function ChatMessagesPanel({
       ListEmptyComponent={
         <View style={styles.emptyState}>
           {isLoading ? (
-            <ActivityIndicator color={theme.colors.text} />
+            <SkeletonLoader variant="messages" />
           ) : isError ? (
             <>
               <Text style={styles.emptyText}>
@@ -193,6 +212,9 @@ export function ChatMessagesPanel({
       }
       contentContainerStyle={styles.listContent}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
       onTouchStart={onInteractionAreaTouch}
       onScroll={onScroll}
       onLayout={onLayout}
@@ -202,46 +224,25 @@ export function ChatMessagesPanel({
   );
 }
 
-function findRequestOffer(
-  message: Message,
-  requestUid: string | undefined,
-  offers: ChatRequestOffer[],
-) {
-  if (message.type !== "text") return;
-  if (message.requestOffer) {
-    if (requestUid && message.requestOffer.requestUid !== requestUid) return;
-    const referencedOffer = offers.find(
-      (offer) => offer.uid === message.requestOffer?.offerUid,
-    );
-    if (referencedOffer) return referencedOffer;
-    return {
-      uid: message.requestOffer.offerUid,
-      driverUid: message.senderId ?? "",
-      message: "",
-      proposedLatestBy: "",
-      status: "sent",
-    };
-  }
-
-  const messageText = message.text.trimStart().toLowerCase();
-  const isOfferNotice =
-    messageText.startsWith("delivery offer") ||
-    messageText.includes("proposed delivery by:") ||
-    messageText.includes("accept this offer");
-  if (!isOfferNotice) {
-    return;
-  }
-  const matchingOffers = offers.filter(
-    (offer) => offer.driverUid === message.senderId,
-  );
-  if (matchingOffers.length === 1) return matchingOffers[0];
-}
-
-function buildChatItems(messages: Message[]): ChatListItem[] {
+function buildChatItems(
+  messages: Message[],
+  selectionMode: boolean,
+): ChatListItem[] {
   const items: ChatListItem[] = [];
   let previousDate = "";
 
-  for (const message of messages) {
+  for (let index = 0; index < messages.length; index += 1) {
+    const message = messages[index];
+    const imageMessages = [message];
+    while (
+      !selectionMode &&
+      index + 1 < messages.length &&
+      canGroupImages(imageMessages[imageMessages.length - 1], messages[index + 1])
+    ) {
+      index += 1;
+      imageMessages.push(messages[index]);
+    }
+
     const date = new Date(message.createdAt);
     const dateKey = Number.isNaN(date.getTime())
       ? message.createdAt
@@ -254,10 +255,41 @@ function buildChatItems(messages: Message[]): ChatListItem[] {
       });
       previousDate = dateKey;
     }
-    items.push({ kind: "message", id: message.id, message });
+    items.push({
+      kind: "message",
+      id: message.previewId ?? message.id,
+      message,
+      imageMessages:
+        imageMessages.length > 1 ? imageMessages : undefined,
+    });
   }
 
   return items;
+}
+
+function canGroupImages(previous: Message, next: Message) {
+  if (
+    previous.isSending !== next.isSending ||
+    previous.type !== "image" ||
+    next.type !== "image" ||
+    !previous.mediaUrl ||
+    !next.mediaUrl ||
+    !previous.senderId ||
+    previous.senderId !== next.senderId ||
+    previous.replyToUid !== next.replyToUid
+  ) {
+    return false;
+  }
+
+  const previousDate = new Date(previous.createdAt);
+  const nextDate = new Date(next.createdAt);
+  const gap = nextDate.getTime() - previousDate.getTime();
+  return (
+    !Number.isNaN(gap) &&
+    gap >= 0 &&
+    gap <= maximumImageGroupGapMs &&
+    previousDate.toDateString() === nextDate.toDateString()
+  );
 }
 
 function formatDateDivider(date: Date) {

@@ -1,24 +1,33 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
+import { StoreLogo } from "../../../shared/components/StoreLogo";
+import type { StoreImageMap } from "../../../shared/store/hooks/useStoreImageMap";
 import type { RequestDetailsResponse } from "../../request/types/request";
-import { styles } from "./tripShoppingScreen.styles";
+import { RequesterAvatar } from "./TripOrdersSection";
+import {
+  formatItemNameWithQuantity,
+  getItemLineTotal,
+} from "../../../shared/utils/pricing";
 
 export interface ShoppingOrder {
   uid: string;
   requesterName: string;
+  requesterPhotoUrl: string | null;
   request: RequestDetailsResponse;
 }
 
 interface TripShoppingListContentProps {
   orders: ShoppingOrder[];
+  storeImageMap?: StoreImageMap;
   checkedItems: Set<string>;
   onToggleItem: (itemKey: string) => void;
 }
 
 export function TripShoppingListContent({
   orders,
+  storeImageMap,
   checkedItems,
   onToggleItem,
 }: TripShoppingListContentProps) {
@@ -28,13 +37,11 @@ export function TripShoppingListContent({
       {orders.map((order) => (
         <View key={order.uid} style={styles.orderCard}>
           <View style={styles.requesterHeader}>
-            <View style={styles.requesterIcon}>
-              <MaterialCommunityIcons
-                name="account-outline"
-                size={18}
-                color={theme.colors.text}
-              />
-            </View>
+            <RequesterAvatar
+              name={order.requesterName}
+              photoUrl={order.requesterPhotoUrl}
+              size={44}
+            />
             <View style={styles.requesterInfo}>
               <Text style={styles.requesterLabel}>REQUESTER</Text>
               <Text numberOfLines={1} style={styles.requesterName}>
@@ -48,10 +55,10 @@ export function TripShoppingListContent({
 
           {order.request.stores.map((store) => (
             <View key={store.uid} style={styles.storeHeader}>
-              <MaterialCommunityIcons
-                name="store-outline"
-                size={15}
-                color={theme.colors.muted}
+              <StoreLogo
+                imageUrl={storeImageMap?.byUid.get(store.uid)}
+                name={store.name}
+                size={24}
               />
               <Text style={styles.storeName}>{store.name}</Text>
             </View>
@@ -89,7 +96,7 @@ export function TripShoppingListContent({
                       isChecked && styles.itemChecked,
                     ]}
                   >
-                    {item.item}
+                    {formatItemNameWithQuantity(item.item, item.quantity)}
                   </Text>
                   {item.description ? (
                     <Text style={styles.itemDescription}>
@@ -97,7 +104,10 @@ export function TripShoppingListContent({
                     </Text>
                   ) : null}
                 </View>
-                <Text style={styles.itemPrice}>{item.estimatePrice}</Text>
+                <Text style={styles.itemPrice}>
+                  {getItemLineTotal(item.estimatePrice, item.quantity)?.toFixed(2) ??
+                    item.estimatePrice}
+                </Text>
               </Pressable>
             );
           })}
@@ -106,3 +116,100 @@ export function TripShoppingListContent({
     </View>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  orderList: {
+    gap: theme.spacing.md,
+  },
+  orderCard: {
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    overflow: "hidden",
+    paddingHorizontal: theme.spacing.sm,
+  },
+  requesterHeader: {
+    alignItems: "center",
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+  },
+  requesterInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  requesterLabel: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+    fontWeight: "700",
+  },
+  requesterName: {
+    color: theme.colors.text,
+    fontSize: theme.typography.bodySmall,
+    fontWeight: "700",
+  },
+  itemsCount: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+  },
+  storeHeader: {
+    alignItems: "center",
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+    paddingVertical: theme.spacing.xs,
+  },
+  storeName: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+    fontWeight: "600",
+  },
+  itemRow: {
+    alignItems: "center",
+    borderBottomColor: theme.colors.border,
+    borderBottomWidth: 1,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    minHeight: 54,
+    paddingVertical: theme.spacing.xs,
+  },
+  checkbox: {
+    alignItems: "center",
+    borderColor: theme.colors.muted,
+    borderRadius: 4,
+    borderWidth: 1,
+    height: 20,
+    justifyContent: "center",
+    width: 20,
+  },
+  checkboxChecked: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
+  },
+  itemInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  itemName: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+    fontWeight: "600",
+  },
+  itemChecked: {
+    textDecorationLine: "line-through",
+    color: theme.colors.muted,
+  },
+  itemDescription: {
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+  },
+  itemPrice: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+    fontWeight: "600",
+  },
+}));

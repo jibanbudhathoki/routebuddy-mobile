@@ -1,19 +1,22 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { useState } from "react";
 import {
   ActivityIndicator,
   Modal,
-  ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
+import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 
 import { FormInput } from "../../../shared/components/FormInput";
 
 type PersonalInformationFieldsProps = {
+  refreshing: boolean;
+  onRefresh: () => void;
   photoUrl?: string | null;
   isPhotoBusy: boolean;
   photoProgress: "uploading" | "saving" | null;
@@ -32,6 +35,8 @@ type PersonalInformationFieldsProps = {
 };
 
 export function PersonalInformationFields({
+  refreshing,
+  onRefresh,
   photoUrl,
   isPhotoBusy,
   photoProgress,
@@ -52,9 +57,15 @@ export function PersonalInformationFields({
   const { theme } = useUnistyles();
 
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
+      style={styles.scrollView}
+      bottomOffset={12}
       contentContainerStyle={styles.scrollContent}
+      extraKeyboardSpace={88}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.sectionHeading}>
@@ -71,7 +82,7 @@ export function PersonalInformationFields({
               accessibilityLabel="Open profile photo"
               onPress={() => setIsPhotoOpen(true)}
             >
-              <Image
+              <CachedImage
                 source={{ uri: photoUrl }}
                 style={styles.profilePhoto}
                 accessibilityLabel="Profile photo"
@@ -129,9 +140,10 @@ export function PersonalInformationFields({
             />
           </TouchableOpacity>
           {photoUrl ? (
-            <Image
+            <CachedImage
               source={{ uri: photoUrl }}
               style={styles.expandedPhoto}
+              enforceEarlyResizing={false}
               contentFit="contain"
               accessibilityLabel="Expanded profile photo"
             />
@@ -229,13 +241,16 @@ export function PersonalInformationFields({
         autoCapitalize="words"
         error={errors.homeTown}
       />
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
     paddingBottom: 40,
   },
   sectionHeading: {

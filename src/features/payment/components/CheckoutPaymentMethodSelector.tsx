@@ -1,7 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
+import { SkeletonBlock } from "../../../shared/components/SkeletonLoader";
 import type { PaymentMethodItem } from "../types/paymentMethod.types";
+import { getPaymentMethodDisplayName } from "../utils/getPaymentMethodDisplayName";
 
 interface CheckoutPaymentMethodSelectorProps {
   savedMethods: PaymentMethodItem[];
@@ -23,9 +25,23 @@ export function CheckoutPaymentMethodSelector({
       <Text style={styles.sectionTitle}>Payment Method</Text>
 
       {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Loading saved payment methods...</Text>
+        <View style={styles.selector}>
+          <SkeletonBlock
+            width={20}
+            height={20}
+            borderRadius={10}
+            marginRight={theme.spacing.sm}
+          />
+          <SkeletonBlock
+            width={20}
+            height={20}
+            borderRadius={4}
+            marginRight={theme.spacing.sm}
+          />
+          <View style={styles.methodInfo}>
+            <SkeletonBlock width="55%" height={14} />
+            <SkeletonBlock width="38%" height={12} />
+          </View>
         </View>
       ) : (
         <>
@@ -50,13 +66,17 @@ export function CheckoutPaymentMethodSelector({
                 <MaterialCommunityIcons
                   name="credit-card-outline"
                   size={20}
-                  color={theme.colors.primary}
+                  color={theme.colors.primaryAccent}
                   style={styles.methodIcon}
                 />
 
                 <View style={styles.methodInfo}>
-                  <Text style={styles.methodText}>
-                    {method.brandDisplayName} •••• {method.last4}
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="middle"
+                    style={styles.methodText}
+                  >
+                    {getPaymentMethodDisplayName(method)}
                   </Text>
                   <Text style={styles.expiryText}>
                     Expires {method.expiryMonth}/{method.expiryYear}
@@ -68,7 +88,7 @@ export function CheckoutPaymentMethodSelector({
                   <MaterialCommunityIcons
                     name="check-circle"
                     size={20}
-                    color={theme.colors.primary}
+                    color={theme.colors.primaryAccent}
                   />
                 ) : null}
               </TouchableOpacity>
@@ -103,24 +123,28 @@ export function CheckoutPaymentMethodSelector({
               style={styles.methodIcon}
             />
 
-            <Text style={styles.methodText}>
-              {savedMethods.length > 0
-                ? "Use a new Credit or Debit Card"
-                : "Credit or Debit Card"}
-            </Text>
-
-            <View style={styles.cardLogos}>
-              <Text
-                style={[styles.cardLogoText, { color: theme.colors.primary }]}
-              >
-                VISA
+            <View style={styles.newMethodInfo}>
+              <Text numberOfLines={2} style={styles.methodText}>
+                {savedMethods.length > 0
+                  ? "Use a new Credit or Debit Card"
+                  : "Credit or Debit Card"}
               </Text>
-              <View style={styles.mcLogo}>
-                <View style={styles.mcRed} />
-                <View style={styles.mcOrange} />
-              </View>
-              <View style={styles.amexLogo}>
-                <Text style={styles.amexText}>AMEX</Text>
+              <View style={styles.cardLogos}>
+                <Text
+                  style={[
+                    styles.cardLogoText,
+                    { color: theme.colors.primaryAccent },
+                  ]}
+                >
+                  VISA
+                </Text>
+                <View style={styles.mcLogo}>
+                  <View style={styles.mcRed} />
+                  <View style={styles.mcOrange} />
+                </View>
+                <View style={styles.amexLogo}>
+                  <Text style={styles.amexText}>AMEX</Text>
+                </View>
               </View>
             </View>
           </TouchableOpacity>
@@ -140,16 +164,6 @@ const styles = StyleSheet.create((theme) => ({
     fontWeight: "bold",
     marginBottom: theme.spacing.md,
   },
-  loadingContainer: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm,
-  },
-  loadingText: {
-    color: theme.colors.muted,
-    fontSize: 13,
-  },
   selector: {
     alignItems: "center",
     backgroundColor: theme.colors.surface,
@@ -161,12 +175,12 @@ const styles = StyleSheet.create((theme) => ({
     padding: theme.spacing.md,
   },
   selectorSelected: {
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     backgroundColor: theme.colors.primarySoft,
   },
   radioSelected: {
     alignItems: "center",
-    borderColor: theme.colors.primary,
+    borderColor: theme.colors.primaryAccent,
     borderRadius: 10,
     borderWidth: 2,
     height: 20,
@@ -190,6 +204,11 @@ const styles = StyleSheet.create((theme) => ({
   },
   methodIcon: {
     marginRight: theme.spacing.sm,
+  },
+  newMethodInfo: {
+    flex: 1,
+    gap: theme.spacing.xs,
+    minWidth: 0,
   },
   methodInfo: {
     flex: 1,

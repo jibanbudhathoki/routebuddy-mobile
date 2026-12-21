@@ -6,7 +6,7 @@
     "scheme": "routebuddy",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/logo.png",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
@@ -16,18 +16,19 @@
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/logo.png"
+        "backgroundColor": "#042455",
+        "foregroundImage": "./assets/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "routebuddy.app",
       "googleServicesFile": "./google-services.json",
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "web": {
-      "favicon": "./assets/logo.png"
+      "favicon": "./assets/icon.png"
     },
     "plugins": [
       "expo-router",
@@ -44,6 +45,7 @@
       ],
       "@react-native-google-signin/google-signin",
       "@react-native-firebase/app",
+      "@react-native-firebase/auth",
       "@react-native-firebase/messaging",
       [
         "expo-build-properties",
@@ -53,6 +55,8 @@
           }
         }
       ],
+      "./plugins/withStripeMaterialComponentsTheme",
+      "./plugins/withSingleUseGradleDaemon",
       "@react-native-community/datetimepicker",
       [
         "expo-audio",
@@ -64,12 +68,13 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow RouteBuddy to access your photos so you can share them in chats.",
-          "cameraPermission": "Allow RouteBuddy to take photos for chats.",
+          "photosPermission": "Allow RouteBuddy to access your photos to share them in chats and delivery proofs.",
+          "cameraPermission": "Allow RouteBuddy to take photos for chats and delivery proofs.",
           "microphonePermission": "Allow RouteBuddy to record voice messages."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-background-task"
     ],
     "extra": {
       "router": {},

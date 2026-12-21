@@ -1,6 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,11 +12,12 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useUnistyles } from "react-native-unistyles";
+import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { DeliveryProofPhoto } from "../types/request";
-import { styles } from "./requestDeliveryProofSheet.styles";
+import { PhotoGrid } from "../../../shared/components/PhotoGrid";
+import { MAX_ITEM_PHOTOS } from "../validations/deliveryProof";
+import type { AddRequestDeliveryProofPayload, DeliveryProofPhoto } from "../types/requestDeliveryProof";
 
 interface RequestDeliveryProofSheetProps {
   visible: boolean;
@@ -25,11 +25,10 @@ interface RequestDeliveryProofSheetProps {
   submissionState: "idle" | "prepared" | "saved";
   preparedPhotoCount?: number;
   onClose: () => void;
-  onSubmit: (photos: DeliveryProofPhoto[], note: string) => Promise<void>;
+  onSubmit: (payload: AddRequestDeliveryProofPayload) => Promise<void>;
 }
 
 const MAX_PHOTO_SIZE = 20 * 1024 * 1024;
-const MAX_PHOTOS = 8;
 
 export function RequestDeliveryProofSheet({
   visible,
@@ -58,13 +57,13 @@ export function RequestDeliveryProofSheet({
   }, [visible]);
 
   async function choosePhotos() {
-    if (busy) return;
+    if (busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS) return;
     setError("");
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
         allowsMultipleSelection: true,
-        selectionLimit: MAX_PHOTOS,
+        selectionLimit: MAX_ITEM_PHOTOS - photos.length,
         quality: 0.85,
       });
       if (result.canceled) return;
@@ -75,19 +74,7 @@ export function RequestDeliveryProofSheet({
         mimeType: asset.mimeType ?? "image/jpeg",
         size: asset.fileSize ?? undefined,
       }));
-      const oversized = selected.find(
-        (photo) => photo.size !== undefined && photo.size > MAX_PHOTO_SIZE,
-      );
-      if (oversized) {
-        setError("Each delivery photo must be smaller than 20 MB.");
-        return;
-      }
-
-      setPhotos((current) =>
-        [...current, ...selected.filter(
-          (photo) => !current.some((existing) => existing.uri === photo.uri),
-        )].slice(0, MAX_PHOTOS),
-      );
+      addPhotos(selected);
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -95,6 +82,66 @@ export function RequestDeliveryProofSheet({
           : "Unable to open the photo library.",
       );
     }
+  }
+
+  async function takePhoto() {
+    if (busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS) return;
+    setError("");
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setError(
+          permission.canAskAgain
+            ? "Allow camera access to take delivery photos."
+            : "Camera access is off. Enable it in device settings to take delivery photos.",
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ["images"],
+        quality: 0.85,
+      });
+      if (result.canceled) return;
+
+      const asset = result.assets[0];
+      if (!asset) {
+        throw new Error("The camera photo could not be read.");
+      }
+      addPhotos([
+        {
+          uri: asset.uri,
+          fileName: asset.fileName ?? `delivery-proof-${Date.now()}.jpg`,
+          mimeType: asset.mimeType ?? "image/jpeg",
+          size: asset.fileSize ?? undefined,
+        },
+      ]);
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : "Unable to open the camera.",
+      );
+    }
+  }
+
+  function addPhotos(selected: DeliveryProofPhoto[]) {
+    const oversized = selected.find(
+      (photo) => photo.size !== undefined && photo.size > MAX_PHOTO_SIZE,
+    );
+    if (oversized) {
+      setError("Each delivery photo must be smaller than 20 MB.");
+      return;
+    }
+
+    setPhotos((current) =>
+      [
+        ...current,
+        ...selected.filter(
+          (photo) => !current.some((existing) => existing.uri === photo.uri),
+        ),
+      ].slice(0, MAX_ITEM_PHOTOS),
+    );
   }
 
   async function submit() {
@@ -106,7 +153,7 @@ export function RequestDeliveryProofSheet({
     setError("");
     setSubmitting(true);
     try {
-      await onSubmit(photos, note.trim());
+      await onSubmit({ itemPhotos: photos, note: note.trim() || undefined });
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -174,55 +221,80 @@ export function RequestDeliveryProofSheet({
             Add at least one photo. The requester can review it in your chat
             before confirming delivery.
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={
-              busy || hasPreparedProof || photos.length >= MAX_PHOTOS
-            }
-            onPress={() => void choosePhotos()}
-            style={styles.addPhotosButton}
-          >
-            <MaterialCommunityIcons
-              name="image-plus-outline"
-              size={19}
-              color={theme.colors.text}
-            />
-            <Text style={styles.addPhotosText}>
-              {photos.length ? "Add more photos" : "Choose delivery photos"}
-            </Text>
-            <Text style={styles.photoCount}>
-              {photoCount}/{MAX_PHOTOS}
-            </Text>
-          </Pressable>
-          {photos.length ? (
-            <ScrollView
-              horizontal
-              contentContainerStyle={styles.photoList}
-              showsHorizontalScrollIndicator={false}
+          <View style={styles.photoActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Choose delivery photos from library"
+              disabled={
+                busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS
+              }
+              onPress={() => void choosePhotos()}
+              style={[
+                styles.photoActionButton,
+                (busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS) &&
+                  styles.disabledButton,
+              ]}
             >
-              {photos.map((photo) => (
-                <View key={photo.uri} style={styles.photoFrame}>
-                  <Image source={{ uri: photo.uri }} style={styles.photo} />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Remove delivery photo"
-                    disabled={busy || hasPreparedProof}
-                    onPress={() =>
-                      setPhotos((current) =>
-                        current.filter((item) => item.uri !== photo.uri),
-                      )
-                    }
-                    style={styles.removePhoto}
-                  >
-                    <MaterialCommunityIcons
-                      name="close"
-                      size={15}
-                      color={theme.colors.onPrimary}
-                    />
-                  </Pressable>
-                </View>
-              ))}
-            </ScrollView>
+              <MaterialCommunityIcons
+                name="image-plus-outline"
+                size={19}
+                color={theme.colors.text}
+              />
+              <Text numberOfLines={1} style={styles.photoActionText}>
+                {photos.length ? "Gallery" : "Choose photos"}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Take a delivery photo"
+              disabled={
+                busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS
+              }
+              onPress={() => void takePhoto()}
+              style={[
+                styles.photoActionButton,
+                (busy || hasPreparedProof || photos.length >= MAX_ITEM_PHOTOS) &&
+                  styles.disabledButton,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="camera-outline"
+                size={19}
+                color={theme.colors.text}
+              />
+              <Text numberOfLines={1} style={styles.photoActionText}>
+                Take photo
+              </Text>
+            </Pressable>
+          </View>
+          <Text style={styles.photoCount}>
+            {photoCount}/{MAX_ITEM_PHOTOS} photos
+          </Text>
+          {photos.length ? (
+            <PhotoGrid
+              imageUris={photos.map((photo) => photo.uri)}
+              maxVisible={photos.length}
+              maxWidth={280}
+              renderImageOverlay={(index) => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove delivery photo"
+                  disabled={busy || hasPreparedProof}
+                  onPress={() =>
+                    setPhotos((current) =>
+                      current.filter((_, itemIndex) => itemIndex !== index),
+                    )
+                  }
+                  style={styles.removePhoto}
+                >
+                  <MaterialCommunityIcons
+                    name="close"
+                    size={15}
+                    color={theme.colors.onPrimary}
+                  />
+                </Pressable>
+              )}
+            />
           ) : null}
           <Text style={styles.fieldLabel}>Note (optional)</Text>
           <TextInput
@@ -238,8 +310,7 @@ export function RequestDeliveryProofSheet({
           />
           {submissionState === "prepared" ? (
             <Text style={styles.savedProofNotice}>
-              Your delivery photos are uploaded. Retry to save them and finish
-              the delivery update.
+              Your photos are ready. Retry to upload them and finish delivery.
             </Text>
           ) : null}
           {submissionState === "saved" ? (
@@ -290,3 +361,151 @@ export function RequestDeliveryProofSheet({
     </Modal>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  overlay: {
+    backgroundColor: theme.colors.overlay,
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  backdrop: {
+    bottom: 0,
+    left: 0,
+    position: "absolute",
+    right: 0,
+    top: 0,
+  },
+  sheet: {
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: theme.radius.lg,
+    borderTopRightRadius: theme.radius.lg,
+    maxHeight: "92%",
+    overflow: "hidden",
+  },
+  sheetScroll: {
+    flexShrink: 1,
+  },
+  sheetContent: {
+    gap: theme.spacing.sm,
+    paddingBottom: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+  },
+  grabber: {
+    alignSelf: "center",
+    backgroundColor: theme.colors.border,
+    borderRadius: 2,
+    height: 4,
+    marginBottom: theme.spacing.xs,
+    width: 40,
+  },
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  titleGroup: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+  },
+  title: {
+    color: theme.colors.text,
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  closeButton: {
+    alignItems: "center",
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  description: {
+    color: theme.colors.muted,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  photoActions: {
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+  },
+  photoActionButton: {
+    alignItems: "center",
+    backgroundColor: theme.colors.background,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    flex: 1,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+    justifyContent: "center",
+    minHeight: 46,
+    paddingHorizontal: theme.spacing.sm,
+  },
+  photoActionText: {
+    color: theme.colors.text,
+    flexShrink: 1,
+    fontSize: 12,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  photoCount: {
+    alignSelf: "flex-end",
+    color: theme.colors.muted,
+    fontSize: theme.typography.compact,
+  },
+  removePhoto: {
+    alignItems: "center",
+    backgroundColor: theme.colors.text,
+    borderRadius: 12,
+    height: 24,
+    justifyContent: "center",
+    opacity: 0.9,
+    position: "absolute",
+    right: 3,
+    top: 3,
+    width: 24,
+  },
+  fieldLabel: {
+    color: theme.colors.text,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  noteInput: {
+    backgroundColor: theme.colors.background,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    borderWidth: 1,
+    color: theme.colors.text,
+    fontSize: 13,
+    minHeight: 72,
+    padding: theme.spacing.sm,
+  },
+  error: {
+    color: theme.colors.error,
+    fontSize: 12,
+  },
+  savedProofNotice: {
+    color: theme.colors.text,
+    fontSize: theme.typography.compact,
+    lineHeight: 16,
+  },
+  submitButton: {
+    alignItems: "center",
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.radius.sm,
+    flexDirection: "row",
+    gap: theme.spacing.xs,
+    justifyContent: "center",
+    minHeight: 48,
+    marginTop: theme.spacing.xs,
+  },
+  disabledButton: {
+    opacity: 0.55,
+  },
+  submitText: {
+    color: theme.colors.onPrimary,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+}));

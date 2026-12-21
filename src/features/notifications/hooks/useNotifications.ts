@@ -12,6 +12,7 @@ export function useNotifications() {
   return useQuery({
     queryKey: notificationKeys.list(),
     queryFn: notificationService.list,
+    retry: false,
     refetchInterval: 60_000,
   });
 }
@@ -44,6 +45,38 @@ export function useMarkAllNotificationsAsRead() {
           ...notification,
           isRead: true,
         })),
+      );
+      await queryClient.invalidateQueries({
+        queryKey: notificationKeys.list(),
+      });
+    },
+  });
+}
+
+export function useDeleteAllNotifications() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: notificationService.deleteAll,
+    onSuccess: async () => {
+      queryClient.setQueryData<AppNotification[]>(
+        notificationKeys.list(),
+        [],
+      );
+      await queryClient.invalidateQueries({
+        queryKey: notificationKeys.list(),
+      });
+    },
+  });
+}
+
+export function useDeleteNotification() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: notificationService.deleteById,
+    onSuccess: async (_result, deletedId) => {
+      queryClient.setQueryData<AppNotification[]>(
+        notificationKeys.list(),
+        (current) => current?.filter((notification) => notification.id !== deletedId),
       );
       await queryClient.invalidateQueries({
         queryKey: notificationKeys.list(),

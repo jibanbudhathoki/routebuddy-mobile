@@ -3,11 +3,15 @@ import { z } from "zod";
 export const withdrawSchema = z.object({
   email: z
     .string()
-    .min(1, "Destination email is required")
-    .email("Please enter a valid destination email address"),
+    .email("Please enter a valid destination email address")
+    .optional(),
   amount: z
     .number()
-    .positive("Amount must be greater than $0.00"),
+    .finite()
+    .positive("Amount must be greater than zero")
+    .refine((amount) => Number.isInteger(amount * 100), {
+      message: "Amount can have at most two decimal places",
+    }),
 });
 
 export type WithdrawFormValues = z.infer<typeof withdrawSchema>;

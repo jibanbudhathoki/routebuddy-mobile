@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Modal, Text, TouchableOpacity, View } from "react-native";
-import { Image } from "expo-image";
+import { CachedImage } from "../../../shared/components/CachedImage";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -23,6 +23,10 @@ export function ProfileHeader({
     .map((part) => part.charAt(0))
     .join("")
     .toUpperCase();
+  const numericRating = Number(rating);
+  const ratingLabel = Number.isFinite(numericRating)
+    ? numericRating.toFixed(1)
+    : "0.0";
   const { theme } = useUnistyles();
 
   return (
@@ -35,7 +39,7 @@ export function ProfileHeader({
               accessibilityLabel="Open profile photo"
               onPress={() => setIsPhotoOpen(true)}
             >
-              <Image source={{ uri: photoUrl }} style={styles.avatar} />
+              <CachedImage source={{ uri: photoUrl }} style={styles.avatar} />
             </TouchableOpacity>
           ) : (
             <View style={styles.avatar}>
@@ -48,7 +52,7 @@ export function ProfileHeader({
           <Text style={styles.name}>{displayName}</Text>
           <View style={styles.statsRow}>
             <MaterialCommunityIcons name="star" size={14} color={theme.colors.text} />
-            <Text style={styles.statsText}>{` ${rating.toFixed(1)} rating`}</Text>
+            <Text style={styles.statsText}>{` ${ratingLabel} rating`}</Text>
           </View>
         </View>
       </View>
@@ -73,9 +77,10 @@ export function ProfileHeader({
             />
           </TouchableOpacity>
           {photoUrl ? (
-            <Image
+            <CachedImage
               source={{ uri: photoUrl }}
               style={styles.expandedPhoto}
+              enforceEarlyResizing={false}
               contentFit="contain"
             />
           ) : null}
@@ -88,7 +93,7 @@ export function ProfileHeader({
 const styles = StyleSheet.create((theme) => ({
   container: {
     flexDirection: "row",
-    paddingHorizontal: 16,
+    paddingHorizontal: theme.spacing.sm,
     alignItems: "center",
     marginTop: 16,
   },
@@ -132,7 +137,7 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
   },
   name: {
-    fontSize: 20,
+    fontSize: theme.typography.heading,
     fontWeight: "700",
     color: theme.colors.text,
     marginBottom: 4,
@@ -143,7 +148,7 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: 6,
   },
   statsText: {
-    fontSize: 14,
+    fontSize: theme.typography.body,
     color: theme.colors.muted,
   },
 }));
