@@ -353,6 +353,7 @@ export function ChatDetailScreen({
         <ConversationDrawer
           name={participantName}
           tripStatus={currentUserUid && trip?.driver.uid === currentUserUid ? trip.status : undefined}
+          availableSeats={trip?.availableSeats}
           requestStatus={currentUserUid && request?.driver?.uid === currentUserUid &&
             (!request.trip?.uid || trip?.driver.uid === currentUserUid) ? request.status : undefined}
           isUpdatingStatus={tripStatusMutation.isPending || requestStatusMutation.isPending}

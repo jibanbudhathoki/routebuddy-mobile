@@ -333,7 +333,11 @@ export function TripShoppingScreen() {
 
   function confirmTripStatusChange() {
     if (!canChangeTripToShopping || isChangingTripStatus) return;
-    setIsTripStatusConfirmationVisible(true);
+    if ((tripDetails.data?.availableSeats ?? 0) > 0) {
+      setIsTripStatusConfirmationVisible(true);
+    } else {
+      void changeTripStatusToShopping();
+    }
   }
 
   async function changeTripStatusToShopping() {
