@@ -16,7 +16,6 @@ import type { RequestAction } from "../../request/types/request";
 import { useChatMessageListScroll } from "../hooks/useChatMessageListScroll";
 import { findRequestOffer } from "../utils/findRequestOffer";
 import { ChatMessageRow } from "./ChatMessageRow";
-import { ConversationSummaryCard } from "./ConversationSummaryCard";
 import { SkeletonLoader } from "../../../shared/components/SkeletonLoader";
 import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
 
@@ -32,10 +31,12 @@ type ChatListItem =
 const maximumImageGroupGapMs = 2 * 60 * 1000;
 
 interface ChatMessagesPanelProps {
+  isRequest: boolean;
   messages: Message[];
   conversationId: string;
-  contextTitle: string;
   currentUserUid: string;
+  participantAvatar: string | null;
+  participantName: string;
   requestUid?: string;
   requesterUid?: string;
   orderDriverUid?: string;
@@ -65,10 +66,12 @@ interface ChatMessagesPanelProps {
 }
 
 export function ChatMessagesPanel({
+  isRequest,
   messages,
   conversationId,
-  contextTitle,
   currentUserUid,
+  participantAvatar,
+  participantName,
   requestUid,
   requesterUid,
   orderDriverUid,
@@ -130,10 +133,13 @@ export function ChatMessagesPanel({
 
     return (
       <ChatMessageRow
+        isRequest={isRequest}
         message={message}
         imageMessages={item.imageMessages}
         replyMessage={replyMessage}
         currentUserUid={currentUserUid}
+        participantAvatar={participantAvatar}
+        participantName={participantName}
         selected={selectedMessageIds.includes(message.id)}
         selectionMode={selectionMode}
         requestOffer={requestOffer}
@@ -181,11 +187,6 @@ export function ChatMessagesPanel({
       initialNumToRender={6}
       maxToRenderPerBatch={4}
       windowSize={7}
-      ListHeaderComponent={
-        <ConversationSummaryCard
-          contextTitle={contextTitle}
-        />
-      }
       ListEmptyComponent={
         <View style={styles.emptyState}>
           {isLoading ? (

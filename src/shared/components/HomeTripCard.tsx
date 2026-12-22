@@ -5,6 +5,7 @@ import { StyleSheet,useUnistyles } from "react-native-unistyles";
 import { useCityProvinceRoute } from "../city/hooks/useCityProvinceRoute";
 
 import { SkeletonImage } from "./SkeletonImage";
+import { ProfileAvatarButton } from "./ProfileAvatarButton";
 import { StoreLogoStrip } from "./StoreLogoStrip";
 
 interface HomeTripCardProps {
@@ -28,6 +29,7 @@ interface HomeTripCardProps {
   showStores?: boolean;
   showServiceFee?: boolean;
   onViewDetails?: () => void;
+  onProfilePress?: () => Promise<void>;
   onShare?: () => void;
 }
 
@@ -46,6 +48,7 @@ export function HomeTripCard({
   showStores = true,
   showServiceFee = true,
   onViewDetails,
+  onProfilePress,
   onShare,
 }: HomeTripCardProps) {
   const { theme } = useUnistyles();
@@ -61,21 +64,23 @@ export function HomeTripCard({
   return (
     <View style={styles.card}>
       <View style={styles.driverRow}>
-        {driver.photoUrl ? (
-          <SkeletonImage
-            accessibilityLabel={`${driver.name}'s profile photo`}
-            cachePolicy="memory-disk"
-            contentFit="cover"
-            priority="high"
-            source={{ uri: driver.photoUrl }}
-            containerStyle={styles.avatar}
-            imageStyle={styles.avatarImage}
-          />
-        ) : (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarInitials}>{initials}</Text>
-          </View>
-        )}
+        <ProfileAvatarButton name={driver.name} onPress={onProfilePress}>
+          {driver.photoUrl ? (
+            <SkeletonImage
+              accessibilityLabel={`${driver.name}'s profile photo`}
+              cachePolicy="memory-disk"
+              contentFit="cover"
+              priority="high"
+              source={{ uri: driver.photoUrl }}
+              containerStyle={styles.avatar}
+              imageStyle={styles.avatarImage}
+            />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarInitials}>{initials}</Text>
+            </View>
+          )}
+        </ProfileAvatarButton>
         <View style={styles.driverInfo}>
           <Text style={styles.driverName} numberOfLines={1}>
             {driver.name}

@@ -10,6 +10,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Swipeable } from 'react-native-gesture-handler';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SkeletonImage } from '../../../shared/components/SkeletonImage';
+import { ProfileAvatarButton } from "../../../shared/components/ProfileAvatarButton";
 
 export interface MessageListItemProps {
   id: string;
@@ -20,6 +21,7 @@ export interface MessageListItemProps {
   unreadCount?: number;
   latestMessageIsOwn?: boolean;
   latestMessageIsRead?: boolean;
+  onProfilePress?: () => Promise<void>;
   onPress?: () => void;
   onDelete?: () => void;
 }
@@ -32,6 +34,7 @@ export function MessageListItem({
   unreadCount,
   latestMessageIsOwn = false,
   latestMessageIsRead = false,
+  onProfilePress,
   onPress,
   onDelete,
 }: MessageListItemProps) {
@@ -80,36 +83,38 @@ export function MessageListItem({
       friction={2}
       rightThreshold={40}
     >
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={`${name}${isUnread ? `, ${unreadMessages} unread messages` : ""}. ${messagePreview}`}
-        style={styles.container}
-        onPress={onPress}
-        activeOpacity={0.7}
-        disabled={!onPress}
-      >
-        <View style={styles.avatarContainer}>
-          {avatarSource && !hasAvatarLoadError ? (
-            <SkeletonImage
-              source={avatarSource}
-              containerStyle={styles.avatar}
-              imageStyle={styles.avatar}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              priority="high"
-              onError={() => setHasAvatarLoadError(true)}
-            />
-          ) : (
-            <View style={[styles.avatar, styles.avatarFallback]}>
-              <MaterialCommunityIcons
-                name="account"
-                size={32}
-                color={theme.colors.surface}
+      <View style={styles.container}>
+        <ProfileAvatarButton name={name} onPress={onProfilePress}>
+          <View style={styles.avatarContainer}>
+            {avatarSource && !hasAvatarLoadError ? (
+              <SkeletonImage
+                source={avatarSource}
+                containerStyle={styles.avatar}
+                imageStyle={styles.avatar}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                priority="high"
+                onError={() => setHasAvatarLoadError(true)}
               />
-            </View>
-          )}
-        </View>
-        <View style={styles.contentContainer}>
+            ) : (
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <MaterialCommunityIcons
+                  name="account"
+                  size={32}
+                  color={theme.colors.surface}
+                />
+              </View>
+            )}
+          </View>
+        </ProfileAvatarButton>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`${name}${isUnread ? `, ${unreadMessages} unread messages` : ""}. ${messagePreview}`}
+          style={styles.contentContainer}
+          onPress={onPress}
+          activeOpacity={0.7}
+          disabled={!onPress}
+        >
           <View style={styles.headerRow}>
             <Text
               style={[styles.name, isUnread && styles.unreadName]}
@@ -154,8 +159,8 @@ export function MessageListItem({
               </View>
             ) : null}
           </View>
-        </View>
-      </TouchableOpacity>
+        </TouchableOpacity>
+      </View>
     </Swipeable>
   );
 }

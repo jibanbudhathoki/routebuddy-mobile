@@ -1,10 +1,23 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { PublicProfileLink } from "../../profile/components/PublicProfileLink";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 import { SkeletonImage } from "../../../shared/components/SkeletonImage";
 
-interface ChatDetailHeaderProps {
+import type { ProfileTarget } from "../../profile/validations/publicProfile";
+import type { RequestDetailsResponse } from "../../request/types/request";
+import type { RequestStatusTimestamps } from "../../request/components/RequestStatusTimeline";
+import type { InboxMessage } from "../types/message.types";
+import { ChatContextHeader } from "./ChatContextHeader";
+
+export interface ChatDetailHeaderProps {
+  conversation?: InboxMessage;
+  request?: RequestDetailsResponse;
+  statusTimestamps?: RequestStatusTimestamps;
+  isRequest: boolean;
+  compact: boolean;
+  profile?: ProfileTarget;
   participantName: string;
   participantAvatar: string | null;
   contextTitle: string;
@@ -16,7 +29,17 @@ interface ChatDetailHeaderProps {
   onOptions: () => void;
 }
 
-export function ChatDetailHeader({
+export function ChatDetailHeader(props: ChatDetailHeaderProps) {
+  const { conversation, request, compact, selectedCount } = props;
+  const hasContext = request || conversation?.tripId || conversation?.requestId ||
+    conversation?.location || conversation?.stores?.length;
+  return hasContext && !compact && !selectedCount
+    ? <ChatContextHeader {...props} />
+    : <CompactHeader {...props} />;
+}
+
+function CompactHeader({
+  profile,
   participantName,
   participantAvatar,
   contextTitle,
@@ -48,32 +71,39 @@ export function ChatDetailHeader({
           color={theme.colors.text}
         />
       </TouchableOpacity>
-      <View style={styles.avatar}>
-        {participantAvatar && !hasAvatarError ? (
-          <SkeletonImage
-            source={{ uri: participantAvatar }}
-            containerStyle={styles.avatarImage}
-            imageStyle={styles.avatarImage}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            priority="high"
-            accessibilityLabel={`${participantName} profile photo`}
-            onError={() => setHasAvatarError(true)}
-          />
-        ) : (
-          <MaterialCommunityIcons
-            name="account"
-            size={21}
-            color={theme.colors.onPrimary}
-          />
-        )}
-      </View>
-      <View style={styles.title}>
-        <Text numberOfLines={1} style={styles.participantName}>
-          {participantName}
-        </Text>
-        <Text style={styles.contextSubtitle}>{contextTitle}</Text>
-      </View>
+      <PublicProfileLink
+        uid={selectedCount ? undefined : profile?.uid}
+        role={profile?.role}
+        name={participantName}
+        style={styles.participant}
+      >
+        <View style={styles.avatar}>
+          {participantAvatar && !hasAvatarError ? (
+            <SkeletonImage
+              source={{ uri: participantAvatar }}
+              containerStyle={styles.avatarImage}
+              imageStyle={styles.avatarImage}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              priority="high"
+              accessibilityLabel={`${participantName} profile photo`}
+              onError={() => setHasAvatarError(true)}
+            />
+          ) : (
+            <MaterialCommunityIcons
+              name="account"
+              size={21}
+              color={theme.colors.onPrimary}
+            />
+          )}
+        </View>
+        <View style={styles.title}>
+          <Text numberOfLines={1} style={styles.participantName}>
+            {participantName}
+          </Text>
+          <Text style={styles.contextSubtitle}>{contextTitle}</Text>
+        </View>
+      </PublicProfileLink>
       {selectedCount > 0 ? (
         <View style={styles.selectionToolbar}>
           <TouchableOpacity
@@ -115,7 +145,7 @@ export function ChatDetailHeader({
           onPress={onOptions}
         >
           <MaterialCommunityIcons
-            name="dots-horizontal"
+            name="dots-vertical"
             size={23}
             color={theme.colors.text}
           />
@@ -142,6 +172,7 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "center",
     width: 38,
   },
+  participant: { flex: 1, flexDirection: "row", alignItems: "center", minHeight: 44 },
   title: {
     alignItems: "center",
     flex: 1,

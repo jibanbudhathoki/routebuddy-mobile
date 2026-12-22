@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { PublicProfileLink } from "../../profile/components/PublicProfileLink";
 import { Text, View } from "react-native";
 import { CachedImage } from "../../../shared/components/CachedImage";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -22,7 +23,12 @@ export function TripDetailsDriverSections({
       {showDriver && trip.driver ? (
         <View style={styles.section}>
           <SectionTitle title="Driver" />
-          <View style={styles.customerRow}>
+          <PublicProfileLink
+            uid={trip.driver.uid}
+            role="driver"
+            name={trip.driver.name ?? "Driver"}
+            style={styles.customerRow}
+          >
             {trip.driver.photoUrl ? (
               <CachedImage
                 source={{ uri: trip.driver.photoUrl }}
@@ -41,7 +47,7 @@ export function TripDetailsDriverSections({
                 {trip.driver.name ?? "Driver"}
               </Text>
             </View>
-          </View>
+          </PublicProfileLink>
         </View>
       ) : null}
 

@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { PublicProfileLink } from "../../profile/components/PublicProfileLink";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { CachedImage } from "../../../shared/components/CachedImage";
@@ -24,7 +25,12 @@ export function MarketplaceTripInformation({
 
   return (
     <>
-      <View style={styles.driverCard}>
+      <PublicProfileLink
+        uid={trip.driver.uid}
+        role="driver"
+        name={trip.driver.name}
+        style={styles.driverCard}
+      >
         {trip.driver.photoUrl ? (
           <CachedImage
             source={{ uri: trip.driver.photoUrl }}
@@ -50,7 +56,7 @@ export function MarketplaceTripInformation({
           size={19}
           color={theme.colors.text}
         />
-      </View>
+      </PublicProfileLink>
       {afterDriver}
 
       <View style={styles.summaryCard}>

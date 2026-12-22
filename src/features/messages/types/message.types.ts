@@ -153,7 +153,13 @@ export interface SendMessageData {
   replyToUid?: string;
 }
 
-export interface InboxMessage {
+interface ConversationContext {
+  messageType?: string | null;
+  stores?: Array<{ uid: string; name: string; image?: string | null }> | null;
+  location?: { from?: string | null; to?: string | null } | null;
+}
+
+export interface InboxMessage extends ConversationContext {
   msgId: string;
   recipientUid?: string;
   recipientName: string;
@@ -169,7 +175,9 @@ export interface InboxMessage {
   tripId?: string | null;
 }
 
-export interface InboxMessageResponse {
+export interface InboxMessageResponse extends ConversationContext {
+  tripUid?: string | null;
+  recipientUid?: string | null;
   msgId?: string;
   uid?: string;
   recipient?: {

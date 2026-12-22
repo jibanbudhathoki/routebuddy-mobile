@@ -39,6 +39,8 @@ export function useMarketplaceRequestDetailsActions(
         pathname: "/chat/[id]",
         params: {
           id: conversation.id,
+          recipientUid: request.requester.uid,
+          recipientRole: "requester",
           requestUid: request.uid,
           recipientName:
             request.requester.name ?? request.requester.fName ?? "Requester",

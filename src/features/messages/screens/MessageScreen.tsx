@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { MessageListItem } from "../components/MessageListItem";
+import { useOpenProfile } from "../../profile/hooks/useOpenProfile";
 import { MessageDialog, type MessageDialogAction } from "../components/MessageDialog";
 import {
   useDeleteConversation,
@@ -30,6 +31,7 @@ export function MessageScreen() {
   const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const openProfile = useOpenProfile();
   const unreadCount = useUnreadNotificationCount();
 
   const {
@@ -146,6 +148,7 @@ export function MessageScreen() {
       renderItem={({ item }) => (
         <MessageListItem
           id={item.msgId}
+          onProfilePress={() => openProfile({ kind: "message", item })}
           avatarUrl={item.avatarUrl ?? ""}
           name={item.recipientName}
           messagePreview={item.latestMsg || "No messages yet"}

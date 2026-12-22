@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { PublicProfileLink } from "../../profile/components/PublicProfileLink";
 import { Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -47,9 +48,16 @@ export function RequestDetailsOverview({
         </View>
 
         <View style={styles.requestInfo}>
-          <Text style={styles.requesterName} numberOfLines={1}>
-            {requesterName}
-          </Text>
+          <PublicProfileLink
+            uid={request.requester.uid}
+            role="requester"
+            name={requesterName}
+            style={styles.profileLink}
+          >
+            <Text style={styles.requesterName} numberOfLines={1}>
+              {requesterName}
+            </Text>
+          </PublicProfileLink>
           <View style={styles.routeRow}>
             <Text style={styles.routeText}>
               {routeLocations.origin}
@@ -155,7 +163,9 @@ const styles = StyleSheet.create((theme) => ({
     gap: 5,
     minWidth: 0,
   },
+  profileLink: { flexDirection: "row", alignItems: "center", minHeight: 40 },
   requesterName: {
+    flexShrink: 1,
     color: theme.colors.text,
     fontSize: theme.typography.body,
     fontWeight: "700",

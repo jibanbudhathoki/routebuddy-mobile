@@ -171,6 +171,7 @@ export interface MyRequestListItem {
   destination: string;
   stores: string[];
   requester: {
+    uid?: string;
     name: string;
     photoUrl?: string | null;
   };
@@ -294,10 +295,12 @@ export interface SharedRequestDetails {
   origin: string;
   destination: string;
   requester: {
+    uid?: string;
     name: string | null;
     photoUrl: string | null;
   };
   driver: {
+    uid?: string;
     name: string | null;
     photoUrl: string | null;
   } | null;

@@ -4,6 +4,7 @@ import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { useCityProvinceRoute } from "../city/hooks/useCityProvinceRoute";
 import { SkeletonImage } from "./SkeletonImage";
+import { ProfileAvatarButton } from "./ProfileAvatarButton";
 import { StoreLogoStrip } from "./StoreLogoStrip";
 
 export interface RequestCardAction {
@@ -27,6 +28,7 @@ export interface RequestCardProps {
   detailsLabel?: string;
   detailsAccessibilityLabel?: string;
   onDetailsPress: () => void;
+  onProfilePress?: () => Promise<void>;
   onShare?: () => void;
   secondaryAction?: RequestCardAction;
 }
@@ -45,6 +47,7 @@ export function RequestCard({
   detailsLabel = "Request Details",
   detailsAccessibilityLabel = "View request details",
   onDetailsPress,
+  onProfilePress,
   onShare,
   secondaryAction,
 }: RequestCardProps) {
@@ -60,21 +63,23 @@ export function RequestCard({
   return (
     <View style={styles.card}>
       <View style={styles.requesterRow}>
-        {requesterPhotoUrl ? (
-          <SkeletonImage
-            accessibilityLabel={`${requesterName}'s profile photo`}
-            cachePolicy="memory-disk"
-            contentFit="cover"
-            priority="high"
-            source={{ uri: requesterPhotoUrl }}
-            containerStyle={styles.avatar}
-            imageStyle={styles.avatarImage}
-          />
-        ) : (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarInitials}>{initials}</Text>
-          </View>
-        )}
+        <ProfileAvatarButton name={requesterName} onPress={onProfilePress}>
+          {requesterPhotoUrl ? (
+            <SkeletonImage
+              accessibilityLabel={`${requesterName}'s profile photo`}
+              cachePolicy="memory-disk"
+              contentFit="cover"
+              priority="high"
+              source={{ uri: requesterPhotoUrl }}
+              containerStyle={styles.avatar}
+              imageStyle={styles.avatarImage}
+            />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarInitials}>{initials}</Text>
+            </View>
+          )}
+        </ProfileAvatarButton>
         <View style={styles.requesterInfo}>
           <Text style={styles.requesterName} numberOfLines={1}>
             {requesterName}

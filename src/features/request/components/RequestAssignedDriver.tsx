@@ -1,11 +1,12 @@
 import { CachedImage } from "../../../shared/components/CachedImage";
+import { PublicProfileLink } from "../../profile/components/PublicProfileLink";
 import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
 export function RequestAssignedDriver({
   driver,
 }: {
-  driver: { name: string | null; photoUrl?: string | null };
+  driver: { uid?: string; name: string | null; photoUrl?: string | null };
 }) {
   const name = driver.name || "Driver";
   const initials = name
@@ -17,7 +18,12 @@ export function RequestAssignedDriver({
     .toUpperCase();
 
   return (
-    <View style={styles.card}>
+    <PublicProfileLink
+      uid={driver.uid}
+      role="driver"
+      name={name}
+      style={styles.card}
+    >
       {driver.photoUrl ? (
         <CachedImage
           accessibilityLabel={`${name}'s profile photo`}
@@ -36,7 +42,7 @@ export function RequestAssignedDriver({
           {name}
         </Text>
       </View>
-    </View>
+    </PublicProfileLink>
   );
 }
 

@@ -140,6 +140,8 @@ export function MarketplaceTripDetailsScreen() {
         pathname: "/chat/[id]",
         params: {
           id: conversation.id,
+          recipientUid: trip.driver.uid,
+          recipientRole: "driver",
           recipientName: trip.driver.name,
         },
       });

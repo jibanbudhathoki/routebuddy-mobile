@@ -27,11 +27,18 @@ const statusSteps = [
 export function RequestStatusTimeline({
   request,
   statusTimestamps,
+  isRequest = true,
+  showHeading = true,
 }: {
   request: RequestDetailsResponse | SharedRequestDetails;
+  isRequest?: boolean;
+  showHeading?: boolean;
   statusTimestamps?: RequestStatusTimestamps;
 }) {
   const { theme } = useUnistyles();
+  const active = isRequest ? theme.colors.request : theme.colors.primary;
+  const soft = isRequest ? theme.colors.requestSoft : theme.colors.primarySoft;
+  const accent = isRequest ? theme.colors.requestAccent : theme.colors.primaryAccent;
   const currentStep = getCurrentStep(request.status);
   const normalizedStatus = request.status.toLowerCase();
   const updatedAt =
@@ -39,7 +46,7 @@ export function RequestStatusTimeline({
 
   return (
     <View>
-      <Text style={styles.heading}>Status</Text>
+      {showHeading && <Text style={styles.heading}>Status</Text>}
       <View style={styles.card}>
         <View style={styles.steps}>
           {statusSteps.map((step, index) => {
@@ -72,8 +79,9 @@ export function RequestStatusTimeline({
                   <View
                     style={[
                       styles.marker,
-                      isActive && styles.markerActive,
+                      { backgroundColor: isActive ? active : soft },
                       isCurrent && styles.markerCurrent,
+                      isCurrent && { borderColor: soft },
                     ]}
                   >
                     <MaterialCommunityIcons
@@ -86,7 +94,7 @@ export function RequestStatusTimeline({
                     <View
                       style={[
                         styles.connector,
-                        isComplete && styles.connectorActive,
+                        isComplete && { backgroundColor: active },
                       ]}
                     />
                   ) : null}
@@ -99,9 +107,9 @@ export function RequestStatusTimeline({
                     <MaterialCommunityIcons
                       name="check"
                       size={13}
-                      color={theme.colors.requestAccent}
+                      color={accent}
                     />
-                    <Text style={styles.stepDoneText}>Done</Text>
+                    <Text style={[styles.stepDoneText, { color: accent }]}>Done</Text>
                   </View>
                 ) : (
                   <Text style={styles.stepTime} numberOfLines={2}>
@@ -162,18 +170,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   marker: {
     alignItems: "center",
-    backgroundColor: theme.colors.requestSoft,
     borderRadius: 18,
     height: 28,
     justifyContent: "center",
     width: 28,
     zIndex: 1,
   },
-  markerActive: {
-    backgroundColor: theme.colors.request,
-  },
   markerCurrent: {
-    borderColor: theme.colors.requestSoft,
     borderWidth: 3,
     height: 32,
     marginLeft: -2,
@@ -185,9 +188,6 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     height: 2,
     marginLeft: -1,
-  },
-  connectorActive: {
-    backgroundColor: theme.colors.request,
   },
   stepLabel: {
     color: theme.colors.muted,
@@ -215,7 +215,6 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: 2,
   },
   stepDoneText: {
-    color: theme.colors.requestAccent,
     fontSize: theme.typography.caption,
   },
 }));

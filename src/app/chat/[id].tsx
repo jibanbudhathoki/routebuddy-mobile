@@ -109,6 +109,7 @@ export default function ChatScreen() {
   return (
     <>
       <ChatDetailScreen
+        trip={trip}
         requestUid={requestUid}
         request={request}
         requesterUid={request?.requester.uid ?? ""}

@@ -43,6 +43,7 @@ export interface ListMyTripsResponse {
   origin: string;
   destination: string;
   driver: {
+    uid?: string;
     name: string;
     photoUrl?: string | null;
   };
@@ -116,6 +117,7 @@ export interface SharedTripDetails {
     location: StoreLocation;
   }>;
   driver: {
+    uid?: string;
     name: string | null;
     photoUrl: string | null;
   } | null;

@@ -1,4 +1,5 @@
 import { ScrollView, Text, View } from "react-native";
+import { PublicProfileLink } from "../../profile/components/PublicProfileLink";
 import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
 import { AppRefreshControl } from "../../../shared/components/AppRefreshControl";
@@ -45,7 +46,12 @@ export function TripOrderDetailsContent({
         <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
-      <View style={styles.requesterCard}>
+      <PublicProfileLink
+        uid={order.requester.uid}
+        role="requester"
+        name={requesterName}
+        style={styles.requesterCard}
+      >
         <RequesterAvatar
           name={requesterName}
           photoUrl={order.requester.photoUrl ?? null}
@@ -56,7 +62,7 @@ export function TripOrderDetailsContent({
             {requesterName}
           </Text>
         </View>
-      </View>
+      </PublicProfileLink>
 
       <RouteDetailsCard
         from={{ location: routeLocations.origin }}
@@ -116,13 +122,18 @@ export function TripOrderDetailsContent({
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Driver</Text>
           <View style={styles.card}>
-            <View style={styles.person}>
+            <PublicProfileLink
+              uid={order.driver?.uid}
+              role="driver"
+              name={driverName}
+              style={styles.person}
+            >
               <RequesterAvatar
                 name={driverName}
                 photoUrl={order.driver?.photoUrl ?? null}
               />
               <Text style={styles.personName}>{driverName}</Text>
-            </View>
+            </PublicProfileLink>
           </View>
         </View>
       ) : null}

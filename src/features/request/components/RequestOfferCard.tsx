@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { PublicProfileLink } from "../../profile/components/PublicProfileLink";
 import { CachedImage } from "../../../shared/components/CachedImage";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -38,7 +39,12 @@ export function RequestOfferCard({
 
   return (
     <View style={styles.offerCard}>
-      <View style={styles.driverHeader}>
+      <PublicProfileLink
+        uid={offer.driver.uid}
+        role="driver"
+        name={driverName}
+        style={styles.driverHeader}
+      >
         {offer.driver.photoUrl ? (
           <CachedImage
             source={{ uri: offer.driver.photoUrl }}
@@ -73,7 +79,7 @@ export function RequestOfferCard({
         >
           <Text style={styles.statusText}>{offer.status}</Text>
         </View>
-      </View>
+      </PublicProfileLink>
 
       <View style={styles.proposedTime}>
         <MaterialCommunityIcons

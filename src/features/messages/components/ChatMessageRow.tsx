@@ -1,8 +1,11 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet,useUnistyles } from "react-native-unistyles";
 
+import { CachedImage } from "../../../shared/components/CachedImage";
+import { resolveAvatarUrl } from "../../../shared/utils/resolveAvatarUrl";
 import { parseSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
 import { MessageGesturePressable } from "./MessageGesturePressable";
 import type {
@@ -24,10 +27,13 @@ import {
 } from "../utils/messagePresentation";
 
 interface ChatMessageRowProps {
+  isRequest: boolean;
   message: Message;
   imageMessages?: readonly Message[];
   replyMessage?: Message;
   currentUserUid: string;
+  participantAvatar: string | null;
+  participantName: string;
   selected: boolean;
   selectionMode: boolean;
   requestOffer?: ChatRequestOffer;
@@ -51,10 +57,13 @@ interface ChatMessageRowProps {
 }
 
 export function ChatMessageRow({
+  isRequest,
   message,
   imageMessages,
   replyMessage,
   currentUserUid,
+  participantAvatar,
+  participantName,
   selected,
   selectionMode,
   requestOffer,
@@ -85,7 +94,11 @@ export function ChatMessageRow({
 
   const isMine =
     message.senderId === "me" ||
-    (Boolean(currentUserUid) && message.senderId === currentUserUid);
+    (Boolean(currentUserUid) &&
+      (message.senderId === currentUserUid || message.sender?.uid === currentUserUid));
+  const showSender = Boolean(currentUserUid) && !isMine;
+  const outgoingText = isRequest && isMine && message.type === "text";
+  const accent = isRequest ? theme.colors.requestAccent : theme.colors.primaryAccent;
   const messageText =
     message.type === "text"
       ? message.text
@@ -111,6 +124,11 @@ export function ChatMessageRow({
           isMine ? styles.messageRowMine : styles.messageRowOther,
         ]}
       >
+        {showSender && (
+          <SenderAvatar
+            uri={resolveAvatarUrl(message.sender?.photoUrl) ?? participantAvatar}
+          />
+        )}
         <View
           style={[
             styles.messageColumn,
@@ -118,6 +136,11 @@ export function ChatMessageRow({
             requestOffer && styles.messageColumnOffer,
           ]}
         >
+          {showSender && (
+            <Text style={[styles.senderName, { color: accent }]} numberOfLines={1}>
+              {message.sender?.displayName?.trim() || participantName}
+            </Text>
+          )}
           {message.deliveryProof && tripOrder ? (
             <DeliveryProofMessageCard
               proof={message.deliveryProof}
@@ -179,15 +202,16 @@ export function ChatMessageRow({
               style={[
                 styles.bubble,
                 isMine ? styles.outgoingBubble : styles.incomingBubble,
+                outgoingText && styles.tealBubble,
                 selected && styles.selectedBubble,
               ]}
             >
               {replyMessage ? (
-                <View style={styles.messageReplyQuote}>
-                  <Text style={styles.messageReplyName} numberOfLines={1}>
+                <View style={[styles.messageReplyQuote, outgoingText && styles.outgoingQuote]}>
+                  <Text style={[styles.messageReplyName, outgoingText && styles.onTeal]} numberOfLines={1}>
                     {replyMessage.sender?.displayName ?? "Message"}
                   </Text>
-                  <Text style={styles.messageReplyText} numberOfLines={1}>
+                  <Text style={[styles.messageReplyText, outgoingText && styles.onTeal]} numberOfLines={1}>
                     {replyMessage.text}
                   </Text>
                 </View>
@@ -205,34 +229,13 @@ export function ChatMessageRow({
                   </Text>
                 )
               ) : (
-                <Text style={styles.messageText}>{messageText}</Text>
+                <Text style={[styles.messageText, outgoingText && styles.onTeal]}>{messageText}</Text>
               )}
-              <View style={styles.messageMeta}>
-                <Text style={styles.messageTime}>
-                  {formatMessageTime(latestImageMessage.createdAt)}
-                </Text>
-                {message.isSending ? (
-                  <Text style={styles.messageTime}>Sending…</Text>
-                ) : isMine ? (
-                  <MaterialCommunityIcons
-                    name={latestImageMessage.isRead ? "check-all" : "check"}
-                    size={12}
-                    color={
-                      latestImageMessage.isRead
-                        ? theme.colors.primaryAccent
-                        : theme.colors.muted
-                    }
-                    accessibilityLabel={
-                      latestImageMessage.isRead ? "Read" : "Sent"
-                    }
-                  />
-                ) : null}
-              </View>
               {selected ? (
                 <MaterialCommunityIcons
                   name="check-circle"
                   size={15}
-                  color={theme.colors.text}
+                  color={outgoingText ? theme.colors.onPrimary : theme.colors.text}
                   style={styles.selectedMark}
                 />
               ) : null}
@@ -281,24 +284,73 @@ export function ChatMessageRow({
               ))}
             </View>
           ) : null}
-          {message.deliveryProof || tripOrder || requestOffer ? (
-            <View style={styles.messageMeta}>
-              <Text style={styles.messageTime}>
-                {formatMessageTime(message.createdAt)}
-              </Text>
-            </View>
-          ) : null}
+          <View style={styles.messageMeta}>
+            <Text style={styles.messageTime}>
+              {formatMessageTime(latestImageMessage.createdAt)}
+            </Text>
+            {message.isSending ? (
+              <Text style={styles.messageTime}>Sending…</Text>
+            ) : isMine && !tripOrder && !requestOffer ? (
+              <MaterialCommunityIcons
+                name={latestImageMessage.isRead ? "check-all" : "check"}
+                size={14}
+                color={latestImageMessage.isRead ? accent : theme.colors.muted}
+                accessibilityLabel={latestImageMessage.isRead ? "Read" : "Sent"}
+              />
+            ) : null}
+          </View>
         </View>
       </View>
     </SwipeToReplyMessage>
   );
 }
 
+function SenderAvatar({ uri }: { uri: string | null }) {
+  const { theme } = useUnistyles();
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+
+  return (
+    <View style={styles.senderAvatar} pointerEvents="none">
+      {uri && uri !== failedUri ? (
+        <CachedImage
+          source={{ uri }}
+          style={styles.senderPhoto}
+          contentFit="cover"
+          accessible={false}
+          onError={() => setFailedUri(uri)}
+        />
+      ) : (
+        <MaterialCommunityIcons name="account" size={18} color={theme.colors.muted} />
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create((theme) => ({
+  senderAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.primarySoft,
+    marginRight: theme.spacing.sm,
+  },
+  senderPhoto: {
+    width: "100%",
+    height: "100%",
+  },
   messageRow: {
-    alignItems: "flex-end",
+    alignItems: "flex-start",
     flexDirection: "row",
+    marginBottom: theme.spacing.sm,
+  },
+  senderName: {
+    fontSize: theme.typography.caption,
+    fontWeight: "700",
     marginBottom: theme.spacing.xs,
+    marginTop: 2,
   },
   messageRowOther: {
     justifyContent: "flex-start",
@@ -314,26 +366,32 @@ const styles = StyleSheet.create((theme) => ({
   },
   messageColumnOther: {
     alignItems: "flex-start",
+    flexShrink: 1,
   },
   messageColumnMine: {
     alignItems: "flex-end",
   },
   bubble: {
-    borderRadius: 18,
-    borderWidth: 0,
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.xs,
-    paddingBottom: theme.spacing.xs,
+    borderRadius: theme.radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: theme.spacing.sm,
   },
   incomingBubble: {
     backgroundColor: theme.colors.surface,
-    borderBottomLeftRadius: 4,
-    marginLeft: theme.spacing.xs,
+    borderColor: theme.colors.border,
+    borderWidth: 1,
   },
   outgoingBubble: {
     backgroundColor: theme.colors.primarySoft,
-    borderBottomRightRadius: 4,
-    marginRight: theme.spacing.xs,
+  },
+  tealBubble: {
+    backgroundColor: theme.colors.request,
+  },
+  onTeal: {
+    color: theme.colors.onPrimary,
+  },
+  outgoingQuote: {
+    borderLeftColor: theme.colors.onPrimary,
   },
   selectedBubble: {
     borderColor: theme.colors.primaryAccent,
@@ -386,11 +444,9 @@ const styles = StyleSheet.create((theme) => ({
   },
   messageMeta: {
     alignItems: "center",
-    alignSelf: "flex-end",
     flexDirection: "row",
     gap: 4,
-    marginLeft: theme.spacing.md,
-    marginTop: 1,
+    marginTop: theme.spacing.xs,
     minHeight: 14,
   },
   reactionsRow: {

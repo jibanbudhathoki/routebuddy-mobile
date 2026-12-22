@@ -1,5 +1,6 @@
 import { Share } from "react-native";
 import { useRouter } from "expo-router";
+import { useOpenProfile } from "../../profile/hooks/useOpenProfile";
 import { HomeTripCard as HomeTripCardView } from "../../../shared/components/HomeTripCard";
 import { createSharedDetailLink } from "../../../shared/utils/sharedDetailLink";
 import type { ListAllTripsItem } from "../../trip/types/trip";
@@ -18,10 +19,16 @@ export function HomeTripCard({
   storeImagesByName,
 }: HomeTripCardProps) {
   const router = useRouter();
+  const openProfile = useOpenProfile();
 
   return (
     <HomeTripCardView
       driver={trip.driver}
+      onProfilePress={() => openProfile({
+        kind: "trip",
+        id: trip.uid,
+        uid: trip.driver?.uid,
+      })}
       status={trip.status}
       origin={trip.origin}
       destination={trip.destination}

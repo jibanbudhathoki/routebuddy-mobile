@@ -1,4 +1,5 @@
 import { Text, View } from "react-native";
+import { PublicProfileLink } from "../../profile/components/PublicProfileLink";
 import { CachedImage } from "../../../shared/components/CachedImage";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
@@ -22,7 +23,12 @@ export function MarketplaceRequestInformation({
 
   return (
     <>
-      <View style={styles.requesterCard}>
+      <PublicProfileLink
+        uid={request.requester.uid}
+        role="requester"
+        name={requesterName}
+        style={styles.requesterCard}
+      >
         {request.requester.photoUrl ? (
           <CachedImage
             source={{ uri: request.requester.photoUrl }}
@@ -38,7 +44,7 @@ export function MarketplaceRequestInformation({
           <Text style={styles.eyebrow}>Requester</Text>
           <Text style={styles.requesterName}>{requesterName}</Text>
         </View>
-      </View>
+      </PublicProfileLink>
 
       <View style={styles.dateCard}>
         <DateColumn

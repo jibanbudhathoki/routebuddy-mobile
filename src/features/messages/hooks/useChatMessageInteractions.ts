@@ -88,34 +88,11 @@ export function useChatMessageInteractions(conversationId: string) {
     }
   }
 
-  function showConversationOptions() {
-    setDialog({
-      title: "Conversation options",
-      actions: [
-        {
-          label: "Delete conversation",
-          destructive: true,
-          onPress: () => {
-            setDialog({
-              title: "Delete conversation?",
-              message: "This will hide the conversation from your inbox.",
-              actions: [
-                { label: "Cancel", onPress: () => {} },
-                {
-                  label: "Delete",
-                  destructive: true,
-                  onPress: () =>
-                    deleteConversation.mutate(conversationId, {
-                      onSuccess: () => router.back(),
-                      onError: showActionError,
-                    }),
-                },
-              ],
-            });
-          },
-        },
-        { label: "Cancel", onPress: () => {} },
-      ],
+  function handleDeleteConversation() {
+    if (deleteConversation.isPending) return;
+    deleteConversation.mutate(conversationId, {
+      onSuccess: () => router.back(),
+      onError: showActionError,
     });
   }
 
@@ -158,7 +135,8 @@ export function useChatMessageInteractions(conversationId: string) {
     dismissReactionPicker,
     handleMessageDoubleTap,
     reactToSelectedMessages,
-    showConversationOptions,
+    handleDeleteConversation,
+    isDeletingConversation: deleteConversation.isPending,
     confirmDeleteMessages,
     dismissDialog: () => setDialog(null),
   };

@@ -52,6 +52,8 @@ export function useRequestDetailsActions(
         pathname: "/chat/[id]",
         params: {
           id: conversation.id,
+          recipientUid: request.driver.uid,
+          recipientRole: "driver",
           requestUid: request.uid,
           recipientName: request.driver.name ?? "Driver",
         },

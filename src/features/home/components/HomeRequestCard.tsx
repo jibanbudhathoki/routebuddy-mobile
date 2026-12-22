@@ -1,5 +1,6 @@
 import { Share } from "react-native";
 import { useRouter } from "expo-router";
+import { useOpenProfile } from "../../profile/hooks/useOpenProfile";
 
 import { RequestCard } from "../../../shared/components/RequestCard";
 import { formatUtcDate } from "../../../shared/utils/utcDateFormat";
@@ -16,11 +17,17 @@ export function HomeRequestCard({
   storeImagesByName,
 }: HomeRequestCardProps) {
   const router = useRouter();
+  const openProfile = useOpenProfile();
 
   return (
     <RequestCard
       requesterName={request.requester?.name || "Requester"}
       requesterPhotoUrl={request.requester?.photoUrl}
+      onProfilePress={() => openProfile({
+        kind: "request",
+        id: request.uid,
+        uid: request.requester?.uid,
+      })}
       status={request.status}
       origin={request.origin}
       destination={request.destination}

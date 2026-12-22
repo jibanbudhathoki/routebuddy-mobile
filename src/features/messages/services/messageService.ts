@@ -17,7 +17,7 @@ import { apiEndpoints } from "../../../constant/url";
 import { getAuthSession } from "../../auth/services/authStorage";
 import { formatMessagePreview } from "../utils/messagePreview";
 import { normalizeMessage } from "../utils/normalizeMessage";
-import { resolveAvatarUrl } from "../utils/resolveAvatarUrl";
+import { resolveAvatarUrl } from "../../../shared/utils/resolveAvatarUrl";
 
 export { normalizeMessage } from "../utils/normalizeMessage";
 
@@ -40,6 +40,8 @@ export const messageService = {
       if (!msgId) {
         throw new Error("A conversation in the response did not include an ID.");
       }
+      const tripId = item.tripUid ?? item.tripId ?? null;
+      const requestId = item.requestUid ?? item.requestId ?? null;
       const latestMsg = item.latestMsg ?? item.lastMessage?.content ?? "";
       const latestMsgType = item.latestMsgType ?? item.lastMessage?.type;
       const latestMsgSenderUid =
@@ -51,7 +53,10 @@ export const messageService = {
       );
       return {
         msgId,
-        recipientUid: item.recipient?.uid,
+        recipientUid: item.recipient?.uid ?? item.recipientUid ?? undefined,
+        messageType: item.messageType,
+        stores: item.stores ?? [],
+        location: item.location,
         recipientName:
           item.recipient?.displayName ?? item.recipientName ?? "Conversation",
         latestMsg: formatMessagePreview(
@@ -63,7 +68,7 @@ export const messageService = {
         latestMessageUid: item.latestMessageUid,
         contextType:
           item.contextType ??
-          (item.requestId ? "request" : item.tripId ? "trip" : "direct"),
+          (tripId ? "trip" : requestId ? "request" : "direct"),
         isRead: item.isRead,
         avatarUrl:
           resolveAvatarUrl(item.recipient?.photoUrl) ??
@@ -76,8 +81,8 @@ export const messageService = {
           item.unreadMessageCount ??
           item.unreadMessages ??
           0,
-        requestId: item.requestId ?? item.requestUid ?? null,
-        tripId: item.tripId ?? null,
+        requestId,
+        tripId,
       };
     });
 

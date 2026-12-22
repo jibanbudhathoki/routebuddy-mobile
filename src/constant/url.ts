@@ -1,4 +1,7 @@
 export const apiEndpoints = {
+  users: {
+    publicProfile: "/v1/users/:uid/profile",
+  },
   auth: {
     login: "/v1/auth/sign-in",
     session: "/v1/auth/session",
