@@ -9,26 +9,12 @@ type Props = {
   isDeleting: boolean;
   onClose: () => void;
   onDelete: () => void;
-  tripStatus?: string;
-  availableSeats?: number;
-  requestStatus?: string;
-  isUpdatingStatus: boolean;
-  onUpdateStatus: (status: "shopping" | "delivering") => Promise<void>;
 };
 
-export function ConversationDrawer({ name, isDeleting, onClose, onDelete, tripStatus,
-  availableSeats, requestStatus, isUpdatingStatus, onUpdateStatus }: Props) {
+export function ConversationDrawer({ name, isDeleting, onClose, onDelete }: Props) {
   const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
   const [confirming, setConfirming] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [confirmShopping, setConfirmShopping] = useState(false);
-  async function update(action: () => Promise<void>) {
-    setPending(true);
-    try { await action(); } finally { setPending(false); }
-  }
-  const busy = pending || isUpdatingStatus;
 
   return (
     <Modal transparent visible animationType="slide" onRequestClose={onClose}>
@@ -48,24 +34,7 @@ export function ConversationDrawer({ name, isDeleting, onClose, onDelete, tripSt
             </Pressable>
           </View>
           <ScrollView>
-          {confirmShopping ? (
-            <View style={styles.confirmation}>
-              <Text style={styles.title}>Change trip status?</Text>
-              <Text style={styles.subtitle}>You cannot accept new orders while the trip is in Shopping status. Continue?</Text>
-              <Pressable style={styles.confirmButton} disabled={busy} accessibilityRole="button"
-                accessibilityState={{ disabled: busy, busy }}
-                onPress={() => void update(async () => {
-                  try { await onUpdateStatus("shopping"); } finally { setConfirmShopping(false); }
-                })}>
-                {busy ? <ActivityIndicator color={theme.colors.onPrimary} /> :
-                  <Text style={styles.deleteButtonText}>Change status</Text>}
-              </Pressable>
-              <Pressable style={styles.cancel} disabled={busy} accessibilityRole="button"
-                onPress={() => setConfirmShopping(false)}>
-                <Text style={styles.cancelText}>Cancel</Text>
-              </Pressable>
-            </View>
-          ) : confirming ? (
+          {confirming ? (
             <View style={styles.confirmation}>
               <Text style={styles.title}>Delete conversation?</Text>
               <Text style={styles.subtitle}>This will hide the conversation from your inbox.</Text>
@@ -80,41 +49,10 @@ export function ConversationDrawer({ name, isDeleting, onClose, onDelete, tripSt
               </Pressable>
             </View>
           ) : (
-            <>
-            {(tripStatus || requestStatus) && (
-              <Pressable style={styles.option} accessibilityRole="button"
-                accessibilityState={{ expanded }}
-                onPress={() => setExpanded(value => !value)}>
-                <MaterialCommunityIcons name="sync" size={22} color={theme.colors.primaryAccent} />
-                <Text style={styles.optionText}>Update status</Text>
-                <MaterialCommunityIcons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={theme.colors.muted} />
-              </Pressable>
-            )}
-            {expanded && (
-            <View>
-                {(["shopping", "delivering"] as const).map(status => (
-                  <Pressable key={status} style={styles.statusOption} accessibilityRole="button"
-                    accessibilityState={{ selected: (!tripStatus || tripStatus.toLowerCase() === status) && (!requestStatus || requestStatus.toLowerCase() === status), disabled: busy }}
-                    disabled={busy}
-                    onPress={() => {
-                      if (status === "shopping" && tripStatus &&
-                        tripStatus.trim().toLowerCase() !== "shopping" && (availableSeats ?? 0) > 0) {
-                        setConfirmShopping(true);
-                      } else {
-                        void update(() => onUpdateStatus(status));
-                      }
-                    }}>
-                    <Text style={styles.optionText}>{status[0].toUpperCase() + status.slice(1)}</Text>
-                    {(!tripStatus || tripStatus.toLowerCase() === status) && (!requestStatus || requestStatus.toLowerCase() === status) && <MaterialCommunityIcons name="check" size={20} color={theme.colors.requestAccent} />}
-                  </Pressable>
-                ))}
-            </View>
-            )}
             <Pressable style={styles.option} onPress={() => setConfirming(true)} accessibilityRole="button">
               <MaterialCommunityIcons name="delete-outline" size={22} color={theme.colors.errorText} />
               <Text style={styles.deleteText}>Delete conversation</Text>
             </Pressable>
-            </>
           )}
           </ScrollView>
         </View>
@@ -138,13 +76,8 @@ const styles = StyleSheet.create((theme) => ({
   option: { flexDirection: "row", alignItems: "center", gap: theme.spacing.md,
     paddingVertical: theme.spacing.lg },
   deleteText: { color: theme.colors.errorText, fontSize: theme.typography.body, fontWeight: "600" },
-  optionText: { color: theme.colors.text, fontSize: theme.typography.body, fontWeight: "600" },
-  statusOption: { padding: theme.spacing.md, flexDirection: "row", justifyContent: "space-between",
-    borderBottomWidth: 1, borderColor: theme.colors.border },
   confirmation: { gap: theme.spacing.md, paddingTop: theme.spacing.lg },
   deleteButton: { backgroundColor: theme.colors.error, borderRadius: theme.radius.sm,
-    padding: theme.spacing.md, alignItems: "center" },
-  confirmButton: { backgroundColor: theme.colors.primary, borderRadius: theme.radius.sm,
     padding: theme.spacing.md, alignItems: "center" },
   deleteButtonText: { color: theme.colors.onPrimary, fontWeight: "700" },
   cancel: { padding: theme.spacing.md, alignItems: "center" },

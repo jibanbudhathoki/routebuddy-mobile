@@ -19,13 +19,6 @@ import { useChatMedia } from "../hooks/useChatMedia";
 import { useChatRequestActions } from "../hooks/useChatRequestActions";
 import { MessageDialog } from "../components/MessageDialog";
 import { ConversationDrawer } from "../components/ConversationDrawer";
-import { useUpdateTripStatus } from "../../trip/hooks/useUpdateTripStatus";
-import { useUpdateRequestStatus } from "../../request/hooks/useUpdateRequestStatus";
-import { useSendRequestStatusMessage } from "../../request/hooks/useSendRequestStatusMessage";
-import { useQueryClient } from "@tanstack/react-query";
-import { tripOrderKeys } from "../../trip/hooks/useTripOrders";
-import { tripService } from "../../trip/services/trip.service";
-import { requestService } from "../../request/services/request.service";
 import { ChatComposer } from "../components/ChatComposer";
 import { ChatMessagesPanel } from "../components/ChatMessagesPanel";
 import { ChatDetailHeader } from "../components/ChatDetailHeader";
@@ -42,7 +35,6 @@ import { useToast } from "../../../shared/components/ToastProvider";
 import { StyleSheet } from "react-native-unistyles";
 
 export function ChatDetailScreen({
-  trip,
   requestUid,
   request,
   requesterUid,
@@ -64,10 +56,6 @@ export function ChatDetailScreen({
   const isKeyboardActive = isKeyboardVisible && Math.abs(keyboardHeight) > 0;
   const router = useRouter();
   const { showToast } = useToast();
-  const queryClient = useQueryClient();
-  const tripStatusMutation = useUpdateTripStatus();
-  const requestStatusMutation = useUpdateRequestStatus(requestUid || "");
-  const statusMessages = useSendRequestStatusMessage();
   const {
     id: routeId,
     recipientName: routeRecipientName,
@@ -352,73 +340,6 @@ export function ChatDetailScreen({
       {optionsOpen && (
         <ConversationDrawer
           name={participantName}
-          tripStatus={currentUserUid && trip?.driver.uid === currentUserUid ? trip.status : undefined}
-          availableSeats={trip?.availableSeats}
-          requestStatus={currentUserUid && request?.driver?.uid === currentUserUid &&
-            (!request.trip?.uid || trip?.driver.uid === currentUserUid) ? request.status : undefined}
-          isUpdatingStatus={tripStatusMutation.isPending || requestStatusMutation.isPending}
-          onUpdateStatus={async (status) => {
-            const ownsTrip = Boolean(currentUserUid && trip?.driver.uid === currentUserUid);
-            const ownsRequest = Boolean(currentUserUid && request?.driver?.uid === currentUserUid);
-            if (!ownsTrip && (!ownsRequest || request?.trip?.uid)) return;
-            try {
-              if (trip && ownsTrip) {
-                const orders = await tripService.listOrdersForTrip(trip.uid);
-                const from = status === "shopping" ? "accepted" : "shopping";
-                const active = orders.filter(order =>
-                  ["accepted", "shopping", "delivering"].includes(order.status.trim().toLowerCase()));
-                if (active.some(order => ![from, status].includes(order.status.trim().toLowerCase()))) {
-                  showToast("Orders are at different stages. Update them before changing this status.");
-                  return;
-                }
-                if (request && !orders.some(order => order.uid === request.uid)) {
-                  showToast("This request was not found among the trip orders. Refresh and retry.");
-                  return;
-                }
-                const eligible = orders.filter(order =>
-                  order.status.trim().toLowerCase() === from);
-                const results = await Promise.allSettled(eligible.map(order =>
-                  requestService.updateRequestStatus(order.uid, status)));
-                await Promise.all([
-                  queryClient.invalidateQueries({ queryKey: tripOrderKeys.byTrip(trip.uid) }),
-                  queryClient.invalidateQueries({ queryKey: ["requests"] }),
-                ]);
-                const updated = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
-                const messageFailures = await statusMessages.sendStatusMessages(updated, status, trip.uid);
-                const failed = results.length - updated.length;
-                if (failed) {
-                  showToast(`${updated.length} orders updated, ${failed} failed. Trip status was not changed. Refresh and retry.`);
-                  return;
-                }
-                try {
-                  if (trip.status.toLowerCase() !== status) {
-                    await tripStatusMutation.mutateAsync({ uid: trip.uid, payload: { status } });
-                  }
-                } catch (failure) {
-                  showToast(`Orders updated, but the trip could not be updated: ${failure instanceof Error ? failure.message : "Please retry."}`);
-                  return;
-                }
-                showToast(messageFailures.length
-                  ? "Trip and orders updated, but some chat messages could not be sent."
-                  : "Trip and eligible orders updated.", messageFailures.length ? undefined : { variant: "success" });
-                return;
-              }
-              if (!request || !ownsRequest) return;
-              if (request.status.toLowerCase() === status) {
-                showToast("Request is already at this status.");
-                return;
-              }
-              const updated = await requestStatusMutation.mutateAsync(status);
-              try {
-                await statusMessages.sendStatusMessage(updated, status, updated.trip?.uid);
-                showToast("Request status updated and shared in chat.", { variant: "success" });
-              } catch {
-                showToast("Status updated, but the chat message could not be sent.");
-              }
-            } catch (failure) {
-              showToast(failure instanceof Error ? failure.message : "Unable to update status.");
-            }
-          }}
           isDeleting={interactions.isDeletingConversation}
           onClose={() => setOptionsOpen(false)}
           onDelete={interactions.handleDeleteConversation}

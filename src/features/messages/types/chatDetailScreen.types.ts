@@ -4,7 +4,6 @@ import type {
   ChatTripOrder,
 } from "./message.types";
 import type { AddRequestDeliveryProofPayload } from "../../request/types/requestDeliveryProof";
-import type { TripDetailsResponse } from "../../trip/types/trip";
 
 export interface ChatDeliveryProofAction {
   isSubmitting: boolean;
@@ -19,7 +18,6 @@ interface RespondingItem {
 }
 
 export interface ChatDetailScreenProps {
-  trip?: TripDetailsResponse;
   requestUid?: string;
   request?: RequestDetailsResponse;
   requesterUid?: string;
